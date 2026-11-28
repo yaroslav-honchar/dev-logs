@@ -2,5 +2,15 @@
   "name": "@devlog/web",
   "version": "0.0.0",
   "private": true,
-  "description": "DevLog frontend — Next.js (App Router), FSD"
+  "description": "DevLog frontend — Next.js (App Router), FSD",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@packages/contract": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "typescript": "6.0.3"
+  }
 }

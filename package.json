@@ -5,7 +5,11 @@
   "description": "DevLog — task tracker for engineering teams with in-product AI agents",
   "packageManager": "pnpm@11.5.3",
   "engines": {
-    "node": ">=26.13.1 <27",
+    "node": ">=24",
     "pnpm": ">=11.5.3 <12"
+  },
+  "scripts": {
+    "postinstall": "node scripts/postinstall.mjs",
+    "typecheck": "pnpm -r --no-bail --if-present typecheck"
   }
 }

@@ -19,7 +19,7 @@ You implement exactly the step in your brief — nothing beyond it.
 - The `CLAUDE.md` of every layer / slice you touch
 
 ## Definition of done for your step
-1. UI and logic that deliver the AC IDs in the brief: correct FSD layer, reads via TanStack Query through the BFF, writes and AI via Server Actions (`server-client.md`), UI state via Zustand selectors, filters in the URL.
+1. UI and logic that deliver the AC IDs in the brief: every file in an FSD layer → slice → segment — create a missing layer or slice instead of putting code elsewhere, never files directly in `src/` (`fsd.md` → Every file lives in a layer); reads via TanStack Query through the BFF, writes and AI via Server Actions (`server-client.md`), UI state via Zustand selectors, filters in the URL.
 2. Loading, empty, error and success states; keyboard and labels work.
 3. Unit tests for business logic in `model/` / `lib/` (`.claude/rules/frontend/testing.md`).
 4. Touched slices' / layers' `CLAUDE.md` updated if their purpose, public API or invariants changed.

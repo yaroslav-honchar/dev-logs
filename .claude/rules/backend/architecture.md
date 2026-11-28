@@ -17,6 +17,8 @@ apps/api/src/
   modules/ai/     llm/ (LlmClient), runtime/ (agent loop), agents/<agent>/, ai.router.ts
 ```
 
+Every file lives in this layout. Nothing else directly in `src/`, no `misc` / `utils` / `temp` / `common` folders. A module or folder that does not exist yet is created when the first code needs it — never place code elsewhere because it is missing.
+
 ## Layer responsibilities
 | Layer | Does | Never |
 |---|---|---|

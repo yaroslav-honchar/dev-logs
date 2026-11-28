@@ -5,12 +5,18 @@ This file holds only what every session needs: commands, invariants, routing. De
 
 ## Commands
 
+Setup: copy `.env.example` to `.env` and fill it (`OPENAI_API_KEY` is required) before running any app.
+
+Requirements: Node `>=24` and pnpm 11 (`npm i -g pnpm@11`) — the repo is a pnpm workspaces monorepo.
+
 ```bash
-pnpm install --frozen-lockfile   # install from the lockfile (the only install an agent may run)
+npm install                      # postinstall checks Node >=24 and pnpm, then runs pnpm install --frozen-lockfile (engineer)
+pnpm install --frozen-lockfile   # the only install an agent may run
+npm run typecheck                # type-check contract, api and web (each package separately, no bail)
 ```
 
-App commands (`dev`, `test`, `lint`, `typecheck`) are added with the packages. No Docker: the app runs on the host with `npm install && npm run dev` (SQLite via built-in `node:sqlite`).
-Runtime: Node 26.13.1 for development (`.nvmrc`), pnpm 11 (`packageManager`). pnpm enforces `engines` strictly.
+`dev`, `test` and `lint` are added with the first apps (0002+). No Docker: the app runs on the host (SQLite via built-in `node:sqlite`).
+Runtime: Node `>=24` supported, development on 26.13.1 (`.nvmrc`); pnpm 11.5.3 pinned (`packageManager`). pnpm enforces `engines` strictly.
 
 ## Repository map
 
@@ -79,4 +85,4 @@ The apps, `packages/contract` and modules with non-obvious invariants keep a sho
 
 | Module | Doc |
 |---|---|
-| — | none yet; this table is filled as modules appear |
+| `packages/contract` | `packages/contract/CLAUDE.md` |
