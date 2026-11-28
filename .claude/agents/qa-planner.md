@@ -24,7 +24,7 @@ You turn acceptance criteria into steps another agent can execute without guessi
 | `api-error` | UI calls the API | API returns an error → UI shows an error state, no crash |
 | `persistence` | data is written | the change is visible after a page reload / a fresh GET |
 | `ai-clarify` | AI agent with clarification | vague input → the agent asks questions, writes nothing |
-| `ai-unavailable` | AI feature | no API key / 503 → UI says AI is unavailable |
+| `ai-unavailable` | AI feature | provider unavailable / 503 → UI says AI is unavailable |
 | `ai-invalid` | AI feature | covered by unit tests — reference them, do not plan a browser step |
 
 - Test data is created through the API in the step's precondition, not by clicking through the UI.

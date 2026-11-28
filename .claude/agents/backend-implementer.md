@@ -1,6 +1,6 @@
 ---
 name: backend-implementer
-description: Implements one backend phase or step (apps/api, packages/contracts) with unit tests, from AC and a brief. Also triages review findings on its own code. Never commits.
+description: Implements one backend phase or step (apps/api, packages/contract) with unit tests, from AC and a brief. Also triages review findings on its own code. Never commits.
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
 color: blue

@@ -1,6 +1,6 @@
 ---
 name: sync-module-docs
-description: Create or update the short module-level CLAUDE.md files (purpose, public API, dependencies, invariants — no file inventories) so agents always get accurate context for apps/web, apps/api, packages/contracts and their modules. Use when a module is created, when its purpose, public API or invariants change, or when the engineer says "онови доки модулів".
+description: Create or update the short module-level CLAUDE.md files (purpose, public API, dependencies, invariants — no file inventories) so agents always get accurate context for apps/web, apps/api, packages/contract and their modules. Use when a module is created, when its purpose, public API or invariants change, or when the engineer says "онови доки модулів".
 ---
 
 # sync-module-docs
@@ -8,7 +8,7 @@ description: Create or update the short module-level CLAUDE.md files (purpose, p
 Claude Code loads a directory's `CLAUDE.md` when it works in that directory. These files are the agents' first context for a module — stale docs are worse than none.
 
 ## Where a module doc belongs
-Required: `apps/web/CLAUDE.md`, `apps/api/CLAUDE.md`, `packages/contracts/CLAUDE.md` (also required by `.claude/rules/_shared/contracts.md` when routes or schemas change).
+Required: `apps/web/CLAUDE.md`, `apps/api/CLAUDE.md`, `packages/contract/CLAUDE.md` (also required by `.claude/rules/_shared/contracts.md` when routes or schemas change).
 Only for modules with non-obvious invariants: e.g. `apps/api/src/modules/ai/`, `apps/api/src/modules/tasks/`, `apps/web/src/features/ai-*/`. FSD layer docs (`apps/web/src/<layer>/CLAUDE.md`) are optional — add one only when the layer has a rule that is not already in `.claude/rules/frontend/`.
 Never in test folders or generated code.
 

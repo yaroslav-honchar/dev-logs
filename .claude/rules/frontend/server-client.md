@@ -23,7 +23,7 @@ The browser never talks to Express and never learns its address.
 | Validation | both | client — only for UX hints; the server (Express contract) is the real check |
 
 ## Rules
-- The server API client (ts-rest) and everything that imports it are marked `import "server-only"`. A client import of such a module must fail the build.
+- The server API client (oRPC) and everything that imports it are marked `import "server-only"`. A client import of such a module must fail the build.
 - The Express URL comes from a server-only env variable (no `NEXT_PUBLIC_` prefix). `NEXT_PUBLIC_*` variables are public — nothing sensitive goes there.
 - Route handlers and Server Actions are thin: validate input with the contract schema, call the API, map errors to a safe message. No business rules in the web app.
 - No business logic in client components: no scoring, no prompts, no permission decisions — only rendering, interaction state and trivial formatting.

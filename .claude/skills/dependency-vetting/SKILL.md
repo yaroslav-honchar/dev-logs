@@ -23,7 +23,7 @@ Only the engineer installs packages. This skill prepares the data for that decis
 
 ## Card (show to the engineer)
 ```
-Package: <name>@<version>  (workspace: <@devlog/api | @devlog/web | @devlog/contracts | root>, dep | devDep)
+Package: <name>@<version>  (workspace: <@devlog/api | @devlog/web | @packages/contract | root>, dep | devDep)
 Why: <problem + AC>          Alternatives considered: <…>
 Version age: <days>          License: <…>
 Install scripts: <none | list>
@@ -31,7 +31,7 @@ allowBuilds line: <none | `'<name>': true` — the engineer adds it to pnpm-work
 Direct deps: <n>             Unpacked size: <…>
 Maintainers / activity / downloads: <…>
 Recommendation: install | install <older version> | do not install — <reason>
-Command for the engineer: pnpm --filter <@devlog/api | @devlog/web | @devlog/contracts> add [-D] <name>@<version>   (root: pnpm -w add …)
+Command for the engineer: pnpm --filter <@devlog/api | @devlog/web | @packages/contract> add [-D] <name>@<version>   (root: pnpm -w add …)
 ```
 
 ## After the engineer installs it

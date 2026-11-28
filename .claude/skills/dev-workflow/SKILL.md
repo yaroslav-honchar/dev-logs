@@ -27,7 +27,8 @@ Any Full signal → propose Full.
 1. **AC** — brief `task-analyst` → it fills Acceptance criteria and Phases in `tasks/<task>.md`.
 2. **Validate AC** — compare with the goal and decisions. Contradictions, gaps, gold-plating → engineer. The engineer approves the AC and phases before implementation starts.
    **Dependencies** — list the packages the task needs that are not installed yet. For each one run `dependency-vetting`, show the card, and wait until the engineer has installed it (then `pnpm audit`). Implementation starts only with every known dependency in place.
-3. **Phase 0 — contract** (only if the API changes): `backend-implementer` changes `packages/contracts` → both `backend-code-reviewer` and `frontend-code-reviewer` review it for their side → engineer approves. Only then BE and FE phases (they may run in parallel).
+   **Branch** — once the task is validated and the AC approved, brief `pr-manager` to create the task branch `<type>/<task>` from `main` (`pr-workflow` → Create the task branch). Implementers start only on that branch; never implement on `main`.
+3. **Phase 0 — contract** (only if the API changes): `backend-implementer` changes `packages/contract` → both `backend-code-reviewer` and `frontend-code-reviewer` review it for their side → engineer approves. Only then BE and FE phases (they may run in parallel).
 4. **Phase N — implement**: brief the implementer for the side (`backend-implementer`, `frontend-implementer`, `prompt-engineer` for prompts) with the phase's steps and AC IDs.
 5. **Gate** (deterministic): run **each check separately** for every affected package — the `typecheck`, `lint`, `test` scripts listed in the root `CLAUDE.md` Commands — never one combined command, so it is clear what failed. A script that does not exist yet → record "not available"; never invent a command. Record each result (command, exit code, failing lines) in `.work/<task>/phase-N/gate.md` (Lite: `.work/<task>/gate.md`). Any red → back to the implementer; never review a red phase. Never report a check as passed that was not run.
 6. **Review** (propose to the engineer whether to run it per phase, by size) — reports go to `.work/<task>/review/phase-<N>/`:
@@ -46,7 +47,9 @@ Any Full signal → propose Full.
 15. **Close the task** — fill Result in `tasks/<task>.md` (delivered AC, QA verdict, known limitations) and rename it to `NNNN-short-slug.done.md`; `pr-manager` commits it.
 
 ## Lite flow
-Intake → `task-analyst` (short AC, no phases) → implementer → gate → one code reviewer (+ the matching security reviewer only for a risky surface) → triage → engineer review → `pr-manager` → `qa-run` (browser if the UI changed, HTTP requests if the backend changed) → fixes and retest → `agent-log-entry` → close the task (Result + `.done.md`).
+When the engineer asks for it, split the implementation into short steps (each with its AC IDs and one implementer) and stop after each step: show what changed and the checks run, wait for the engineer's go.
+
+Intake → `task-analyst` (short AC, no phases) → engineer approves the AC → task branch (`pr-manager`, as in Full step 2) → implementer → gate → one code reviewer (+ the matching security reviewer only for a risky surface) → triage → engineer review → `pr-manager` → `qa-run` (browser if the UI changed, HTTP requests if the backend changed) → fixes and retest → `agent-log-entry` → close the task (Result + `.done.md`).
 
 ## Stop conditions (any step)
 A subagent returns `BLOCKED` → relay to the engineer with options; do not redo its work yourself. `BLOCKED` with `Needed: dependency` (one missed at step 2) → run `dependency-vetting`, show the card, wait for the engineer to install it, then brief the agent again. A claim that drives a decision → verify it (file, command, test) before acting. A reviewer or agent proposes extra complexity for an unlikely case → explain the failure, its probability and its cost to the engineer first, and wait for approval.

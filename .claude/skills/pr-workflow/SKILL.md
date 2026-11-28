@@ -8,9 +8,12 @@ allowed-tools: Read, Grep, Glob, Bash, Write
 
 Rules: `.claude/rules/_shared/git-pr.md`. Preconditions: the engineer reviewed the change. The main session drafted the commit message (and the PR body, for a PR), got the engineer's approval and saved them to `.work/<task>/commit-msg.txt` / `.work/<task>/pr-body.md`; the brief points to these files. `commit-msg.txt` is the complete message, attribution trailer included. Missing or unapproved text → `Status: BLOCKED` — `pr-manager` cannot ask the engineer itself.
 
+## Create the task branch (before implementation)
+Brief: the task id and the branch type. On `main`: `git switch -c <type>/<task>` — uncommitted files (e.g. the new task file) carry over. Do not pull, stash or reset. The branch already exists, you are not on `main`, or `main` is behind `origin/main` → report and stop.
+
 ## Commit
 1. `git status --short` and `git diff --stat` — the changes match the brief's file list. Anything extra (`.work/`, `.local/`, `.env*`, `*.db`, build output, unrelated files) → stop and report.
-2. Branch: if `<type>/<task>` does not exist yet, `git switch -c <type>/<task>` from the current `main` — uncommitted changes carry over. Do not pull, stash or reset. `main` behind `origin/main` → report it and stop.
+2. Branch: you must be on the task branch from the brief (created before implementation). On `main` or another branch → `Status: BLOCKED`; never commit task changes to `main`.
 3. `git add <exact files>` — never `git add -A` / `.`.
 4. `git diff --staged` once more, then `git commit -F .work/<task>/commit-msg.txt`.
 5. Hooks fail → report the output. Never `--no-verify`.

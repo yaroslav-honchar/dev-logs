@@ -7,7 +7,7 @@ paths:
 # Code style (TypeScript)
 
 - **Validate unknown input once, at the boundary that receives it** (HTTP request, LLM output, URL params, env). Pass typed values inward; do not re-check what a schema or type already guarantees.
-- **Types:** never `any`. Rely on inference; add explicit types to exports and where inference is unclear. Types of API data come from `packages/contracts` (`z.infer`), never re-declared.
+- **Types:** never `any`. Rely on inference; add explicit types to exports and where inference is unclear. Types of API data come from `packages/contract` (`z.infer`), never re-declared.
 - **Functions:** write the main function as the success path; put validation and details in helpers below it. Extract a helper only when it is reused or names a real concept. Inline a value used once.
 - **Control flow:** `const` by default; early return or a ternary instead of `else` and reassignment. `map` / `filter` / `flatMap` for transformations; `for…of` for sequential `await` or an early exit.
 - **Errors:** catch only where you handle the error — retry, clean up, map to an API error, or contain an optional UI part. Let everything else propagate to the central handler / error boundary. No empty `catch {}`.

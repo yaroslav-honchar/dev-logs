@@ -14,7 +14,7 @@ paths:
 | `widgets` | self-contained UI blocks built from features/entities | `task-list`, `task-details-panel`, `ai-daily-plan-panel` | imports from other widgets |
 | `features` | a user action with business value | `task-create`, `task-edit`, `task-delete`, `task-change-status`, `tasks-filter`, `ai-decompose-task`, `ai-prioritize-day` | plain entity display |
 | `entities` | business entity: model, queries, base UI | `task` (types from contracts, query keys, `useTasks`, server prefetch, `TaskCard`, `StatusBadge`) | user actions (delete buttons, forms) |
-| `shared` | infrastructure without business knowledge | `ui/` (shadcn), `api/` (server-only ts-rest client, BFF fetch helper, queryClient), `lib/`, `config/` | any mention of "task" or "agent" |
+| `shared` | infrastructure without business knowledge | `ui/` (shadcn), `api/` (server-only oRPC client, BFF fetch helper, queryClient), `lib/`, `config/` | any mention of "task" or "agent" |
 
 Server Actions of a feature live in its `api/` segment (`actions.ts` with `"use server"`). BFF route handlers live in `apps/web/app/api/**/route.ts` and stay thin: they import from slices' public API. Server/client split: `server-client.md`.
 

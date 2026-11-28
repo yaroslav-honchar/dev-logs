@@ -1,14 +1,14 @@
 ---
 paths:
   - "apps/api/**"
-  - "packages/contracts/**"
+  - "packages/contract/**"
 ---
 
 # Backend security
 
 ## HTTP surface
 - Only the Next.js server calls the API (BFF, `.claude/rules/frontend/server-client.md`): it listens on `127.0.0.1` by default, and CORS stays off — browsers never call it directly.
-- `helmet()`; `express.json({ limit })` with a small limit.
+- `helmet()`. oRPC parses request bodies itself: no `express.json()` in front of its routes; the body size limit is set through oRPC (small limit).
 - `express-rate-limit` on all routes, stricter on `/api/ai/*` (every call costs money).
 - Every input is validated by the contract (body, query, params). Unknown fields are stripped — no mass assignment: only whitelisted fields reach the service (a client cannot set `id`, `createdAt`, `parentId` of another tree, …).
 - IDs from the URL are validated and checked to exist before use; 404 for missing, never 500.
@@ -18,7 +18,7 @@ paths:
 - Limits on string lengths and list sizes come from the contract (title, description, number of subtasks created at once).
 
 ## Secrets and config
-- Secrets only from env via `config/env.ts`; the app fails fast when a required variable is missing — except `OPENAI_API_KEY`, whose absence makes AI routes return 503.
+- Secrets only from env via `config/env.ts`; the app fails fast at startup when a required variable is missing or invalid, `OPENAI_API_KEY` included — the message names the variables, never their values.
 - Never log, return or embed secrets in errors. `.env` / `.env.local` are never read by agents.
 
 ## Errors

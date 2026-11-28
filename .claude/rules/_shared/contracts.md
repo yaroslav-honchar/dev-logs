@@ -1,6 +1,6 @@
 ---
 paths:
-  - "packages/contracts/**"
+  - "packages/contract/**"
   - "apps/api/src/**/*.router.ts"
   - "apps/web/src/shared/api/**"
   - "apps/web/src/entities/**/api/**"
@@ -8,13 +8,15 @@ paths:
 
 # Contracts — contract first
 
-`packages/contracts` (ts-rest + zod) is the single source of truth for the HTTP API.
+`packages/contract` (package `@packages/contract`; oRPC contract + zod 4) is the single source of truth for the HTTP API. oRPC stays at the edges — contract, routers, API client; services and domain code never import it.
 
 - **Order of any API change:** contract → backend → frontend. A full-stack task starts with a contract phase that both code reviewers approve before backend and frontend work begin.
-- Schemas live in `packages/contracts/src/schemas/`; types come from `z.infer` — never hand-written duplicates on either side.
-- Server: `@ts-rest/express` validates body, query and params; response validation is on.
-- Error shape everywhere: `{ error: { code, message, details? } }`. `code` is a stable machine-readable string.
-- Dates are ISO strings (`z.string().datetime()`), never `Date`.
+- Schemas live in `packages/contract/src/schemas/`; types come from `z.infer` — never hand-written duplicates on either side.
+- Server: the oRPC OpenAPI handler (REST routes) validates input from the contract; output validation is on.
+- Apps depend on the package with `workspace:*`, so it never resolves from the npm registry.
+- Use only the oRPC parts we need: OpenAPI handler and link, typed errors. Not without the engineer's approval: the RPC protocol/serializer, the CORS plugin, the OpenAPI reference UI plugin, zod smart coercion — all had past advisories (fixed, but not needed here).
+- Errors: oRPC typed errors declared in the contract (`.errors({ NOT_FOUND: … })`); `code` is a stable machine-readable string. No other error shape.
+- Dates are ISO strings (`z.iso.datetime()`), never `Date`.
 - IDs and enums (`status`, `priority`) come from the contract; no string literals scattered in apps.
 - A breaking change (removed field, narrowed type, renamed route) needs the engineer's approval and both sides updated in the same task.
-- Update `packages/contracts/CLAUDE.md` when routes or schemas change.
+- Update `packages/contract/CLAUDE.md` when routes or schemas change.

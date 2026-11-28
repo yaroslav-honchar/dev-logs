@@ -11,7 +11,7 @@ The main session runs this skill and spawns the QA agents. QA agents never fix a
 | The task changed… | Runner (agent) |
 |---|---|
 | anything in `apps/web` that the user sees | `ui` → `qa-ui-tester` |
-| `apps/api` or `packages/contracts` | `api` → `qa-api-tester` |
+| `apps/api` or `packages/contract` | `api` → `qa-api-tester` |
 | input handling or rendering of user/AI text, **Full flow only** | `adversarial` → `qa-adversarial` |
 | `apps/api/src/modules/ai/**` or `features/ai-*` | `ai` → `qa-ai-evaluator` |
 

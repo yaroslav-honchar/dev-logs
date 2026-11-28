@@ -20,7 +20,7 @@ apps/api/src/
 ## Layer responsibilities
 | Layer | Does | Never |
 |---|---|---|
-| router (ts-rest) | map HTTP ↔ service call; contract does validation | business rules, DB access |
+| router (oRPC implementation of the contract) | map the contract procedure ↔ service call; contract does validation | business rules, DB access |
 | service | business rules, orchestration, transactions boundary | know about `req`/`res`, HTTP codes |
 | repository | Drizzle queries, row ↔ domain mapping | business rules |
 

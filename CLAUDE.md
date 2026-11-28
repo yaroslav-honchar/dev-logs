@@ -17,7 +17,7 @@ Runtime: Node 26.13.1 for development (`.nvmrc`), pnpm 11 (`packageManager`). pn
 ```
 apps/web/            Next.js (App Router) + Feature-Sliced Design      → apps/web/CLAUDE.md
 apps/api/            Express + SQLite (Drizzle) + AI agents (OpenAI)   → apps/api/CLAUDE.md
-packages/contracts/  ts-rest contract + zod schemas shared by web/api  → packages/contracts/CLAUDE.md
+packages/contract/  @packages/contract: oRPC contract + zod schemas shared by web/api  → packages/contract/CLAUDE.md
 tasks/               one committed file per task: goal, AC, phases, decisions, result (see tasks/README.md)
 .claude/             harness: rules, agents, skills, permissions (edited by the main session only)
 .mcp.json            Playwright MCP (pinned version) for browser QA
@@ -51,7 +51,7 @@ Entry point for any task: the `dev-workflow` skill. The main session classifies 
 | Agent | Writes | Does |
 |---|---|---|
 | `task-analyst` | `tasks/<task>.md` | acceptance criteria and phases — never files or solutions |
-| `backend-implementer` | code | `apps/api`, `packages/contracts` code + unit tests |
+| `backend-implementer` | code | `apps/api`, `packages/contract` code + unit tests |
 | `frontend-implementer` | code | `apps/web` code + unit tests |
 | `prompt-engineer` | code | prompts and evals of in-product AI agents |
 | `backend-code-reviewer` | `.work/` | backend + contract review |
@@ -75,7 +75,7 @@ Every subagent answers with `Status: DONE | PARTIAL | BLOCKED` first.
 
 ## Module docs
 
-The apps, `packages/contracts` and modules with non-obvious invariants keep a short `CLAUDE.md` (purpose, public API, dependencies, invariants — no file inventories, they go stale) with an update policy at the top. Claude Code loads it when working in that directory. Create or refresh them with the `sync-module-docs` skill.
+The apps, `packages/contract` and modules with non-obvious invariants keep a short `CLAUDE.md` (purpose, public API, dependencies, invariants — no file inventories, they go stale) with an update policy at the top. Claude Code loads it when working in that directory. Create or refresh them with the `sync-module-docs` skill.
 
 | Module | Doc |
 |---|---|

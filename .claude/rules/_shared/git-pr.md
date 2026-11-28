@@ -11,8 +11,8 @@
 Implementers leave changes in the working tree — they never commit.
 
 ## Conventions
-- Branch: `<type>/<short-kebab-slug>` — `feat/`, `fix/`, `chore/`, `docs/`, `refactor/`, `test/`.
-- Commit: Conventional Commits — `<type>(<scope>): <imperative summary>`; scope = `web`, `api`, `contracts`, `harness`, `docs`. Body only for a non-obvious reason. Match the style of recent `git log`.
+- Branch: `<type>/<task>` — `feat/`, `fix/`, `chore/`, `docs/`, `refactor/`, `test/`. `pr-manager` creates it after the AC are approved and before any implementation; nobody implements on `main`. Harness changes (`.claude/**`, root `CLAUDE.md`) are committed separately from task code.
+- Commit: Conventional Commits — `<type>(<scope>): <imperative summary>`; scope = `web`, `api`, `contract`, `harness`, `docs`. Body only for a non-obvious reason. Match the style of recent `git log`.
 - One phase → one commit after the engineer's review.
 - Update a branch from its base only with `git merge`; never rebase.
 - Never: `--no-verify`, force push (incl. `+refspec`), amending a pushed commit, rewriting shared history.

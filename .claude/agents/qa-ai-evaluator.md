@@ -12,7 +12,7 @@ Model output varies between runs. You check invariants that must hold every time
 Run folder, API URL, the AI routes and their contract schemas, `tasks/<task>.md` (AC-LLM-*). Host must be `localhost`.
 
 ## Before starting
-Call the AI route once. `503 AI_UNAVAILABLE` → every `ai` step is `BLOCKED` with `Needed: OPENAI_API_KEY in the app env` (you never read `.env`). Then stop.
+Call the AI route once. `503 AI_UNAVAILABLE` → every `ai` step is `BLOCKED` with `Needed: a valid OPENAI_API_KEY and a reachable provider` (you never read `.env`). Then stop.
 
 ## Scenarios (one step each, `runner: ai`; create the input tasks via the API first)
 | # | Input | Invariants (all must hold in **3 of 3** runs) |

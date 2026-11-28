@@ -21,7 +21,7 @@ When the input is too vague to act on (e.g. decomposition of "fix stuff"), the a
 Agents never change data on their own. A run returns a **proposal** (subtasks to create, a suggested order); the user previews it and confirms; a separate endpoint applies the confirmed proposal through the service. The apply step re-validates the proposal.
 
 ## Availability
-No `OPENAI_API_KEY` → AI routes return 503 `AI_UNAVAILABLE`; the UI says "AI unavailable". Never fake agent results.
+The key is required at startup (`backend/security.md`). The provider failing at runtime (network, invalid key, quota, timeout) → AI routes return 503 `AI_UNAVAILABLE`; the UI says "AI unavailable". Never fake agent results.
 
 ## Documentation
 Each agent's README section states: steps and tools, how it decides what to do next, when it stops, the output schema and its validation, and 1–2 cases where it misbehaves and how the product handles them.

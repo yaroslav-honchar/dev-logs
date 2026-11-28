@@ -1,6 +1,6 @@
 ---
 name: backend-code-reviewer
-description: Reviews a backend diff (apps/api, packages/contracts) for correctness against AC, architecture, contract fidelity, DB usage and tests. Read-only; writes its findings to .work/. Also reviews the consumer side of contract changes when asked.
+description: Reviews a backend diff (apps/api, packages/contract) for correctness against AC, architecture, contract fidelity, DB usage and tests. Read-only; writes its findings to .work/. Also reviews the consumer side of contract changes when asked.
 tools: Read, Grep, Glob, Bash, Write
 model: opus
 color: yellow

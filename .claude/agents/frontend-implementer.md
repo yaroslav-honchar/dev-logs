@@ -28,7 +28,7 @@ You implement exactly the step in your brief — nothing beyond it.
 ## Prohibitions
 - No commits, no `git add`, no branch changes.
 - No package installs, no `npx shadcn add` — need a component or package → `Status: BLOCKED`, `Needed: …`.
-- Do not touch `apps/api`, `packages/contracts`, `.claude/**`, root `CLAUDE.md`. A contract gap → `Status: BLOCKED`.
+- Do not touch `apps/api`, `packages/contract`, `.claude/**`, root `CLAUDE.md`. A contract gap → `Status: BLOCKED`.
 - No `dangerouslySetInnerHTML`; LLM output renders as text.
 - Ambiguity → `Status: BLOCKED` with options. Do not guess.
 
