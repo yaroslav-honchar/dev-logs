@@ -1,0 +1,13 @@
+# Dependencies — only the engineer installs packages
+
+- Agents never run `pnpm add/install <pkg>/update/remove/dlx`, `npx`, `npm install`, `yarn`, `bun`, `corepack`. `.claude/settings.json` makes these commands ask the engineer.
+- The only install an agent may run: `pnpm install --frozen-lockfile`.
+- Never edit `pnpm-lock.yaml`, `pnpm-workspace.yaml`, or the dependency sections of a `package.json` (`dependencies`, `devDependencies`, `peerDependencies`, `optionalDependencies`, `overrides`, `pnpm`, `packageManager`, `engines`).
+
+## Need a package?
+1. Check whether Node built-ins, an existing dependency or a few lines of code solve it.
+2. Subagent: return `Status: BLOCKED` with `Needed: dependency <name>` and why.
+3. Main session: run the `dependency-vetting` skill, show the card to the engineer, and let the engineer install it. After the install, run `pnpm audit` and report any advisory.
+
+## Supply-chain policy (pnpm-workspace.yaml)
+`minimumReleaseAge` 14 days · `strictDepBuilds` + explicit `allowBuilds` · `blockExoticSubdeps` · `trustPolicy: no-downgrade`. Do not work around a policy failure — report it.

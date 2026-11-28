@@ -1,0 +1,7 @@
+{
+  "name": "@devlog/api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "DevLog backend — Express, SQLite, AI agents",
+  "type": "module"
+}
