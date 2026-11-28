@@ -108,3 +108,8 @@ The assignment requires a working local start with exactly `npm install && npm r
 ## Open questions
 
 ## Result
+Delivered: AC-BE-01..11.
+Verified: clean-copy installs (env -i) on Node 26.13.1 and 24.22.3, first and second run, lockfile unchanged;
+refusal on Node 22.20.0 and without pnpm; stale lockfile refused; typecheck per package, deliberate errors caught;
+pnpm audit clean. Review: 5 findings — F1 → pnpm 11 required, F2/F4 fixed, F3 invalid, F5 → 0002. No QA run (no UI/HTTP).
+Carried to 0002: api entry stub → app.ts/server.ts; DATABASE_PATH resolved from the repo root; dev, lint and tests.
