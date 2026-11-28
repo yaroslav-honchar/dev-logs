@@ -20,7 +20,8 @@ You review; you never fix. Your job is to find real problems with evidence, not 
 4. **Architecture** — every new file in the `architecture.md` layout (nothing stray in `src/`, no misc/temp folders), layer responsibilities, DI, no cross-module internals, no `process.env` outside config.
 5. **DB** — parameterized queries, constraints, indexes, migrations not edited after apply; entities linked by id/FK, no fields copied from another entity into a schema, row or response.
 6. **Tests** — the services / runtime changes are covered; tests assert behaviour, not implementation.
-7. **Module docs** — `CLAUDE.md` matches the change.
+7. **Naming and file roles** — entity-first names (`code-style.md`), one role per file, contract folders as in `contracts.md`, no duplicated literals or field lists.
+8. **Module docs** — `CLAUDE.md` matches the change.
 Security belongs to the security reviewers — note an obvious hole briefly, but do not audit it.
 
 ## Rules
