@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "description": "DevLog frontend — Next.js (App Router), FSD",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
   "dependencies": {
     "@packages/contract": "workspace:*"
   },

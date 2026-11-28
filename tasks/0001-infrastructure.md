@@ -60,7 +60,7 @@ The assignment requires a working local start with exactly `npm install && npm r
 - **AC-BE-07** — `.env.example` lists every variable
   Given the repository root,
   When the reviewer opens `.env.example`,
-  Then it contains exactly the variables recorded in Decisions — `OPENAI_API_KEY`, `OPENAI_MODEL`, `API_HOST`, `API_PORT`, `DATABASE_PATH`, `API_URL` — each with a short comment on what it is for, and `API_URL` has no public-to-browser prefix.
+  Then it contains exactly the variables recorded in Decisions — `OPENAI_API_KEY`, `API_HOST`, `API_PORT`, `DATABASE_PATH`, `API_URL` — each with a short comment on what it is for, and `API_URL` has no public-to-browser prefix.
 
 - **AC-BE-08** — `.env.example` holds no real values
   Given the repository root,
@@ -84,13 +84,17 @@ The assignment requires a working local start with exactly `npm install && npm r
 - 2026-11-28 — Contract: ~~ts-rest~~ → oRPC + zod 4 in `packages/contract`, package name `@packages/contract`. ts-rest is unmaintained (last release 634 days ago, peers zod 3 and Express 4). oRPC passed the security check (no open advisories in its 25-package tree at 1.16.2; 4 past advisories all fixed in earlier versions; npm provenance). For a larger long-lived project an own contract layer would remove the single-maintainer dependency.
 - 2026-11-28 — Flow: Lite (configs and skeleton only, no logic or risky surface).
 - 2026-11-28 — No `dev` command in this task: there is nothing to run yet.
-- 2026-11-28 — `.env.example` variables: `OPENAI_API_KEY`, `OPENAI_MODEL`, `API_HOST` (`127.0.0.1`), `API_PORT`, `DATABASE_PATH`, `API_URL` (server-only variable of the web app for the BFF, no `NEXT_PUBLIC_` prefix). One root `.env` for both apps.
+- 2026-11-28 — `.env.example` variables: `OPENAI_API_KEY`, ~~`OPENAI_MODEL`~~, `API_HOST` (`127.0.0.1`), `API_PORT`, `DATABASE_PATH`, `API_URL` (server-only variable of the web app for the BFF, no `NEXT_PUBLIC_` prefix). One root `.env` for both apps.
 - 2026-11-28 — A `.env` is mandatory: each app validates its environment at startup and stops with a clear message naming missing or invalid variables (api config service, web config). The documented start is: copy `.env.example` to `.env`, fill it, then `npm install && npm run dev`.
 - 2026-11-28 — Manual Node checks: 24 (lowest supported) and 26 (development); the refusal on an older version is checked with 22.20. Network access is assumed; no AC for offline installs.
 
 - 2026-11-28 — AC approved by the engineer.
 - 2026-11-28 — `OPENAI_API_KEY` is required: without it the API does not start (fail fast, like every required variable). Runtime provider failures still return 503 `AI_UNAVAILABLE`.
 - 2026-11-28 — The setup steps (`cp .env.example .env`, fill `OPENAI_API_KEY`) are documented in `README.md` from this task on.
+
+- 2026-11-28 — `OPENAI_MODEL` removed from env: each AI agent picks its model in code (a stronger model where the task needs it, a cheaper one elsewhere, to control AI API cost). Five variables remain.
+
+- 2026-11-28 — `apps/api/src/index.ts` stays as a temporary stub (it only proves AC-BE-06) until 0002 replaces it with `app.ts` / `server.ts`.
 
 ## Open questions
 
