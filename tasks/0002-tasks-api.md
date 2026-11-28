@@ -1,0 +1,598 @@
+# Tasks API: persistent CRUD with filtering, sorting and pagination
+Flow: Full
+
+## Goal
+The API stores tasks between restarts and offers full CRUD with filtering by status, sorting by priority or date, and pagination. Subtasks are tasks with a parent (one level deep); deleting a parent deletes its subtasks. `npm run dev` starts the API. The workspace gets a shared code style (lint + formatting) that every package follows.
+
+## Why
+The base tracker from the assignment (items 1–3: CRUD, list with filter and sort, persistence). The UI (0003) and the AI agents (0004–0006) are built on this API. Lint is set up now, with the first real code, so the style is enforced from the start.
+
+## Scope
+- Shared code style for the workspace: shared TypeScript configs and a shared lint + formatting config as workspace packages, used by api and contract (web joins in 0003).
+- API contract for tasks: list (filter by status and parent, sort by priority or creation date, order, page-based pagination with page meta and optional search), get, create, update, delete.
+- API server replacing the 0001 stub; listens on the local interface only.
+- Configuration validated at startup: every required variable, including the OpenAI key; the database path resolves against the repo root.
+- Persistence in SQLite with migrations applied at startup.
+- Security of the HTTP surface: security headers, request body limit, rate limiting, safe error responses.
+- Structured logging.
+- `npm run dev` for the API; `npm run lint`, `npm run test`.
+- Unit tests of the tasks service.
+- Team members: list and create; a task may have an assignee (optional); the task list can be filtered by assignee.
+- Module doc for the API.
+
+## Out of scope
+- Web app (0003), AI features (0004+).
+- API/contract tests over HTTP and repository tests on an in-memory DB (deferred by the plan; HTTP behaviour is checked by QA in this task).
+- Cursor pagination.
+- Authentication of any kind (sessions, codes, passwords, fingerprinting).
+- The member picker and "my tasks" in the UI (0003).
+- CI (separate small task after lint and tests exist).
+
+## Acceptance criteria
+Values come from the answered Open questions (Q-n given for traceability). "Error with code X" means the response body carries the stable, machine-readable code X.
+
+### Backend
+
+**Shared code style**
+- **AC-BE-01** — Lint passes on the delivered code
+  Given an installed workspace,
+  When the reviewer runs `npm run lint` in the repository root,
+  Then it exits with code 0 and its output shows that the api app and the contract package were both checked.
+
+- **AC-BE-02** — Lint reports a rule violation
+  Given a deliberate lint violation in the api app (for example a console call or an unused variable not starting with `_`) and, separately, one in the contract package,
+  When the reviewer runs `npm run lint`,
+  Then it exits with a non-zero code and names the package, the location and the broken rule.
+
+- **AC-BE-03** — Formatting violations are reported
+  Given a file in the api app or the contract package that breaks the shared formatting (for example single quotes or a line longer than 120 characters),
+  When the reviewer runs `npm run format:check` in the repository root,
+  Then it exits with a non-zero code and names the file; on the delivered code it exits with code 0. (`npm run lint` checks lint rules only, Q-10.)
+
+- **AC-BE-04** — Install and typecheck still work with the shared configs
+  Given a fresh clone on a supported Node version with pnpm 11,
+  When the reviewer runs `npm install` twice and then `npm run typecheck`,
+  Then both installs exit with code 0 and leave the lockfile unchanged, and typecheck passes for the web app, the api app and the contract package.
+
+**Contract**
+- **AC-BE-05** — The contract describes the tasks API
+  Given the contract package,
+  When the reviewer reads it and runs `npm run typecheck`,
+  Then it defines a task (id, title, description, status `todo` / `in-progress` / `done`, priority `low` / `medium` / `high`, parent, number of subtasks, created and updated date-times as ISO strings) and five operations — list, get, create, update, delete — with their inputs, outputs and the error codes each can return; the list uses the shared page options (page, perPage, sort key, sort order, optional search) and the shared page response (the items plus page meta: page, perPage, itemCount, pageCount, hasPreviousPage, hasNextPage); both apps typecheck against it.
+
+**Configuration, server, persistence**
+- **AC-BE-06** — `npm run dev` starts the API
+  Given a filled `.env` and an installed workspace,
+  When the reviewer runs `npm run dev` in the repository root,
+  Then the API starts without errors, logs the host and port it listens on, and answers HTTP requests on that address.
+
+- **AC-BE-07** — Missing required variable stops startup
+  Given a `.env` where one required variable (for example `OPENAI_API_KEY` or `DATABASE_PATH`) is removed,
+  When the reviewer starts the API,
+  Then it exits with a non-zero code before listening, and the message names the missing variable and prints no secret value.
+
+- **AC-BE-08** — Invalid variable stops startup
+  Given a `.env` where a variable has an invalid value (for example `API_PORT=abc`),
+  When the reviewer starts the API,
+  Then it exits with a non-zero code before listening, and the message names the variable and why it is invalid.
+
+- **AC-BE-09** — Reachable on the local interface only
+  Given the API running with the values from `.env.example` (`API_HOST=127.0.0.1`),
+  When a client connects through `127.0.0.1` and, separately, through the machine's network address,
+  Then the first gets an HTTP response and the second is refused. (Local-only is the default value; a different `API_HOST` set by whoever owns the environment is not refused at startup, Q-8.)
+
+- **AC-BE-10** — First start creates the database
+  Given no database file at the configured path,
+  When the reviewer starts the API — once from the repository root and once from inside the api app folder —
+  Then both times it starts without errors and uses one database file at `DATABASE_PATH` resolved against the repository root, not against the folder the command ran from.
+
+- **AC-BE-11** — Restart on an existing database is safe
+  Given a database created by an earlier start,
+  When the reviewer starts the API again,
+  Then it starts without errors, does not recreate or empty the database, and pending schema changes (if any) are applied.
+
+- **AC-BE-12** — Structured request logs
+  Given the API running,
+  When the reviewer sends any request,
+  Then the API writes one structured log entry for it with at least method, path, response status and duration, and no log entry contains the OpenAI key or a request body.
+
+**Tasks: create, read, update, delete**
+- **AC-BE-13** — Create a task
+  Given a valid title with spaces at both ends, and optionally a description (which may be empty), status and priority,
+  When the client creates a task,
+  Then the response is a success with the new task: a server-made id, the title without the surrounding spaces, the given values, no parent, no subtasks, and created and updated date-times set by the server; when status or priority are not given they are `todo` and `medium` (Q-2, Q-3).
+
+- **AC-BE-14** — Server-owned fields cannot be set by the client
+  Given a create or update request that also sends an id, created date or updated date,
+  When the client sends it,
+  Then the request succeeds and the stored task keeps the server's own id and dates, not the sent ones.
+
+- **AC-BE-15** — Unknown fields are ignored
+  Given a create or update request with a field the task does not have (for example `color`),
+  When the client sends it,
+  Then the request succeeds, the field is not stored and does not appear in any later response.
+
+- **AC-BE-16** — Missing or empty title is rejected
+  Given a create request without a title, with an empty title or with a title of only spaces — and an update that sets the title to empty or only spaces,
+  When the client sends it,
+  Then the response is 400, an error with the validation code that names the title field, and nothing is created or changed (Q-2).
+
+- **AC-BE-17** — Too long title or description is rejected
+  Given a title of 201 characters after trimming, or a description of 5001 characters,
+  When the client creates or updates a task with it,
+  Then the response is 400, an error with the validation code that names the field, and nothing is stored or changed; a title of exactly 200 characters and a description of exactly 5000 are accepted (Q-1).
+
+- **AC-BE-18** — Invalid status or priority is rejected
+  Given a status outside `todo` / `in-progress` / `done` or a priority outside `low` / `medium` / `high` (including a different letter case),
+  When the client creates or updates a task with it,
+  Then the response is 400, an error with the validation code that names the field, and nothing is stored or changed.
+
+- **AC-BE-19** — Get a task by id
+  Given an existing task,
+  When the client requests it by id,
+  Then the response is a success with the same values that were stored.
+
+- **AC-BE-20** — Unknown id is not found
+  Given a well-formed id that no task has,
+  When the client gets, updates or deletes a task with it,
+  Then the response is 404, an error with code `NOT_FOUND`, and nothing changes.
+
+- **AC-BE-21** — Malformed id is rejected
+  Given an id that is not a valid task id (for example `abc`),
+  When the client gets, updates or deletes a task with it,
+  Then the response is 400, an error with the validation code, and nothing changes.
+
+- **AC-BE-22** — Update a task
+  Given an existing task,
+  When the client updates some of its fields (partial update, Q-4),
+  Then the response shows the new values, the fields not sent are unchanged, the created date is unchanged and the updated date is later than before; a following get returns the same values.
+
+- **AC-BE-23** — Delete a task
+  Given an existing task without subtasks,
+  When the client deletes it,
+  Then the response is a success, a following get returns 404 `NOT_FOUND`, the task no longer appears in the list, and deleting it again returns 404 `NOT_FOUND`.
+
+**Subtasks**
+- **AC-BE-24** — Create a subtask
+  Given an existing top-level task,
+  When the client creates a task with that task as its parent,
+  Then the response is a success, the new task shows that parent, and it appears when the list is filtered by that parent.
+
+- **AC-BE-25** — Parent must exist
+  Given a well-formed parent id that no task has,
+  When the client creates a task with it as the parent,
+  Then the response is 404, an error with code `NOT_FOUND` that says the parent was not found, and no task is created (Q-6).
+
+- **AC-BE-26** — Only one level of subtasks
+  Given an existing subtask,
+  When the client creates a task with that subtask as its parent,
+  Then the request fails with a stable code that says a subtask cannot have subtasks, and no task is created.
+
+- **AC-BE-27** — Deleting a parent deletes its subtasks
+  Given a task with two subtasks and an unrelated task,
+  When the client deletes the parent,
+  Then the parent and both subtasks return 404 `NOT_FOUND` on get, the top-level list's itemCount drops by one, the list filtered by the old parent is empty, and the unrelated task is untouched.
+
+**List: filter, sort, paginate**
+- **AC-BE-28** — Empty list
+  Given no tasks,
+  When the client requests the list,
+  Then the response is a success with no items, itemCount 0, pageCount 0, and hasPreviousPage and hasNextPage both false.
+
+- **AC-BE-29** — Filter by status
+  Given top-level tasks in each of the three statuses,
+  When the client requests the list filtered by one status,
+  Then only top-level tasks with that status are returned and itemCount counts only them.
+
+- **AC-BE-30** — Filter by parent
+  Given two parents with subtasks each, in different statuses,
+  When the client requests the list filtered by one parent, then by that parent and one status, then by a well-formed parent id no task has,
+  Then the first returns only that parent's subtasks; the second only those of its subtasks with that status; the third is a success with no items and itemCount 0, not an error (Q-5, Q-6).
+
+- **AC-BE-31** — Sort by priority, both orders
+  Given tasks with low, medium and high priority, including two of equal priority created one after another,
+  When the client requests the list sorted by priority descending, and then ascending,
+  Then descending returns high, then medium, then low, and ascending the reverse — by importance, not alphabetically; tasks of equal priority are ordered newest first in both (Q-7).
+
+- **AC-BE-32** — Sort by creation date, both orders, and the default
+  Given tasks created one after another,
+  When the client requests the list sorted by creation date descending, then ascending, then with no sort key or order,
+  Then descending returns the newest first, ascending the oldest first, and the request without sort is the same as descending by creation date (Q-7).
+
+- **AC-BE-33** — Pagination with page meta
+  Given more tasks than one page holds (for example 5 tasks and perPage 2),
+  When the client requests page 1, 2, 3 and 4,
+  Then each page holds at most perPage items in the requested order, consecutive pages neither repeat nor skip tasks, every response's meta shows the requested page and perPage, itemCount = all matching tasks and pageCount = itemCount divided by perPage rounded up; hasPreviousPage is false only on page 1, hasNextPage is false only on the last page; a page past the last returns no items with the same itemCount and pageCount.
+
+- **AC-BE-34** — Filter, sort and pagination combine
+  Given tasks in several statuses and priorities,
+  When the client requests one status, sorted by priority, with page and perPage,
+  Then the page holds only that status, in priority order, and itemCount counts all tasks with that status.
+
+- **AC-BE-35** — Invalid list parameters are rejected
+  Given a list request with an unknown status, an unknown sort key or sort order, a page or perPage of zero or less, or a non-number page or perPage,
+  When the client sends it,
+  Then the response is 400, an error with the validation code that names the parameter.
+
+- **AC-BE-36** — Default and maximum page size
+  Given 12 tasks and three list requests: perPage 101, perPage 100, and one without page or perPage,
+  When the client sends them,
+  Then perPage 101 gets 400, an error with the validation code that names perPage; perPage 100 succeeds; the request without page or perPage returns page 1 with perPage 10 and 10 items (Q-9).
+
+**Persistence and tests**
+- **AC-BE-37** — Data survives an API restart
+  Given tasks and subtasks created, one updated and one deleted,
+  When the reviewer stops the API and starts it again with `npm run dev`,
+  Then the list and get return exactly the state before the restart, including dates and parent links, and the deleted task stays gone.
+
+- **AC-BE-38** — Unit tests of the tasks service pass
+  Given an installed workspace,
+  When the reviewer runs `npm run test` in the repository root,
+  Then it exits with code 0, and the output shows tests for creating, updating, deleting (including subtasks), the one-level rule, filtering, sorting and pagination.
+
+**HTTP security and errors**
+- **AC-BE-39** — Security headers
+  Given the API running,
+  When the client sends any request, including one that fails,
+  Then the response carries the standard security headers (for example content type sniffing disabled, framing denied) and does not reveal the server framework.
+
+- **AC-BE-40** — Body size limit
+  Given a request body larger than 100 KB (Q-11),
+  When the client sends it,
+  Then the response is 413, an error with a stable code, and nothing is stored.
+
+- **AC-BE-41** — Malformed JSON body
+  Given a create or update request whose body is not valid JSON,
+  When the client sends it,
+  Then the response is 400, an error with a stable code, and the body shows no parser message or stack trace.
+
+- **AC-BE-42** — Rate limiting
+  Given one client address that has sent 100 requests within one minute, to any routes,
+  When it sends the 101st within that minute,
+  Then the response is 429, an error with a stable code; requests succeed again once the minute has passed (Q-12).
+
+- **AC-BE-43** — Errors carry a stable code and no internals
+  Given any failing request — validation, not found, too large, rate limited, unknown route, or an unexpected server failure,
+  When the client reads the response,
+  Then the body has the same error shape with a stable code and a human-readable message, and never contains a stack trace, file path, SQL, database message or configuration value; an unexpected failure returns 500 with a generic code and is logged on the server with its details.
+
+- **AC-BE-44** — API module doc is true
+  Given the finished task,
+  When the reviewer reads the API module doc,
+  Then it states the module's purpose, its public routes, its dependencies and its invariants (local interface only, required configuration, migrations at startup, one level of subtasks, cascade delete), and each statement matches the running behaviour.
+
+**Team members and assignees**
+- **AC-BE-45** — The contract describes members and assignees
+  Given the contract package,
+  When the reviewer reads it and runs `npm run typecheck`,
+  Then it defines a team member (id, name, created date-time as an ISO string), the operations to list and create members, an optional assignee on a task (in create, update and responses), an assignee filter on the task list (a member or "unassigned"), the explicit confirmation a client sends to create a member despite a close match, and the error codes these return; the member list uses the same shared page options and page response as the task list; both apps typecheck against it.
+
+- **AC-BE-46** — List team members, by name, with pages
+  Given no members, and later three members named "Olga", "anna" and "Boris",
+  When the client requests the member list each time, and then requests it with perPage 2, pages 1 and 2,
+  Then the first response has no items and itemCount 0; the second lists "anna", "Boris", "Olga" (A→Z ignoring letter case) with their ids and names; the paged requests return two and then one member with page meta as in AC-BE-33; default page size 10 and maximum 100 apply as in AC-BE-36 (Q-9, Q-19).
+
+- **AC-BE-47** — Create a team member
+  Given a valid name with spaces at both ends (for example "  Anna  "),
+  When the client creates a member, also sending a field a member does not have and an id or created date of its own,
+  Then the response is a success with a server-made id, the name without the surrounding spaces ("Anna") and a created date set by the server; the extra field is not stored and the sent id and date are ignored.
+
+- **AC-BE-48** — Missing or empty member name is rejected
+  Given a create-member request without a name, with an empty name, or with a name of only spaces,
+  When the client sends it,
+  Then the response is 400, an error with the validation code that names the name field, and no member is created.
+
+- **AC-BE-49** — Too long member name is rejected
+  Given a name of 41 characters after trimming, and separately a name of exactly 40 characters surrounded by spaces,
+  When the client creates a member with each,
+  Then the first gets 400, an error with the validation code that names the name field, and no member is created; the second is created with the 40-character name.
+
+- **AC-BE-50** — Create and update a task with an assignee
+  Given two existing members,
+  When the client creates a task assigned to the first member, then updates it to the second,
+  Then each response and a following get show the assignee that was sent, and other fields are unchanged by the update; a task created without an assignee shows none.
+
+- **AC-BE-51** — Assignee must be an existing member
+  Given a well-formed member id that no member has,
+  When the client creates or updates a task with it as the assignee,
+  Then the response is 404, an error with code `NOT_FOUND` that says the member was not found, and nothing is stored or changed.
+
+- **AC-BE-52** — Malformed assignee id is rejected
+  Given an assignee value that is not a valid member id (for example `abc`),
+  When the client creates or updates a task with it, or filters the list by it,
+  Then the response is 400, an error with the validation code that names the assignee field.
+
+- **AC-BE-53** — Remove an assignee
+  Given a task with an assignee,
+  When the client updates the task to have no assignee,
+  Then the response and a following get show no assignee, the member still exists, and the task's other fields are unchanged.
+
+- **AC-BE-54** — Filter the task list by assignee
+  Given tasks assigned to member A, tasks assigned to member B and unassigned tasks,
+  When the client requests the list filtered by member A,
+  Then only member A's tasks are returned and itemCount counts only them.
+
+- **AC-BE-55** — Assignee filter combines with the other list options
+  Given member A's tasks in several statuses and priorities,
+  When the client requests member A's tasks with one status, sorted by priority, with page and perPage,
+  Then the page holds only member A's tasks with that status, in priority order, and itemCount counts all of them.
+
+- **AC-BE-56** — Members and assignments survive an API restart
+  Given members created and tasks assigned to them, one assignee removed,
+  When the reviewer stops the API and starts it again with `npm run dev`,
+  Then the member list, each task's assignee and the assignee filter return exactly the state before the restart.
+
+- **AC-BE-57** — No authentication and no current user
+  Given the API running,
+  When a client with no credentials, cookies or identifying headers lists and creates members and creates, updates and filters tasks,
+  Then every request succeeds; the same request gives the same result whoever sends it; the API offers no login and no "who am I" or "my tasks" answer of its own — "my tasks" is only the assignee filter with a member id the client chose.
+
+- **AC-BE-58** — Unit tests cover members and assignees
+  Given an installed workspace,
+  When the reviewer runs `npm run test`,
+  Then it exits with code 0, and the output shows tests for creating members, name validation, exact and close duplicate names, the existing-member rule for assignees, removing an assignee, the assignee and "unassigned" filters, and the page meta.
+
+- **AC-BE-59** — Exact duplicate member name is refused
+  Given a member "Anna",
+  When the client creates a member named "anna" or " ANNA " — with or without the confirmation of AC-BE-61,
+  Then no member is created, the request is refused with a stable code, and the response points to the existing member (its id and name) so the client can pick it.
+
+- **AC-BE-60** — Close match offers the existing member
+  Given a member "Anna" and a member "Boris",
+  When the client creates, without confirmation, a member whose name differs from "Anna" by one or two letter edits, ignoring letter case and surrounding spaces (for example "Ana" or " anya "), and separately one that differs by three or more (for example "Andrew"),
+  Then for the close names no member is created and the response lists "Anna" as a similar existing member (with id and name) and does not list "Boris"; the distant name is created at once with no suggestions (Q-21).
+
+- **AC-BE-61** — Confirmed close match is created
+  Given a member "Anna" and a close name "Ana" that was answered with suggestions,
+  When the client sends the same create request again with the explicit confirmation,
+  Then the member "Ana" is created and appears in the member list next to "Anna".
+
+- **AC-BE-62** — Filter for unassigned tasks
+  Given tasks assigned to members and tasks with no assignee,
+  When the client requests the list filtered by "unassigned", alone and combined with a status,
+  Then only tasks with no assignee (and that status) are returned, and itemCount counts only them (Q-18; whether subtasks are included is Q-24).
+
+- **AC-BE-63** — Unknown member in the filter gives an empty list
+  Given a well-formed member id that no member has,
+  When the client requests the task list filtered by it,
+  Then the response is a success with no items and itemCount 0, not an error.
+
+- **AC-BE-64** — Subtasks have their own assignee and appear in the assignee filter
+  Given a parent assigned to member A with one subtask assigned to member B and one unassigned subtask,
+  When the client gets the subtasks and then requests the list filtered by member B,
+  Then each subtask shows its own assignee, unaffected by the parent's; the member B list returns that subtask (showing its parent) even though it is not a top-level task, and does not return the parent.
+
+- **AC-BE-65** — Search in the task list
+  Given tasks "Fix login" (description empty), "Write docs" (description "login page notes") and "Plan sprint",
+  When the client requests the task list with search "LOGIN", then the same search with a status and pages, then with an empty search,
+  Then the first returns the first two tasks (the text is found in the title or description, ignoring letter case, anywhere in the text) and itemCount and pageCount count only them; the second also respects the status and pages; the empty search behaves like no search (Q-22).
+
+- **AC-BE-66** — The list without a parent filter shows top-level tasks with their subtask count
+  Given a top-level task with two subtasks and a top-level task without subtasks,
+  When the client requests the list with no parent filter,
+  Then it returns only the two top-level tasks, the first showing 2 subtasks and the second 0, and itemCount is 2 (Q-5).
+
+- **AC-BE-67** — Empty update is rejected
+  Given an existing task,
+  When the client sends an update with no fields (or only fields the task does not have or the server owns),
+  Then the response is 400, an error with the validation code, and the task, including its updated date, is unchanged (Q-4).
+
+- **AC-BE-68** — An update cannot change the parent
+  Given a subtask of parent P, another top-level task Q, and a top-level task T,
+  When the client updates the subtask to have parent Q or no parent, and updates T to have parent P,
+  Then all three tasks keep their original parent (none, or P) and the subtask counts of P and Q are unchanged (Q-4; whether such a request is refused with 400 or the field is ignored is Q-23).
+
+- **AC-BE-69** — Search in the member list
+  Given members "Anna", "Joanne" and "Boris",
+  When the client requests the member list with search "ANN", then with an empty search,
+  Then the first returns "Anna" and "Joanne" (the text is found in the name, ignoring letter case, anywhere in the name) in A→Z order with itemCount 2; the empty search returns all three (Q-22).
+
+## Phases
+Each phase is reviewed and committed on its own. Order: style first so every later phase is linted; contract before backend (contract first); configuration and storage before the routes that need them; HTTP hardening last, over the full set of routes.
+
+Each step is one implementer brief and ends at a checkpoint the engineer can observe before the next step starts. Unit tests are written in the step whose behaviour they cover.
+
+### Phase 1 — Shared code style and TypeScript configs
+Goal: one shared style and one set of TypeScript settings for the workspace, enforced on api and contract.
+
+#### Step 1.1 — Shared TypeScript settings
+Move the shared TypeScript settings into a workspace package that every package uses; drop the settings only needed for Node's own type stripping. Lint tools stay out of the root dependencies.
+Delivers: AC-BE-04.
+Checkpoint: `npm install` twice on a clean clone, lockfile unchanged; `npm run typecheck` passes for web, api and contract.
+
+#### Step 1.2 — Shared lint rules
+Add the shared lint rules as a workspace package used by api and contract, and the root `npm run lint`; bring existing code to the rules.
+Delivers: AC-BE-01, AC-BE-02.
+Checkpoint: `npm run lint` passes; adding a console call in api and an unused variable in contract makes it fail and name both.
+
+#### Step 1.3 — Shared formatting
+Add the shared formatting settings and the root `npm run format:check`; format the existing code.
+Delivers: AC-BE-03.
+Checkpoint: `npm run format:check` passes; a single-quoted string makes it fail and name the file.
+
+Code review of the phase, then commit.
+
+### Phase 2 — Contract (reviewed by both code reviewers)
+Goal: the API is fully described before any backend code.
+
+#### Step 2.1 — Shared pagination and the tasks contract
+Define the shared page options and page response used by every paginated list; the task with its values and limits; list (status and parent filters, sort, pages, search), get, create, update and delete with their inputs, outputs and error codes.
+Delivers: AC-BE-05.
+Checkpoint: read the contract and its module doc; `npm run typecheck` passes in both apps.
+
+#### Step 2.2 — Members and assignees contract
+Define the team member with a paginated list and create (duplicate refusal, similar-member suggestions, the confirmation to create anyway), the optional assignee on a task and the assignee filter with "unassigned"; the error codes these return; update the contract module doc.
+Delivers: AC-BE-45.
+Checkpoint: read the contract and its module doc, including the proposed error code names (Q-13); `npm run typecheck` passes in both apps.
+
+Code review of the phase, then commit.
+
+### Phase 3 — Configuration, server, persistence and migrations
+Goal: a runnable API that refuses bad configuration, listens locally, logs requests and owns its database.
+
+#### Step 3.1 — Configuration checked at startup
+Validate every required variable at startup and stop with a message naming each missing or invalid one, without printing secret values.
+Delivers: AC-BE-07, AC-BE-08.
+Checkpoint: start the API without `OPENAI_API_KEY`, then with `API_PORT=abc` — both exit with a non-zero code and name the variable.
+
+#### Step 3.2 — Server, `npm run dev` and request logs
+Replace the stub with a server started by `npm run dev` that listens on the configured local host and writes one structured log entry per request.
+Delivers: AC-BE-06, AC-BE-09, AC-BE-12.
+Checkpoint: `npm run dev` logs host and port; a request through `127.0.0.1` gets an answer and one log entry, a request through the machine's network address is refused.
+
+#### Step 3.3 — Database and migrations
+Open the database at the path resolved from the repository root and apply migrations at startup, without touching existing data.
+Delivers: AC-BE-10, AC-BE-11.
+Checkpoint: start from the repository root and from the api folder with no database — one database file appears at the configured path; restart — it starts and the database is kept.
+
+Code review of the phase, then commit.
+
+### Phase 4 — Tasks and team members: service and routes, with unit tests
+Goal: the tasks behaviour of the assignment and team members with assignees, served over the contract.
+Members join this phase rather than a new one: they use the same storage, validation and list behaviour as tasks, and the assignee is a task field.
+
+#### Step 4.1 — Task create, get, update, delete
+Tasks with server-owned id and dates, trimmed and length-checked fields, defaults, partial update, empty update refused, parent not changeable, not found and malformed id; unit tests.
+Delivers: AC-BE-13 … AC-BE-23, AC-BE-67, AC-BE-68.
+Checkpoint: create, get, update and delete a task by HTTP requests; send an empty title, a 201-character title, `status=DONE`, an unknown id and `abc` as id; `npm run test` passes.
+
+#### Step 4.2 — Subtasks
+Create a subtask under an existing top-level task; parent must exist; only one level; deleting a parent deletes its subtasks; unit tests.
+Delivers: AC-BE-24 … AC-BE-27.
+Checkpoint: create a parent with two subtasks, try a subtask of a subtask and an unknown parent, delete the parent and get the subtasks; `npm run test` passes.
+
+#### Step 4.3 — Task list: filters, sort, pages, search; persistence
+Top-level list with subtask counts, status and parent filters, sort by priority or creation date in both orders with the default and tie-break, page meta, default and maximum page size, search in title and description; data kept across restarts; unit tests.
+Delivers: AC-BE-28 … AC-BE-38, AC-BE-65, AC-BE-66.
+Checkpoint: with a dozen tasks, request pages 1–3 with perPage 5, sort both ways, filter and search; request perPage 101; restart `npm run dev` and compare the list; `npm run test` passes.
+
+#### Step 4.4 — Team members
+Paginated member list by name A→Z with search; create with trimmed name of at most 40 characters; exact duplicate ignoring case refused with the existing member; close match (edit distance up to 2) answered with suggestions unless confirmed; unit tests.
+Delivers: AC-BE-46 … AC-BE-49, AC-BE-59, AC-BE-60, AC-BE-61, AC-BE-69.
+Checkpoint: create "Anna", then try "anna", "Ana" (with and without confirmation) and "Andrew"; list members with perPage 2 and search "ann"; `npm run test` passes.
+
+#### Step 4.5 — Assignees and the assignee filter
+Optional assignee on tasks and subtasks, which must be an existing member and can be removed; filter by a member (any task level) or "unassigned", combined with the other list options; no authentication and no current user; data kept across restarts; unit tests.
+Delivers: AC-BE-50 … AC-BE-58, AC-BE-62, AC-BE-63, AC-BE-64.
+Checkpoint: assign a task and a subtask to different members, remove one assignee, filter by each member, by "unassigned" and by an unknown member id; restart and repeat; `npm run test` passes.
+
+Code review of the phase, then commit.
+
+### Phase 5 — HTTP security and error mapping
+Goal: the HTTP surface is safe and every failure looks the same to a client.
+
+#### Step 5.1 — Security headers, body limit, rate limit
+Standard security headers on every response; bodies above 100 KB refused; 100 requests per minute per client address, then 429.
+Delivers: AC-BE-39, AC-BE-40, AC-BE-42.
+Checkpoint: read the response headers of any request; send a 200 KB body; send 101 requests within one minute, then wait a minute and send one more.
+
+#### Step 5.2 — One error shape without internals
+Every failure — validation, not found, too large, malformed body, rate limited, unknown route, unexpected — answers with the contract's error shape and a stable code, never internals; unexpected failures are logged with details on the server.
+Delivers: AC-BE-41, AC-BE-43.
+Checkpoint: send a broken JSON body, request an unknown route, trigger each listed failure and read the bodies and the server log.
+
+#### Step 5.3 — API module doc
+Write the API module doc: purpose, public routes, dependencies, invariants.
+Delivers: AC-BE-44.
+Checkpoint: read the doc and compare each statement with the running API.
+
+Code review of the phase, then commit.
+
+## Decisions
+- 2026-11-28 — Flow: Full (new dependencies, DB and migrations, contract change, security surface).
+- 2026-11-28 — Tests: Vitest (as in `rules/backend/testing.md`).
+- 2026-11-28 — Running TypeScript: a library (`tsx`, watch mode for dev), not Node's native type stripping — the engineer prefers an established practice without stripping's limits (no enums or parameter properties, `.ts` import extensions). The stripping-specific settings from 0001 (`erasableSyntaxOnly`, `.ts` import extensions) can be dropped.
+- 2026-11-28 — Lint is set up in this task: shared `packages/tsconfig` (the base config moves there) and `packages/eslint-config` + Prettier. Taken from the engineer's reference projects: typescript-eslint type-checked rules, `consistent-type-imports`, import sorting, `no-console`, unused vars with `_`, FSD boundaries via `import/no-restricted-paths` (for web in 0003; settles "Steiger vs boundaries"), shared Prettier settings (printWidth 120, double quotes, trailing commas). Not taken: `no-explicit-any: off`, exception lists. Lint tools are never root dependencies (root devDependencies broke the second `npm install` in 0001). The engineer checks the result after implementation.
+- 2026-11-28 — Logger: pino.
+- 2026-11-28 — IDs: UUID v7 from the `uuid` library (time-ordered, good for the primary-key index; `crypto.randomUUID()` only gives v4). Version must not be affected by GHSA-w5hq-g745-h8pq (fixed in 11.1.1 / 12.0.1 / 13.0.1).
+- 2026-11-28 — ~~Pagination: offset/limit with a maximum limit and `total`~~ (replaced by the bound-core page shape below). Cursor pagination deliberately not implemented: data volumes are small, so it would be over-engineering.
+- 2026-11-28 — Carried from 0001: replace `apps/api/src/index.ts` with `app.ts` / `server.ts`; `DATABASE_PATH` resolves against the repo root.
+- 2026-11-28 — Users: option A — team members without authentication. A member is data (name), not an identity; the assignment says no auth is needed. Any member can add a new member. On first open the app asks who you are: pick yourself from the list or add yourself; the choice is a view preference stored on the client side (UI in 0003), not a security boundary. A task has an optional assignee; the list can be filtered by assignee (enables "my tasks" and per-person planning for agent A). Rejected: browser fingerprint + invite code (unreliable, spoofable, a tracking technique, almost auth-sized work without auth guarantees); invite-code login and full auth — documented as possible next steps, not done now.
+- 2026-11-28 — Pagination follows the engineer's reference project bound-core (`src/common/dto/page-*.dto.ts`), adapted to zod 4 + oRPC in the contract: shared page options (page, perPage, sort key, sort order, optional search) and a shared page response (`data` + `meta`: page, perPage, itemCount, pageCount, hasPreviousPage, hasNextPage), reused by tasks and members. This replaces the earlier offset/limit + total wording; cursor pagination stays out (small data).
+- 2026-11-28 — Members: names unique ignoring case; on an exact or close match (Levenshtein distance) the user is offered the existing profile instead of a duplicate. Levenshtein is a few lines of own code, not a dependency (unless the engineer decides otherwise). Rename and delete of members are out of scope.
+- 2026-11-28 — All open questions answered (see Open questions); AC and phases to be finalised by the analyst with these numbers.
+- 2026-11-28 — Work split: every phase is split into short steps, each with its AC and a checkpoint for the engineer; code review after every phase.
+- 2026-11-28 — AC (69) and the phase/step plan approved by the engineer; Q-23 and Q-24 answered.
+- 2026-11-28 — Clean-copy checks (fresh `npm install`, lockfile unchanged) run once at the end of each phase; steps use the working tree.
+- 2026-11-28 — Step 1.1 review: a preset with one consumer is not shared — web tsconfig inlined, `packages/tsconfig/web.json` removed; rule "shared only when shared" added to code-style.
+- 2026-11-28 — `pnpm audit`: GHSA-g3hv-75wg-m249 (moderate, minimatch <11.0.1 — glob pattern DoS) via `typescript-eslint` 8.72.2. Accepted temporarily: dev-only tool, patterns come from our config. eslint already moved to 10.15.0 (fixed minimatch). The fix in typescript-eslint 8.73.0 passes `minimumReleaseAge` on 2026-12-01 → upgrade then and re-run `pnpm audit`. No override, no policy exception.
+- 2026-11-28 — Formatting: Prettier dropped after step 1.3 review. Formatting rules live in ESLint through `@stylistic/eslint-plugin` (same style as the references: printWidth 120, double quotes, trailing commas, semicolons, 2 spaces) — one tool, one command (`npm run lint`, `--fix` to apply). Reason: only TS/JS needs formatting; a separate Prettier needed duplicate scripts and a workaround to reach root files. Supersedes Q-10 (separate `format:check`) and the Prettier part of the lint Decision; AC-BE-03 now means `npm run lint` reports formatting violations. Root markdown and JSON configs are not auto-formatted.
+- 2026-11-28 — Phase 1 review triage: F1, F2, F4, F6 fixed; F3 — web keeps `@packages/eslint-config` and `eslint` (used from 0003, web preset added then); F5 — `eslint` is a peerDependency of `@packages/eslint-config` (exact pin stays in the consumers).
+- 2026-11-28 — Phase 1 review round 2: R2-F1 — the `eslint` peer stays an exact pin (no `^10`): dependency versions are always exact; bumps are analysed first and done in every place together, so no accidental update pulls in a vulnerable patch. R2-F2 — fixed in phase 1 (JS globs, `no-console` everywhere). R2-F3 — root `*.config.ts` files go into the package tsconfig `include` when Phases 3–4 add them (then `allowDefaultProject` can be dropped).
+- 2026-11-28 — Phase 1: no third review round after the R2-F2 fix (engineer).
+
+## Open questions
+> All open questions are answered (2026-11-28): Q-1…Q-13, Q-21, Q-22 — recommendations approved; Q-14…Q-20 — engineer's answers. Q-9 uses the bound-core page size: default 10, max 100.
+
+- **Q-1** Maximum length of title and of description? Is description required, optional, or allowed to be empty?
+  - Main-session recommendation (**not approved yet**): title ≤ 200; description optional, may be empty, ≤ 5000.
+  - **APPROVED: as recommended.**
+- **Q-2** Is a title of only spaces rejected like an empty one, and are leading/trailing spaces trimmed? (Recommendation: trim, then reject empty.)
+  - Main-session recommendation (**not approved yet**): trim both ends, reject empty after trimming.
+  - **APPROVED: as recommended.**
+- **Q-3** Defaults on create when status / priority are not sent — `todo` and `medium`? Or are they required?
+  - Main-session recommendation (**not approved yet**): `todo` and `medium`.
+  - **APPROVED: as recommended.**
+- **Q-4** Update semantics: partial (only sent fields change) or full replace? Can an update change the parent (move a task under another, make a subtask top-level)? An update with no fields — success with no change, or 400? (Recommendation: partial; parent not changeable in this task.)
+  - Main-session recommendation (**not approved yet**): partial update; parent not changeable in this task; empty update → 400.
+  - **APPROVED: as recommended.**
+- **Q-5** Without the parent filter, does the list return all tasks including subtasks, or only top-level tasks? Does the status filter apply to subtasks too?
+  - Main-session recommendation (**not approved yet**): top-level tasks only, each with a subtask count; subtasks via the parent filter; status filter applies to the current level.
+  - **APPROVED: as recommended.**
+- **Q-6** Unknown parent id — on create: 404 `NOT_FOUND` or 400 with a dedicated code? In the list filter: empty list or 404?
+  - Main-session recommendation (**not approved yet**): on create 404 `NOT_FOUND`; in the list filter an empty list.
+  - **APPROVED: as recommended.**
+- **Q-7** Default sort and order when not sent (recommendation: creation date, newest first)? Tie-break for equal priority (recommendation: creation date, newest first), so pages stay stable.
+  - Main-session recommendation (**not approved yet**): creation date, newest first; equal priority → creation date, newest first.
+  - **APPROVED: as recommended.**
+- **Q-8** If `API_HOST` is set to a non-local address (for example `0.0.0.0`), must startup refuse it, or is the local-only rule just the default value?
+  - Main-session recommendation (**not approved yet**): default only, startup does not refuse other hosts (an explicit choice of whoever owns the environment).
+  - **APPROVED: as recommended.**
+- **Q-9** Default page size and maximum page size? Above the maximum: reject with 400 or cap silently?
+  - Main-session recommendation (**not approved yet**): default 20, max 100, above max → 400 — superseded by the bound-core page size: default 10, max 100, above max → 400.
+  - **APPROVED: as recommended.**
+- **Q-10** Is formatting checked by `npm run lint` itself or by a separate root command (name)? AC-BE-03 depends on it.
+  - Main-session recommendation (**not approved yet**): separate `npm run format:check`; `npm run lint` is ESLint only.
+  - **APPROVED: as recommended.**
+- **Q-11** Request body size limit?
+  - Main-session recommendation (**not approved yet**): 100 KB.
+  - **APPROVED: as recommended.**
+- **Q-12** Rate limit: how many requests per what window, counted per client address? Does it apply to all routes the same way?
+  - Main-session recommendation (**not approved yet**): 100 requests per minute per client address, all routes; a stricter AI limit comes in 0004.
+  - **APPROVED: as recommended.**
+- **Q-13** Stable code names for validation, parent-not-found, subtask-depth, too-large, malformed-body, rate-limited and unexpected errors — decided by the contract phase, or fixed now by the engineer?
+  - Main-session recommendation (**not approved yet**): decided in the contract phase from oRPC's standard codes (`BAD_REQUEST`, `NOT_FOUND`, `TOO_MANY_REQUESTS`, …) plus own ones where needed (e.g. `SUBTASK_DEPTH`); the engineer approves them at the contract review.
+  - **APPROVED: as recommended.**
+- **Q-14** Member name: maximum length? Is a name of only spaces rejected, and are leading/trailing spaces trimmed (as Q-2 for titles)?
+  - Main-session recommendation (**not approved yet**): ≤ 60 characters; trim both ends, reject empty after trimming (same as titles).
+  - **APPROVED: ≤ 40 characters, trim both ends, reject empty after trimming.**
+- **Q-15** Must member names be unique, and if so, ignoring letter case? What does creating a duplicate return? (An AC is added once decided.)
+  - Main-session recommendation (**not approved yet**): unique ignoring letter case; a duplicate returns 409 `CONFLICT` — the onboarding picker would otherwise show two identical names.
+  - **APPROVED: names are checked for uniqueness; on an exact match (ignoring case) or a close match (Levenshtein distance) the user is offered the existing profile to pick instead of creating a duplicate.**
+- **Q-16** Can members be renamed or deleted in this task? If deletion is allowed: are their tasks unassigned, deleted, or is the deletion refused while they have tasks? (If neither, it is out of scope here and listed for a later task.)
+  - Main-session recommendation (**not approved yet**): neither rename nor delete in this task; listed for a later task.
+  - **APPROVED: rename and delete are out of scope for this task.**
+- **Q-17** Unknown assignee on create/update: 404 `NOT_FOUND` or 400 with a dedicated code? Unknown member in the list filter: empty list or error?
+  - Main-session recommendation (**not approved yet**): same as Q-6: unknown assignee on create/update → 404 `NOT_FOUND`; unknown member in the list filter → empty list.
+  - **APPROVED: as recommended.**
+- **Q-18** Can the list be filtered to unassigned tasks only?
+  - Main-session recommendation (**not approved yet**): yes — a filter value for "unassigned".
+  - **APPROVED: yes.**
+- **Q-19** Member list order (by name, by creation date) and whether it is paginated or returns all members.
+  - Main-session recommendation (**not approved yet**): by name A→Z, all members, no pagination (a team is small).
+  - **APPROVED: paginated too; pagination is built from shared schemas reused by every paginated list (tasks, members).**
+- **Q-20** May a subtask have its own assignee, different from its parent's? Does the assignee filter return subtasks too (ties to Q-5)?
+  - Main-session recommendation (**not approved yet**): a subtask may have its own assignee; with the assignee filter the list returns that member's tasks of any level (each with its parent id), because "my tasks" is about the person — an exception to the top-level-only default of Q-5.
+  - **APPROVED: as recommended.**
+- **Q-21** Close-match threshold for member names: up to what edit distance does a name count as close to an existing one (for example 1, 2, or relative to name length)? Compared ignoring letter case and surrounding spaces? AC-BE-60 and AC-BE-61 depend on it.
+  - Main-session recommendation (**not approved yet**): distance ≤ 2, compared ignoring case and surrounding spaces.
+  - **APPROVED: as recommended.**
+- **Q-22** Which fields does search cover (AC-BE-65)?
+  - Main-session recommendation (**not approved yet**): tasks — title and description; members — name; case-insensitive substring match.
+  - **APPROVED: as recommended.**
+- **Q-23** (new, open) An update that sends a different parent (Q-4: parent not changeable): is it refused with 400 and the validation code, or is the parent field silently ignored like an unknown field? AC-BE-68 holds either way; the choice changes what the client sees.
+  - **APPROVED: refused with 400 and the validation code (an immutable known field is rejected explicitly, unlike unknown fields).**
+- **Q-24** (new, open) Does the "unassigned" filter return tasks of any level like the member filter (Q-20), or only top-level tasks like the default list (Q-5)? Analyst's reading: any level, since "unassigned" is a value of the assignee filter. AC-BE-62 depends on it.
+  - **APPROVED: any level, like the member filter.**
+
+## Result

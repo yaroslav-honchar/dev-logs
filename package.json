@@ -10,6 +10,7 @@
   },
   "scripts": {
     "postinstall": "node scripts/postinstall.mjs",
+    "lint": "pnpm -r --no-bail --if-present lint",
     "typecheck": "pnpm -r --no-bail --if-present typecheck"
   }
 }

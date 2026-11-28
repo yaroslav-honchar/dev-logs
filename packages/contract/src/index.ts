@@ -1,3 +1,3 @@
-export { contract } from "./contract.ts";
-export { taskPrioritySchema, type TaskPriority } from "./schemas/task-priority.ts";
-export { taskStatusSchema, type TaskStatus } from "./schemas/task-status.ts";
+export { contract } from "./contract";
+export { taskPrioritySchema, type TaskPriority } from "./schemas/task-priority";
+export { taskStatusSchema, type TaskStatus } from "./schemas/task-status";

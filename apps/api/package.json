@@ -5,13 +5,16 @@
   "description": "DevLog backend — Express, SQLite, AI agents",
   "type": "module",
   "scripts": {
+    "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
     "@packages/contract": "workspace:*"
   },
   "devDependencies": {
+    "@packages/eslint-config": "workspace:*",
     "@types/node": "24.19.2",
+    "eslint": "10.15.0",
     "typescript": "6.0.3"
   }
 }
