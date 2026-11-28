@@ -387,6 +387,11 @@ Values come from the answered Open questions (Q-n given for traceability). "Erro
   When the client requests the member list with search "ANN", then with an empty search,
   Then the first returns "Anna" and "Joanne" (the text is found in the name, ignoring letter case, anywhere in the name) in A→Z order with itemCount 2; the empty search returns all three (Q-22).
 
+- **AC-BE-70** — Get one team member
+  Given a member "Anna", a well-formed member id that no member has, and the malformed id `abc`,
+  When the client requests one member by each of these ids,
+  Then the existing id returns that member with its id, name and created date, the same as in the member list; the unknown id gets 404, an error with code `NOT_FOUND` that says the member was not found; `abc` gets 400, an error with the validation code that names the id. Reason: a client showing a task's assignee must be able to fetch just that member without paging through the whole team.
+
 ## Phases
 Each phase is reviewed and committed on its own. Order: style first so every later phase is linted; contract before backend (contract first); configuration and storage before the routes that need them; HTTP hardening last, over the full set of routes.
 
@@ -422,7 +427,7 @@ Checkpoint: read the contract and its module doc; `npm run typecheck` passes in 
 
 #### Step 2.2 — Members and assignees contract
 Define the team member with a paginated list and create (duplicate refusal, similar-member suggestions, the confirmation to create anyway), the optional assignee on a task and the assignee filter with "unassigned"; the error codes these return; update the contract module doc.
-Delivers: AC-BE-45.
+Delivers: AC-BE-45, AC-BE-70.
 Checkpoint: read the contract and its module doc, including the proposed error code names (Q-13); `npm run typecheck` passes in both apps.
 
 Code review of the phase, then commit.
@@ -468,8 +473,8 @@ Checkpoint: with a dozen tasks, request pages 1–3 with perPage 5, sort both wa
 
 #### Step 4.4 — Team members
 Paginated member list by name A→Z with search; create with trimmed name of at most 40 characters; exact duplicate ignoring case refused with the existing member; close match (edit distance up to 2) answered with suggestions unless confirmed; unit tests.
-Delivers: AC-BE-46 … AC-BE-49, AC-BE-59, AC-BE-60, AC-BE-61, AC-BE-69.
-Checkpoint: create "Anna", then try "anna", "Ana" (with and without confirmation) and "Andrew"; list members with perPage 2 and search "ann"; `npm run test` passes.
+Delivers: AC-BE-46 … AC-BE-49, AC-BE-59, AC-BE-60, AC-BE-61, AC-BE-69, AC-BE-70.
+Checkpoint: create "Anna", then try "anna", "Ana" (with and without confirmation) and "Andrew"; list members with perPage 2 and search "ann"; get a member by id, an unknown id and `abc`; `npm run test` passes.
 
 #### Step 4.5 — Assignees and the assignee filter
 Optional assignee on tasks and subtasks, which must be an existing member and can be removed; filter by a member (any task level) or "unassigned", combined with the other list options; no authentication and no current user; data kept across restarts; unit tests.
@@ -520,6 +525,26 @@ Code review of the phase, then commit.
 - 2026-11-28 — Phase 1 review triage: F1, F2, F4, F6 fixed; F3 — web keeps `@packages/eslint-config` and `eslint` (used from 0003, web preset added then); F5 — `eslint` is a peerDependency of `@packages/eslint-config` (exact pin stays in the consumers).
 - 2026-11-28 — Phase 1 review round 2: R2-F1 — the `eslint` peer stays an exact pin (no `^10`): dependency versions are always exact; bumps are analysed first and done in every place together, so no accidental update pulls in a vulnerable patch. R2-F2 — fixed in phase 1 (JS globs, `no-console` everywhere). R2-F3 — root `*.config.ts` files go into the package tsconfig `include` when Phases 3–4 add them (then `allowDefaultProject` can be dropped).
 - 2026-11-28 — Phase 1: no third review round after the R2-F2 fix (engineer).
+- 2026-11-28 — Id input in the contract (path ids, `parentId`, `assigneeId`): validated as any well-formed UUID (`z.uuid()`), not as v7 specifically. Reason: a malformed id is refused with 400 at the boundary, without a database query; the generator version (v7) stays a backend detail, so the contract does not change if the generator does. A well-formed UUID that does not exist → 404.
+- 2026-11-28 — Step 2.1 open points: `SUBTASK_DEPTH` answers 409 (the request is well-formed; it conflicts with the existing tree — the same request under a top-level parent succeeds; keeps 400 for field validation only). Search limited to 255 characters (bound-core); no upper bound on `page` (a page past the end returns empty `data`). `page` / `perPage` accept a number or a numeric string (query strings; smart coercion is not used). Delete answers 204 without a body. A missing description is stored as `""`; the response always carries a string (Step 4.1).
+- 2026-11-28 — Step 2.2 (Q-13 and open points): error codes `BAD_REQUEST` 400, `NOT_FOUND` 404, `SUBTASK_DEPTH` 409, `MEMBER_NAME_TAKEN` 409, `SIMILAR_MEMBERS` 409 (both member errors conflict with existing data, like `SUBTASK_DEPTH`). The confirmation flag is `confirmSimilar` (default `false`; never overrides an exact duplicate). `data.member` / `data.suggestions` carry the full member, not a second shape. An unknown assignee answers `NOT_FOUND` like an unknown task or parent (AC-BE-51); the message says which.
+- 2026-11-28 — Phase 2 review triage (engineer):
+  - BE-F1: on `/<module>/{id}` routes the id comes only from the path; the body never carries it (it would only duplicate the path). Implemented with oRPC `inputStructure: "detailed"` (`{ params: { id }, body }`), because in compact mode a body `id` would be merged over the path one. Phase 4 confirms with one HTTP request (`PATCH /tasks/A` with `id` B in the body changes A or is refused, never B).
+  - BE-F2 = FE-F3: a task can be created without an assignee, so `assigneeId: null` on create is accepted (same as update); a 400 there would be a bug.
+  - FE-F1: option (a) — exported `*Input` types stay the parsed shape (`z.infer`); the module doc says callers use `z.input<typeof …Schema>`.
+  - FE-F4: invalid — entities are linked by id, data is never copied from one entity into another (an assignee name stored in a task goes stale after a rename). Rule added to `contracts.md` / `db-drizzle.md` and to both code reviewers' checklists.
+  - Valid and fixed with the above: BE-F3 (search is a literal substring; LIKE wildcards escaped by the backend — doc invariant, tested in 4.3/4.4), BE-F4 = FE-F6 (module doc), FE-F2 (consumers key queries on the parsed input — doc line). FE-F5 (typed errors need the exact `data` payload) → checks in Steps 4.4 and 5.2.
+  - Comments in the contract: only for behaviour the code does not make clear (self-documenting code).
+- 2026-11-28 — Contract layout (engineer): every schema in a folder per entity or concern (`schemas/task/`, `schemas/member/`, `schemas/pagination/`), files split by role (`constants`, `fields`, `schema`, `inputs`, `types`, `index.ts` with named exports); `contracts/` stays flat. Names are entity first (`TASK_MAX_TITLE_LENGTH`, `TASK_UNASSIGNED_FILTER`, `PAGINATION_MAX_PER_PAGE`, `taskCreateInputSchema`, `TaskCreateInput`, `taskSubtaskDepthError`). Defaults are named constants from the enums; the updatable-fields list is derived from the update body schema. Recorded as rules in `code-style.md` and `contracts.md` and in both code reviewers' checklists.
+- 2026-11-28 — Phase 2 review round 2 triage (engineer):
+  - BE-F1 / Q-13: transport error codes named now (doc + Decisions, not declared per route): `PAYLOAD_TOO_LARGE` 413, `TOO_MANY_REQUESTS` 429, `INTERNAL_SERVER_ERROR` 500; malformed JSON → `BAD_REQUEST` without `data.issues`. Declared in code in Step 5.2.
+  - BE-F2 = FE-F3: field schemas bound to a limit (`taskTitleSchema`, `memberNameSchema`) live in `<entity>.inputs.ts` — `constants.ts` imports the enums from `fields.ts`, so `fields.ts` importing limits would be an import cycle. Rule in `contracts.md` amended.
+  - BE-F3: create takes no `null` parent — omit `parentId` for a top-level task (doc line).
+  - FE-F1: `members.get` (`GET /members/{id}`, detailed `{ params }`, `NOT_FOUND`) added — team size is unknown, the app is built to scale, so web must not page through all members to show an assignee. New AC for the analyst; backend in Step 4.4.
+  - BE-F5: both entities export their default sort constants (`MEMBER_DEFAULT_SORT_KEY` / `MEMBER_DEFAULT_SORT_ORDER` like the task ones) — web uses them to keep default sorting out of URLs.
+  - L-1 approved (pagination factory takes the sort-key enum schema). L-2: no `export *` anywhere, root `src/index.ts` included — only named exports form the public API. L-3: comment above `taskUpdatableFieldsShape` removed.
+  - Valid: BE-F4 = FE-F4 (issue paths prefixed with `body` / `params` on `{id}` routes — doc), BE-F5 = FE-F6 (doc lists `TaskStatus`, `TaskPriority`, 255). Invalid: FE-F2 (web dependency for `z.input` → 0003 plan), FE-F5 (decided in Step 2.2).
+- 2026-11-28 — Step 2.1: the implementer ran `npx tsx` for a throwaway schema check — `npx` is forbidden for agents (downloads packages past `minimumReleaseAge` / `trustPolicy`); the permission prompt did not fire in bypass mode. Explicit "no `npx` / `pnpm dlx`" added to the implementer agent definitions; checks go through tests or typecheck.
 
 ## Open questions
 > All open questions are answered (2026-11-28): Q-1…Q-13, Q-21, Q-22 — recommendations approved; Q-14…Q-20 — engineer's answers. Q-9 uses the bound-core page size: default 10, max 100.
