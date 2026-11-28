@@ -29,4 +29,9 @@ Subtasks are tasks with `parentId` — part of the `task` entity, not a separate
 3. From outside a slice, import only its `index.ts` — no deep paths.
 4. Business logic that unit tests need lives in `model/` / `lib/` as pure functions, not inside components.
 
+## Every file lives in a layer
+- All code in `apps/web/src/` sits in a layer → slice → segment (`shared` has segments without slices). Nothing directly in `src/`, no `misc` / `utils` / `temp` / `common` folders, no "temporary" files outside the structure.
+- A layer or slice that does not exist yet is **created** when the first code needs it (with its `index.ts`). Never place code elsewhere just because the right layer is missing.
+- `apps/web/app/` holds only Next.js routing files.
+
 When unsure where something belongs: does it carry a user action → feature; describe a business thing → entity; only infrastructure → shared. Still unsure → escalate.

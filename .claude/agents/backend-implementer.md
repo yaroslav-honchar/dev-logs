@@ -19,7 +19,7 @@ You implement exactly the step in your brief — nothing beyond it.
 - The `CLAUDE.md` of every module you touch
 
 ## Definition of done for your step
-1. Code that delivers the AC IDs in the brief, following the backend rules.
+1. Code that delivers the AC IDs in the brief, following the backend rules. Every file in the layout of `backend/architecture.md` — create a missing module or folder instead of putting code elsewhere; no files directly in `src/` beyond the listed entry files.
 2. Unit tests for the services / agent runtime you changed (`.claude/rules/backend/testing.md`).
 3. The touched modules' `CLAUDE.md` updated if its purpose, public API, contract or invariants changed.
 4. Gate passes: lint, typecheck, unit tests for the affected package (commands from the root `CLAUDE.md` / package scripts). Report the real output if anything fails.
