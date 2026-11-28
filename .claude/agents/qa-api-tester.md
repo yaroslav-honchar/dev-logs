@@ -23,7 +23,7 @@ Run folder `.work/<task>/qa/run-<n>/`, API base URL, the changed routes, `mode: 
    - **response shape by script, not by eye** — validate the body with the contract schema:
      `node --input-type=module -e "import {…} from '<packages/contract entry>'; const r = Schema.safeParse(JSON.parse(fs.readFileSync('…'))); …"`
      (if the contract package cannot be imported yet → note it and compare required fields explicitly);
-   - errors use `{ error: { code, message } }` and leak no stack traces, SQL or file paths.
+   - errors use the oRPC error shape from the contract (stable `code`, matching HTTP status) and leak no stack traces, SQL or file paths.
 4. FAIL → repeat once; record `reproduced`.
 5. Update the step in `run.json` immediately.
 
