@@ -79,4 +79,4 @@ The apps, `packages/contract` and modules with non-obvious invariants keep a sho
 
 | Module | Doc |
 |---|---|
-| — | none yet; this table is filled as modules appear |
+| `packages/contract` | `packages/contract/CLAUDE.md` |
