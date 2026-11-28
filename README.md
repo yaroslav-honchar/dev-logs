@@ -4,7 +4,7 @@ DevLog is a task tracker for engineering teams with in-product AI agents for tas
 
 ## Setup
 
-Requirements: Node 24 or later and npm. pnpm is fetched automatically by `npm install`.
+Requirements: Node 24 or later and pnpm 11 (`npm i -g pnpm@11`). The project is a pnpm workspaces monorepo, so `npm install` hands the install over to pnpm.
 
 1. Copy the environment template:
 

@@ -7,8 +7,10 @@ This file holds only what every session needs: commands, invariants, routing. De
 
 Setup: copy `.env.example` to `.env` and fill it (`OPENAI_API_KEY` is required) before running any app.
 
+Requirements: Node `>=24` and pnpm 11 (`npm i -g pnpm@11`) — the repo is a pnpm workspaces monorepo.
+
 ```bash
-npm install                      # install the workspace; delegates to the pinned pnpm (engineer)
+npm install                      # postinstall checks Node >=24 and pnpm, then runs pnpm install --frozen-lockfile (engineer)
 pnpm install --frozen-lockfile   # the only install an agent may run
 npm run typecheck                # type-check contract, api and web (each package separately, no bail)
 ```
