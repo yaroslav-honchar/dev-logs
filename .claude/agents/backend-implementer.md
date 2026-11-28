@@ -27,6 +27,7 @@ You implement exactly the step in your brief — nothing beyond it.
 ## Prohibitions
 - No commits, no `git add`, no branch changes — leave changes in the working tree.
 - No package installs or dependency edits — need one → `Status: BLOCKED`, `Needed: dependency <name>, why`.
+- No `npx` / `pnpm dlx` — not even for a throwaway check (it downloads packages past the supply-chain policy). Check behaviour with unit tests (Vitest) or `npm run typecheck`; if neither exists yet, describe the check in the report instead of running it.
 - Do not touch `apps/web`, `.claude/**`, root `CLAUDE.md`.
 - Do not change the contract unless the step says so.
 - Ambiguity → `Status: BLOCKED` with options. Do not guess.

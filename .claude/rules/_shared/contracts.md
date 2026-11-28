@@ -18,5 +18,6 @@ paths:
 - Errors: oRPC typed errors declared in the contract (`.errors({ NOT_FOUND: … })`); `code` is a stable machine-readable string. No other error shape.
 - Dates are ISO strings (`z.iso.datetime()`), never `Date`.
 - IDs and enums (`status`, `priority`) come from the contract; no string literals scattered in apps.
+- **Entities reference each other by id, never by a copy of the other entity's fields** (a task holds `assigneeId`, not the assignee's name): a copy goes stale when the source changes. A consumer that needs the other entity's data reads it from that entity. Denormalisation only with the engineer's approval and a stated way to keep the copy in sync.
 - A breaking change (removed field, narrowed type, renamed route) needs the engineer's approval and both sides updated in the same task.
 - Update `packages/contract/CLAUDE.md` when routes or schemas change.
