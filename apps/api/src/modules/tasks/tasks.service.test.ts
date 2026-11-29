@@ -1,0 +1,341 @@
+import type { Member, Task, TaskListInput } from "@packages/contract";
+
+import { taskListInputSchema } from "@packages/contract";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import type { NewTask, TaskChanges, TasksListQuery, TasksListResult } from "./tasks.types";
+
+import { NotFoundError } from "../../shared/errors/not-found.error";
+import { type MembersService } from "../members";
+import { SubtaskDepthError } from "./tasks.errors";
+import { type TasksRepository } from "./tasks.repository";
+import { TasksService } from "./tasks.service";
+
+// A class with private members cannot be `implements`-ed, so the fake implements its public shape.
+class FakeTasksRepository implements Pick<TasksRepository, keyof TasksRepository> {
+  readonly tasks = new Map<string, Task>();
+  listQuery: TasksListQuery | undefined;
+  listResult: TasksListResult = { items: [], itemCount: 0 };
+
+  list(query: TasksListQuery): Promise<TasksListResult> {
+    this.listQuery = query;
+    return Promise.resolve(this.listResult);
+  }
+
+  create(task: NewTask): Promise<Task> {
+    const created = { ...task, subtaskCount: 0 };
+    this.tasks.set(created.id, created);
+    return Promise.resolve(created);
+  }
+
+  findById(id: string): Promise<Task | undefined> {
+    const task = this.tasks.get(id);
+    if (!task) return Promise.resolve(undefined);
+    const subtaskCount = [...this.tasks.values()].filter((other) => other.parentId === id).length;
+    return Promise.resolve({ ...task, subtaskCount });
+  }
+
+  update(id: string, changes: TaskChanges): Promise<Task | undefined> {
+    const task = this.tasks.get(id);
+    if (!task) return Promise.resolve(undefined);
+    const definedChanges = Object.fromEntries(Object.entries(changes).filter(([, value]) => value !== undefined));
+    const updated = { ...task, ...definedChanges };
+    this.tasks.set(id, updated);
+    return Promise.resolve(updated);
+  }
+
+  delete(id: string): Promise<boolean> {
+    for (const task of this.tasks.values()) {
+      if (task.parentId === id) this.tasks.delete(task.id);
+    }
+    return Promise.resolve(this.tasks.delete(id));
+  }
+}
+
+// The members module's public service, faked: only `get` is used by the tasks service.
+class FakeMembersService implements Pick<MembersService, "get"> {
+  readonly members = new Map<string, Member>();
+
+  get(id: string): Promise<Member> {
+    const member = this.members.get(id);
+    return member ? Promise.resolve(member) : Promise.reject(new NotFoundError("Member"));
+  }
+}
+
+const UNKNOWN_ID = "01990000-0000-7000-8000-000000000000";
+const ANNA_ID = "01990000-0000-7000-8000-0000000000a1";
+const BORIS_ID = "01990000-0000-7000-8000-0000000000b2";
+const START = new Date("2026-01-01T10:00:00.000Z");
+
+describe("TasksService", () => {
+  let repository: FakeTasksRepository;
+  let membersService: FakeMembersService;
+  let now: Date;
+  let service: TasksService;
+
+  const createInput = { title: "Write tests", status: "todo", priority: "medium" } as const;
+
+  beforeEach(() => {
+    repository = new FakeTasksRepository();
+    now = START;
+    membersService = new FakeMembersService();
+    for (const [id, name] of [[ANNA_ID, "Anna"], [BORIS_ID, "Boris"]] as const) {
+      membersService.members.set(id, { id, name, createdAt: START.toISOString() });
+    }
+    service = new TasksService(
+      repository as unknown as TasksRepository,
+      { now: () => now },
+      membersService as unknown as MembersService,
+    );
+  });
+
+  describe("create", () => {
+    it("creates a task with a server-made id and the clock's dates", async () => {
+      const task = await service.create({ ...createInput, description: "Cover the service", priority: "high" });
+
+      expect(task.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+      expect(task).toMatchObject({
+        title: "Write tests",
+        description: "Cover the service",
+        status: "todo",
+        priority: "high",
+        parentId: null,
+        assigneeId: null,
+        subtaskCount: 0,
+        createdAt: START.toISOString(),
+        updatedAt: START.toISOString(),
+      });
+      expect(await service.get(task.id)).toEqual(task);
+    });
+
+    it("stores a missing description as an empty string", async () => {
+      const task = await service.create(createInput);
+
+      expect(task.description).toBe("");
+    });
+
+    it("gives every task its own id", async () => {
+      const first = await service.create(createInput);
+      const second = await service.create(createInput);
+
+      expect(first.id).not.toBe(second.id);
+    });
+
+    it("accepts an explicit null assignee as no assignee", async () => {
+      const task = await service.create({ ...createInput, assigneeId: null });
+
+      expect(task.assigneeId).toBeNull();
+    });
+
+    it("creates a task with an assignee, and a task without one shows none", async () => {
+      const assigned = await service.create({ ...createInput, assigneeId: ANNA_ID });
+      const unassigned = await service.create(createInput);
+
+      expect(assigned.assigneeId).toBe(ANNA_ID);
+      expect((await service.get(assigned.id)).assigneeId).toBe(ANNA_ID);
+      expect(unassigned.assigneeId).toBeNull();
+    });
+
+    it("throws not found that names the member for an unknown assignee and creates nothing", async () => {
+      await expect(service.create({ ...createInput, assigneeId: UNKNOWN_ID })).rejects.toThrow(
+        new NotFoundError("Member"),
+      );
+      expect(repository.tasks.size).toBe(0);
+    });
+  });
+
+  describe("subtasks", () => {
+    it("creates a subtask that shows its parent", async () => {
+      const parent = await service.create(createInput);
+
+      const subtask = await service.create({ ...createInput, title: "Sub", parentId: parent.id });
+
+      expect(subtask).toMatchObject({ title: "Sub", parentId: parent.id, subtaskCount: 0 });
+      expect(await service.get(subtask.id)).toEqual(subtask);
+    });
+
+    it("throws not found that names the parent for an unknown parent and creates nothing", async () => {
+      await expect(service.create({ ...createInput, parentId: UNKNOWN_ID })).rejects.toThrow(
+        new NotFoundError("Parent task"),
+      );
+      expect(repository.tasks.size).toBe(0);
+    });
+
+    it("refuses a subtask of a subtask and creates nothing more", async () => {
+      const parent = await service.create(createInput);
+      const subtask = await service.create({ ...createInput, parentId: parent.id });
+
+      await expect(service.create({ ...createInput, parentId: subtask.id })).rejects.toBeInstanceOf(
+        SubtaskDepthError,
+      );
+      expect(repository.tasks.size).toBe(2);
+    });
+  });
+
+  describe("subtask assignees", () => {
+    it("gives each subtask its own assignee, independent of the parent's", async () => {
+      const parent = await service.create({ ...createInput, assigneeId: ANNA_ID });
+      const assigned = await service.create({ ...createInput, parentId: parent.id, assigneeId: BORIS_ID });
+      const unassigned = await service.create({ ...createInput, parentId: parent.id });
+
+      expect((await service.get(parent.id)).assigneeId).toBe(ANNA_ID);
+      expect(await service.get(assigned.id)).toMatchObject({ parentId: parent.id, assigneeId: BORIS_ID });
+      expect((await service.get(unassigned.id)).assigneeId).toBeNull();
+    });
+
+    it("refuses an unknown assignee on a subtask before creating it", async () => {
+      const parent = await service.create(createInput);
+
+      await expect(service.create({ ...createInput, parentId: parent.id, assigneeId: UNKNOWN_ID })).rejects.toThrow(
+        new NotFoundError("Member"),
+      );
+      expect(repository.tasks.size).toBe(1);
+    });
+  });
+
+  describe("get", () => {
+    it("returns the stored task", async () => {
+      const created = await service.create(createInput);
+
+      expect(await service.get(created.id)).toEqual(created);
+    });
+
+    it("throws not found for an unknown id", async () => {
+      await expect(service.get(UNKNOWN_ID)).rejects.toThrow(new NotFoundError("Task"));
+    });
+  });
+
+  describe("update", () => {
+    it("changes only the sent fields and refreshes the updated date", async () => {
+      const created = await service.create({ ...createInput, description: "Keep me" });
+      now = new Date("2026-01-01T10:05:00.000Z");
+
+      const updated = await service.update(created.id, { title: "New title", status: "done" });
+
+      expect(updated).toEqual({
+        ...created,
+        title: "New title",
+        status: "done",
+        updatedAt: "2026-01-01T10:05:00.000Z",
+      });
+      expect(updated.createdAt).toBe(START.toISOString());
+      expect(await service.get(created.id)).toEqual(updated);
+    });
+
+    it("can set the description to an empty string", async () => {
+      const created = await service.create({ ...createInput, description: "Something" });
+
+      const updated = await service.update(created.id, { description: "" });
+
+      expect(updated.description).toBe("");
+    });
+
+    it("changes the assignee and leaves the other fields", async () => {
+      const created = await service.create({ ...createInput, description: "Keep", assigneeId: ANNA_ID });
+      now = new Date("2026-01-01T10:05:00.000Z");
+
+      const updated = await service.update(created.id, { assigneeId: BORIS_ID });
+
+      expect(updated).toEqual({ ...created, assigneeId: BORIS_ID, updatedAt: "2026-01-01T10:05:00.000Z" });
+      expect(await service.get(created.id)).toEqual(updated);
+    });
+
+    it("removes the assignee with null, keeps the member and the other fields", async () => {
+      const created = await service.create({ ...createInput, title: "Keep", assigneeId: ANNA_ID });
+
+      const updated = await service.update(created.id, { assigneeId: null });
+
+      expect(updated).toMatchObject({ title: "Keep", assigneeId: null });
+      expect((await service.get(created.id)).assigneeId).toBeNull();
+      expect(membersService.members.has(ANNA_ID)).toBe(true);
+    });
+
+    it("leaves the assignee alone when the update does not send one", async () => {
+      const created = await service.create({ ...createInput, assigneeId: ANNA_ID });
+
+      const updated = await service.update(created.id, { title: "Renamed" });
+
+      expect(updated.assigneeId).toBe(ANNA_ID);
+    });
+
+    it("throws not found that names the member for an unknown assignee and changes nothing", async () => {
+      const created = await service.create({ ...createInput, assigneeId: ANNA_ID });
+
+      await expect(service.update(created.id, { assigneeId: UNKNOWN_ID })).rejects.toThrow(new NotFoundError("Member"));
+      expect(await service.get(created.id)).toEqual(created);
+    });
+
+    it("throws not found for an unknown id and creates nothing", async () => {
+      await expect(service.update(UNKNOWN_ID, { title: "x" })).rejects.toBeInstanceOf(NotFoundError);
+      expect(repository.tasks.size).toBe(0);
+    });
+  });
+
+  describe("delete", () => {
+    it("removes the task, and deleting it again is not found", async () => {
+      const created = await service.create(createInput);
+
+      await service.delete(created.id);
+
+      await expect(service.get(created.id)).rejects.toBeInstanceOf(NotFoundError);
+      await expect(service.delete(created.id)).rejects.toBeInstanceOf(NotFoundError);
+    });
+
+    it("throws not found for an unknown id and leaves other tasks", async () => {
+      const created = await service.create(createInput);
+
+      await expect(service.delete(UNKNOWN_ID)).rejects.toBeInstanceOf(NotFoundError);
+      expect(await service.get(created.id)).toEqual(created);
+    });
+  });
+
+  describe("list", () => {
+    const parseListInput = (input: Parameters<typeof taskListInputSchema.parse>[0] = {}): TaskListInput =>
+      taskListInputSchema.parse(input);
+
+    it("returns the repository page with page meta", async () => {
+      const created = await service.create(createInput);
+      repository.listResult = { items: [created], itemCount: 5 };
+
+      const page = await service.list(parseListInput({ page: 2, perPage: 2 }));
+
+      expect(page.data).toEqual([created]);
+      expect(page.meta).toEqual({
+        page: 2,
+        perPage: 2,
+        itemCount: 5,
+        pageCount: 3,
+        hasPreviousPage: true,
+        hasNextPage: true,
+      });
+    });
+
+    it("answers an empty list with zero counts and no neighbour pages", async () => {
+      const page = await service.list(parseListInput());
+
+      expect(page.data).toEqual([]);
+      expect(page.meta).toMatchObject({ itemCount: 0, pageCount: 0, hasPreviousPage: false, hasNextPage: false });
+    });
+
+    it("passes the defaults to the repository: page 1, 10 per page, newest first", async () => {
+      await service.list(parseListInput());
+
+      expect(repository.listQuery).toMatchObject({ page: 1, perPage: 10, sortKey: "createdAt", sortOrder: "desc" });
+    });
+
+    it("passes the parsed query on to the repository", async () => {
+      const input = parseListInput({ assigneeId: UNKNOWN_ID, status: "done", sortKey: "priority", search: " login " });
+
+      await service.list(input);
+
+      expect(repository.listQuery).toEqual(input);
+    });
+
+    it("answers an unknown member with an empty list, not an error", async () => {
+      const page = await service.list(parseListInput({ assigneeId: UNKNOWN_ID }));
+
+      expect(page.data).toEqual([]);
+      expect(page.meta).toMatchObject({ itemCount: 0, pageCount: 0, hasPreviousPage: false, hasNextPage: false });
+    });
+  });
+});

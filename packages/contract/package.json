@@ -5,14 +5,18 @@
   "description": "Shared API contract (oRPC) and zod schemas for web and api",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./server": "./src/server.ts"
   },
   "scripts": {
     "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
     "@orpc/contract": "1.16.2",
+    "@orpc/openapi": "1.16.2",
+    "@orpc/server": "1.16.2",
     "zod": "4.6.7"
   },
   "devDependencies": {

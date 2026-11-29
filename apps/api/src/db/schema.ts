@@ -3,7 +3,7 @@ import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 
 import { taskPrioritySchema, taskStatusSchema } from "@packages/contract";
 import { sql } from "drizzle-orm";
-import { check, index, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 // CHECK constraints cannot take bound parameters, so the allowed values (our own contract enums, never user input)
 // are written into the DDL as quoted literals.
@@ -14,12 +14,18 @@ export const members = sqliteTable(
   {
     id: text("id").primaryKey(),
     name: text("name").notNull(),
+    // The name trimmed and folded by `foldText` (lower case in full Unicode, one apostrophe kind), written by the
+    // service's `MemberNameMatcher`: the exact
+    // duplicate check is a lookup on this unique index.
+    nameNormalized: text("name_normalized").notNull(),
+    // Letters in `name_normalized`: a name within N edits of another has a length within N of it, so similar-name
+    // candidates are read by this index instead of loading every member.
+    nameLength: integer("name_length").notNull(),
     createdAt: text("created_at").notNull(),
   },
   (table) => [
-    // Backstop for the service's duplicate check; lower() folds ASCII only, the service compares fully.
-    uniqueIndex("members_name_lower_unique").on(sql`lower(${table.name})`),
-    index("members_name_idx").on(table.name),
+    uniqueIndex("members_name_normalized_unique").on(table.nameNormalized),
+    index("members_name_length_idx").on(table.nameLength),
   ],
 );
 
@@ -42,7 +48,6 @@ export const tasks = sqliteTable(
     index("tasks_parent_id_idx").on(table.parentId),
     index("tasks_assignee_id_idx").on(table.assigneeId),
     index("tasks_status_idx").on(table.status),
-    index("tasks_priority_idx").on(table.priority),
     index("tasks_created_at_idx").on(table.createdAt),
   ],
 );

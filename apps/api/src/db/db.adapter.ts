@@ -10,7 +10,14 @@ import { DatabaseSync } from "node:sqlite";
 import type { DbClient } from "./db.types";
 
 import { ConfigService } from "../config/config.service";
-import { DB_MIGRATIONS_FOLDER, DB_MIGRATIONS_TABLE } from "./db.constants";
+import {
+  DB_ALPHABET_SORT_KEY_FUNCTION,
+  DB_FOLD_TEXT_FUNCTION,
+  DB_MIGRATIONS_FOLDER,
+  DB_MIGRATIONS_TABLE,
+} from "./db.constants";
+import { AlphabetSortKey } from "./db.sort-key";
+import { foldText } from "./db.text-fold";
 import { members, tasks } from "./schema";
 
 @injectable()
@@ -22,6 +29,11 @@ export class DbAdapter {
     const path = config.get("DATABASE_PATH");
     mkdirSync(dirname(path), { recursive: true });
     this.sqlite = new DatabaseSync(path, { enableForeignKeyConstraints: true });
+    this.sqlite.function(DB_FOLD_TEXT_FUNCTION, { deterministic: true }, (value) =>
+      typeof value === "string" ? foldText(value) : value);
+    const sortKey = new AlphabetSortKey();
+    this.sqlite.function(DB_ALPHABET_SORT_KEY_FUNCTION, { deterministic: true }, (value) =>
+      typeof value === "string" ? sortKey.keyOf(value) : value);
     this.client = drizzle(
       (query, params, method) => {
         const statement = this.sqlite.prepare(query);
@@ -39,12 +51,12 @@ export class DbAdapter {
     );
   }
 
-  async migrate(): Promise<number> {
+  async migrate(migrationsFolder: string = DB_MIGRATIONS_FOLDER): Promise<number> {
     const appliedBefore = this.countAppliedMigrations();
     await migrate(this.client, (queries) => {
       this.runInTransaction(queries);
       return Promise.resolve();
-    }, { migrationsFolder: DB_MIGRATIONS_FOLDER, migrationsTable: DB_MIGRATIONS_TABLE });
+    }, { migrationsFolder, migrationsTable: DB_MIGRATIONS_TABLE });
     return this.countAppliedMigrations() - appliedBefore;
   }
 
