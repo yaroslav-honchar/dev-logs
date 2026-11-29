@@ -10,9 +10,9 @@ export const DB_APOSTROPHES = "'’ʼ";
 export const DB_CANONICAL_APOSTROPHE = "'";
 
 // Order of the member list: space, hyphen and apostrophes (ASCII, typographic and modifier letter, all used in
-// Ukrainian names), then digits, Ukrainian letters and Latin letters; every other character goes after them by code
-// point. `ґ`, `є`, `і`, `ї` sit where the Ukrainian alphabet puts them, not by code point.
-export const DB_SORT_ALPHABET = ` -${DB_APOSTROPHES}0123456789абвгґдеєжзиіїйклмнопрстуфхцчшщьюяabcdefghijklmnopqrstuvwxyz`;
+// Ukrainian names), then Ukrainian letters and Latin letters; every other character, digits included, goes after them
+// by code point. `ґ`, `є`, `і`, `ї` sit where the Ukrainian alphabet puts them, not by code point.
+export const DB_SORT_ALPHABET = ` -${DB_APOSTROPHES}абвгґдеєжзиіїйклмнопрстуфхцчшщьюяabcdefghijklmnopqrstuvwxyz`;
 export const DB_ALPHABET_SORT_KEY_FUNCTION = "alphabet_sort_key";
 
 // node:sqlite reports a failed statement with the SQLite extended result code in `errcode`.

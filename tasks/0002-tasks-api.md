@@ -240,6 +240,7 @@ Values come from the answered Open questions (Q-n given for traceability) and th
   Given a create and an update request with a body larger than 100 KB (Q-11), and a create request with valid fields and a body just under 100 KB,
   When the client sends them,
   Then both large requests get 413, an error with code `PAYLOAD_TOO_LARGE`, and nothing is stored or changed; the request just under the limit is accepted.
+  And when a create or an update is sent with its body streamed, without a declared length (of any size, including over the limit), the response is 411, an error with code `LENGTH_REQUIRED`, nothing is stored or changed, and the API keeps answering other requests afterwards.
 
 - **AC-BE-41** — Malformed JSON body
   Given a create or update request whose body is not valid JSON,
@@ -252,7 +253,7 @@ Values come from the answered Open questions (Q-n given for traceability) and th
   Then the response is 429, an error with code `TOO_MANY_REQUESTS`; requests succeed again once the minute has passed (Q-12).
 
 - **AC-BE-43** — Errors carry a stable code and no internals
-  Given any failing request — validation, not found, conflict, too large, malformed body, rate limited, unknown route, or an unexpected server failure,
+  Given any failing request — validation, not found, conflict, too large, body without a declared length (`LENGTH_REQUIRED`), body that is not JSON (`UNSUPPORTED_MEDIA_TYPE`), malformed body, rate limited, unknown route, or an unexpected server failure,
   When the client reads the response,
   Then the body has the same error shape with a stable code and a human-readable message, and never contains a stack trace, file path, SQL, database message or configuration value; an unexpected failure returns 500, an error with code `INTERNAL_SERVER_ERROR` (its log entry is AC-BE-86, the unknown route is AC-BE-87).
 
@@ -477,6 +478,11 @@ Values come from the answered Open questions (Q-n given for traceability) and th
   When the client requests a route the API does not have, with any method,
   Then the response is 404, a JSON error with code `NOT_FOUND` in the same error shape as every other failure — no HTML page and no framework name.
 
+- **AC-BE-88** — A body that is not JSON is refused
+  Given the API running,
+  When the client sends a create or an update whose body is not JSON (for example a form submission), and separately the same create with a JSON body,
+  Then the non-JSON request gets 415, an error with code `UNSUPPORTED_MEDIA_TYPE`, and nothing is stored or changed; the JSON request is accepted as before.
+
 ## Phases
 Each phase is reviewed and committed on its own. Order: style first so every later phase is linted; contract before backend (contract first); configuration and storage before the routes that need them; HTTP hardening last, over the full set of routes.
 
@@ -573,8 +579,8 @@ Goal: the HTTP surface is safe and every failure looks the same to a client.
 
 #### Step 5.1 — Security headers, body limit, rate limit
 Standard security headers on every response; bodies above 100 KB refused; 100 requests per minute per client address, then 429.
-Delivers: AC-BE-39, AC-BE-40, AC-BE-42, AC-BE-84.
-Checkpoint: read the response headers of a successful and of each failing request; send a 200 KB body on create and update and a valid body just under 100 KB; send a request naming another site as its origin and a cross-site preflight; send 101 requests within one minute, then wait a minute and send one more.
+Delivers: AC-BE-39, AC-BE-40, AC-BE-42, AC-BE-84, AC-BE-88.
+Checkpoint: read the response headers of a successful and of each failing request; send a 200 KB body on create and update and a valid body just under 100 KB; send a streamed body over the limit and a form-encoded create; send a request naming another site as its origin and a cross-site preflight; send 101 requests within one minute, then wait a minute and send one more.
 
 #### Step 5.2 — One error shape without internals
 Every failure — validation, not found, too large, malformed body, rate limited, unknown route, unexpected — answers with the contract's error shape and a stable code, never internals; unexpected failures are logged with details on the server.
@@ -653,6 +659,7 @@ Code review of the phase, then commit.
   - Harness: rules and both reviewer checklists now cover library imports through our layers, library names in our names, single-implementation interfaces, functions vs classes, unbounded reads.
 - 2026-11-29 — Phase 4 fixes (engineer): test fakes of repository classes use `implements Pick<Repo, keyof Repo>` and an `as unknown as Repo` cast — only in tests (a class with private members cannot be `implements`-ed; no interface by decision). Similar-name candidates (`name_length` ±2, indexed) are not capped — a cap could miss a real match; the bound is documented with the search cost in Step 5.3 / README. The sort alphabet puts space, `-`, `'`, `’`, `ʼ` before letters (Ukrainian names use all three apostrophes); apostrophes must not break SQL — checked in the AC/tests audit. Migration `0002_members_name_normalized` (new, unapplied) was rewritten by hand into the table-recreate form because SQLite cannot add a NOT NULL column to a table with rows; it calls `unicode_lower`, so it runs only through `DbAdapter`.
 - 2026-11-29 — AC and tests audit (engineer): T1 contract schema tests are not added now (revisit if needed). Apostrophes `'`, `’`, `ʼ` are one character for member names and search: folded in `name_normalized` (exact duplicate) and in search on both sides (migration 0002 is unapplied and is corrected). A-26 multi-status filter → task 0006. A-24 ESLint ban of `@packages/contract/server` in web → task 0003. A-25 "no CORS allow header" → Phase 5 AC. Already decided, AC text only: create with `parentId: null` → 400 (BE-F3); equal creation dates are ordered by id. T2–T11 fixed in Phase 4; AC drift, gaps, contradictions and Phase 5 wording updated by the analyst from `.work/0002-tasks-api/review/audit/ac-audit.md`.
+- 2026-11-29 — Phase 5 review triage (engineer): F1 = SEC-S1 (verified, high — a chunked body over the limit crashes the process through oRPC `BodyLimitPlugin`) fixed with option (b): `RequestGuardMiddleware` before oRPC answers 411 `LENGTH_REQUIRED` to any request with `Transfer-Encoding`; the engineer files the upstream oRPC bug; in 0003 the BFF sends buffered bodies, never a stream. SEC-S2 option 2: the same guard answers 415 `UNSUPPORTED_MEDIA_TYPE` to a body-bearing request that is not `application/json` (closes cross-site form POSTs); `Host` allow-list and `Origin` / `Sec-Fetch-Site` checks → security audit notes for 0003. F2: code follows AC-BE-46 (digits after letters). SEC-S3 → audit notes. V1 and F7 fixed now; F3, F4, F5, F6 fixed. SEC-V1 closed. A second, short security review follows the fixes.
 - 2026-11-28 — Step 2.1: the implementer ran `npx tsx` for a throwaway schema check — `npx` is forbidden for agents (downloads packages past `minimumReleaseAge` / `trustPolicy`); the permission prompt did not fire in bypass mode. Explicit "no `npx` / `pnpm dlx`" added to the implementer agent definitions; checks go through tests or typecheck.
 
 ## Open questions

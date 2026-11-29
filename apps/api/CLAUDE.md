@@ -1,0 +1,71 @@
+# @devlog/api
+
+> ⚠️ Update policy: if you change this module's purpose, public API, contract or
+> invariants, update this file in the same change.
+
+## Purpose
+
+The DevLog backend: an Express 5 app that serves the `@packages/contract` API (tasks, team members, assignees) from a local SQLite file. Only the web server (BFF, task 0003) calls it; the AI agents arrive in later tasks. Rules: `.claude/rules/backend/*.md` and `.claude/rules/_shared/*.md` — this file does not repeat them.
+
+## Public API
+
+HTTP only, implemented from the contract (nothing is exported to other packages). Body, query and error shapes are in `packages/contract/CLAUDE.md`.
+
+| Procedure | Method and path | Notes |
+|---|---|---|
+| `tasks.list` | `GET /tasks` | page, sort (`priority`, `createdAt`), `status`, `parentId`, `assigneeId`, `search` |
+| `tasks.get` | `GET /tasks/{id}` | |
+| `tasks.create` | `POST /tasks` | 201 |
+| `tasks.update` | `PATCH /tasks/{id}` | partial |
+| `tasks.delete` | `DELETE /tasks/{id}` | 204, subtasks go too |
+| `members.list` | `GET /members` | page, search, alphabet order |
+| `members.get` | `GET /members/{id}` | |
+| `members.create` | `POST /members` | 201, duplicate and similar-name checks |
+
+Every other route answers a JSON 404. Scripts: `dev` (tsx watch), `typecheck`, `lint`, `lint:fix`, `test`, `db:generate`.
+
+## Dependencies
+
+- Our layers (`src/`): `config` (zod-validated env), `db` (SQLite adapter, schema, migrations, text folding, sort key), `modules/<tasks|members>` (router, service, repository), `shared/` (`errors`, `logger`, `middleware`, `clock`, `pagination`). Composition root: `container.ts` loads one `ContainerModule` per module; `server.ts` starts it.
+- Libraries behind those layers: `express` 5, `express-rate-limit`, `helmet`, `pino` + `pino-http`, `inversify` (DI), `drizzle-orm` (sqlite-proxy over `node:sqlite`; `drizzle-kit` generates migrations), `uuid` (`v7` ids), `zod`, `@packages/contract` (oRPC reached only through `@packages/contract/server`).
+- Used by: `apps/web` server side (BFF) over HTTP.
+
+## Invariants & gotchas
+
+Startup and configuration
+- Local interface only: `API_HOST` defaults to `127.0.0.1` in `.env.example`; the API has no auth, so it must never listen on a public address.
+- Required configuration, fail fast: `OPENAI_API_KEY`, `API_HOST`, `API_PORT` (1024-65535), `DATABASE_PATH` (relative to the repo root) are validated by `ConfigService` at start. A missing or invalid value prints every problem to stderr and exits 1; there are no silent defaults. Other startup failures are logged and exit 1.
+- Migrations run at startup, before the server listens, through `DbAdapter.migrate()`: `foreign_keys` is OFF outside the transaction (SQLite ignores the pragma inside one), `foreign_key_check` runs before COMMIT, and ON is restored in `finally`. A drizzle table-recreate would otherwise wipe subtasks and assignments. Never run migrations from drizzle-kit directly: `0002` calls the registered `fold_text` function and works only through the adapter.
+- The adapter holds one connection: no `db.batch` (the proxy client throws), use `db.transaction`, and await no unrelated work between BEGIN and COMMIT. A missing row on update/delete is found with `.returning()` or a select first.
+
+Data rules (schema, checked by the database)
+- One level of subtasks: creating under a subtask is `SUBTASK_DEPTH` 409 (service rule); a parent never gets a parent.
+- Cascade delete: `tasks.parent_id` is `ON DELETE CASCADE`, so deleting a task deletes its subtasks.
+- Assignee set null: `tasks.assignee_id` is `ON DELETE SET NULL`, so removing a member would unassign, not delete, tasks. Members are not deletable through the API today; this is a schema rule only.
+- `tasks.status` / `priority` have CHECK constraints built from the contract enums.
+
+Architecture
+- Classes with explicit `@inject(Class)` on every constructor parameter (no decorator metadata); no interface or token for a single implementation (repositories and services are plain classes), except `Clock` (`shared/clock`): time is injected so tests control it. One `ContainerModule` per module/folder, wired only in `container.ts`; services never see Express or oRPC.
+- A library is used only through our layer: drizzle only in `db/` and repositories, oRPC only via `@packages/contract/server` (no `@orpc/*` import in `apps/api`), pino only in `LoggerService` and the request logger (`pino-http`), env only in `ConfigService`.
+- Contract errors are told apart by `code` (`ContractErrorMapper` turns domain errors into declared oRPC errors); the web side must never branch on messages.
+- Error logging is safe: `ErrorLogSerializer` writes error class name, codes and stack frames only — never the message, SQL, parameters or any user text. One error entry per unexpected failure (carries `requestId`, the id of the request log line); contract errors below 500 are not logged as errors. Clients get a generic `Internal server error`.
+- Text matching is folded in one place: `foldText` (`db/db.text-fold.ts`) lower-cases every Unicode letter and makes the apostrophes `'`, `’`, `ʼ` one character. It is used by search (SQL function `fold_text` on both sides of a LIKE) and by member names (`name_normalized`, unique). Do not use SQLite `lower()` for user text: it folds ASCII only.
+- Member list order: space, hyphen and the three apostrophes first, then Ukrainian letters, then Latin letters, then every other character (digits included, so `7even` comes after `Anna`) by code point, by the SQL function `alphabet_sort_key` (`db/db.sort-key.ts`, `DB_SORT_ALPHABET`); `node:sqlite` has no collation API. Ties are broken by id. Search escapes `%`, `_`, `\` (`LikePattern`).
+- A list without `parentId` returns top-level tasks only; an assignee filter returns tasks of any level.
+- Code that lives in SQL (subquery, sort key, folding, migrations) is tested against a real temporary SQLite file, not a fake repository.
+
+Transport
+- Order in `app.ts`: request log, helmet headers, rate limit (100 requests per minute per address, all routes), `RequestGuardMiddleware`, oRPC (body limit 100 KB, no `express.json()`), JSON 404, error handler. Unknown routes, 411, 413, 415, 429 and 500 share the contract error shape.
+- `RequestGuardMiddleware` looks at headers only and never reads the body. Any `Transfer-Encoding` (a chunked body) is `LENGTH_REQUIRED` 411: oRPC's body limit throws from a stream listener on a chunked body above 100 KB, which would end the process. A body (`Content-Length` > 0) whose `Content-Type` is not `application/json` (`charset` and other parameters are fine) is `UNSUPPORTED_MEDIA_TYPE` 415: a form or `text/plain` is what a page on another site can send without a preflight. There is no CORS: no `Access-Control-Allow-Origin` is ever sent.
+- Requests Node's parser rejects before Express (Transfer-Encoding with Content-Length, bad or duplicate Content-Length, extra body bytes) go to `ClientErrorHandler` (`clientError` event, attached in `server.ts`): a fixed 400 `BAD_REQUEST` in the contract shape with the security headers, then the socket is closed.
+- The BFF (task 0003) must send buffered bodies with a length and `Content-Type: application/json`, never pipe the incoming request stream to the API.
+- The oRPC context is `ApiContext` (`requestId`, `shared/errors/errors.types.ts`); routers are built with `.$context<ApiContext>()`.
+- Rate limit behind the BFF: every user reaches the API from 127.0.0.1, so the per-address limit is one shared limit for the whole app. Task 0003 must decide: the web server forwards the user's address in `X-Forwarded-For` and the API trusts it only from 127.0.0.1, or the limit moves to the web server and the API keeps a global safety cap.
+
+## Scale: what grows with the data
+
+Team-size assumption: up to a few thousand tasks and members (decision of 2026-11-29). No auth and no per-entity quota, so a caller can create rows without limit; the rate limit caps requests per minute, not the cost of one request.
+
+- Task search reads every row it searches. `fold_text(title) LIKE …` and `fold_text(description) LIKE …` run a JavaScript function per row, once for the page and once for the count, and `node:sqlite` is synchronous, so a search blocks every other request while it runs. Measured in the phase 4 security review (finding SEC-S1): 126 ms for 2000 tasks with 5000-character descriptions, against 10 ms for the same list without search; linear scaling gives about 6 s per search at 100k tasks. Without search the list is paged and indexed.
+- The member name check compares every member whose normalised name length is within ±2 of the new name's (`members_name_length_idx`), with Levenshtein and no cap on the candidates: a cap could miss a real match. Short names have many candidates; the answer lists at most 5 suggestions, so the response stays small. Measured before the length filter existed: 34 ms per create at 3000 members. The member list sorts by a per-row JS function (`alphabet_sort_key`) on every list request.
+- Revisit when a team reaches tens of thousands of tasks or members, or when a search takes more than about 100 ms: store a folded, searchable column written by the service (or SQLite FTS) for tasks, a stored sort key for members, and move the similar-name check off the request path or bound it.

@@ -29,8 +29,8 @@ describe("AlphabetSortKey", () => {
     expect(sortKey.keyOf("Anna")).toBe(sortKey.keyOf("aNNA"));
   });
 
-  it("puts Ukrainian letters before Latin, and digits before both", () => {
-    expect(sortNames(["anna", "я", "7up", "а"])).toEqual(["7up", "а", "я", "anna"]);
+  it("puts Ukrainian letters before Latin, and digits after both", () => {
+    expect(sortNames(["7even", "anna", "я", "а"])).toEqual(["а", "я", "anna", "7even"]);
   });
 
   it("orders mixed Latin and Cyrillic names by the alphabet", () => {
@@ -44,18 +44,18 @@ describe("AlphabetSortKey", () => {
     ]);
   });
 
-  it("puts other characters after letters, by code point", () => {
-    expect(sortNames(["~x", "zeta", "!x", "#x"])).toEqual(["zeta", "!x", "#x", "~x"]);
+  it("puts other characters, digits among them, after letters, by code point", () => {
+    expect(sortNames(["~x", "zeta", "!x", "#x", "9x", "1x"])).toEqual(["zeta", "!x", "#x", "1x", "9x", "~x"]);
   });
 
-  it("puts space, hyphen and apostrophe before digits and letters", () => {
+  it("puts space, hyphen and apostrophe before letters", () => {
     expect(sortNames(["Anna", "Anna-Maria", "Anna Maria", "Anna'", "Annab", "Anna1"])).toEqual([
       "Anna",
       "Anna Maria",
       "Anna-Maria",
       "Anna'",
-      "Anna1",
       "Annab",
+      "Anna1",
     ]);
     expect(sortNames(["Олена", "О'Брайен", "О-к", "О к"])).toEqual(["О к", "О-к", "О'Брайен", "Олена"]);
     expect(sortNames(["Дарʼя", "Дарʼ", "Дара", "Дар’я"])).toEqual(["Дар’я", "Дарʼ", "Дарʼя", "Дара"]);

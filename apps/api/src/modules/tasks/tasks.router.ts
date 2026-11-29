@@ -2,10 +2,12 @@ import { contract } from "@packages/contract";
 import { implement } from "@packages/contract/server";
 import { inject, injectable } from "inversify";
 
+import type { ApiContext } from "../../shared/errors/errors.types";
+
 import { ContractErrorMapper } from "../../shared/errors/contract-error.mapper";
 import { TasksService } from "./tasks.service";
 
-const tasksImplementer = implement(contract.tasks);
+const tasksImplementer = implement(contract.tasks).$context<ApiContext>();
 
 @injectable()
 export class TasksRouter {

@@ -81,6 +81,13 @@ describe("MembersRepository", () => {
       expect(await listNames({ sortOrder: "desc" })).toEqual(["Anna", "Олена", "Іван", "Єва", "Ела", "Ґанок", "Гора"]);
     });
 
+    it("puts a name that starts with a digit after the letters, both directions", async () => {
+      await addMembers("7even", "Anna", "Олена", "1st");
+
+      expect(await listNames()).toEqual(["Олена", "Anna", "1st", "7even"]);
+      expect(await listNames({ sortOrder: "desc" })).toEqual(["7even", "1st", "Anna", "Олена"]);
+    });
+
     it("puts space, hyphen and apostrophe before letters", async () => {
       await addMembers("Anna Maria", "Annabel", "Anna-Lee", "Anna", "Anna'o");
 

@@ -16,6 +16,12 @@ export class RequestLoggerMiddleware {
     this.handler = pinoHttp({
       logger: logger.pino,
       genReqId: () => randomUUID(),
+      // A 500 line gets no `err`: pino-http would invent an error with a stack for it, and the one error entry of the
+      // failure is the reporter's (it carries the cause chain through the safe serializer).
+      customErrorObject: (_request, _response, _error, value: Record<string, unknown>) => {
+        const { err: _omitted, ...rest } = value;
+        return rest;
+      },
       // Only method, path and status: no headers, no query string, no body.
       serializers: {
         req: (request: SerializedRequest) => ({
