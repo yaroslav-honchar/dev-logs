@@ -44,8 +44,7 @@ export function nodeConfig({ tsconfigRootDir }) {
     {
       files: ["**/*.ts"],
       languageOptions: {
-        // root-level *.config.ts files are outside the tsconfig `include`; lint them with the default project
-        parserOptions: { projectService: { allowDefaultProject: ["*.config.ts"] }, tsconfigRootDir },
+        parserOptions: { projectService: true, tsconfigRootDir },
       },
       plugins: { perfectionist },
       rules: {

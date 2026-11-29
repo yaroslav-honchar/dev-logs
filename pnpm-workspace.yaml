@@ -8,7 +8,8 @@ engineStrict: true
 
 # Packages whose install scripts may run; anything not listed is blocked.
 # Add an entry only together with an approved dependency (e.g. better-sqlite3, esbuild).
-allowBuilds: {}
+allowBuilds:
+  esbuild: true
 
 # Fail the install when a new package with install scripts is missing from allowBuilds.
 strictDepBuilds: true

@@ -5,16 +5,32 @@
   "description": "DevLog backend — Express, SQLite, AI agents",
   "type": "module",
   "scripts": {
+    "db:generate": "drizzle-kit generate",
+    "dev": "tsx watch --tsconfig tsconfig.json src/server.ts",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@packages/contract": "workspace:*"
+    "@orpc/openapi": "1.16.2",
+    "@orpc/server": "1.16.2",
+    "@packages/contract": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "express": "5.3.0",
+    "express-rate-limit": "8.7.4",
+    "helmet": "8.3.0",
+    "inversify": "8.3.0",
+    "pino": "10.4.0",
+    "pino-http": "11.0.0",
+    "reflect-metadata": "0.2.2",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@packages/eslint-config": "workspace:*",
+    "@types/express": "5.0.6",
     "@types/node": "24.19.2",
+    "drizzle-kit": "0.31.11",
     "eslint": "10.15.0",
+    "tsx": "4.23.15",
     "typescript": "6.0.3"
   }
 }
