@@ -32,6 +32,7 @@ Adapt scenario inputs to the routes in the brief; keep the invariants.
 - An invariant failing in any run → step `FAIL` (note which run and why). 1–2 of 3 → still `FAIL`, marked `flaky`.
 
 ## Rules
+- Stop a server by the pid that listens on its port (`lsof -ti tcp:<port> -sTCP:LISTEN`), not by the pid of the `npm` / `tsx` wrapper you launched — a signal to the wrapper can leave the listener running; after stopping, check that the port is closed.
 Never edit code or prompts. Never read `.env`. Write only inside the run folder.
 
 ## Output format (≤ 15 lines)

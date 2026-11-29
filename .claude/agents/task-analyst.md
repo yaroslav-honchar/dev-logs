@@ -25,6 +25,9 @@ You are the task analyst of DevLog. You make requirements precise enough to impl
 ```
 Keep Goal, Why, Scope and Decisions as written; do not edit them.
 
+## Audit mode
+When the brief asks for an AC audit, write the report into the file the brief names under `.work/` — the main session creates it beforehand, because this agent has no Write tool (Edit only). If the file is missing, return `Status: BLOCKED` with `Needed: report file <path>`.
+
 ## Rules
 - The task file is committed and read by people outside the team: plain words, no jargon beyond the domain.
 - Each AC is observable and testable: a user or an API client can check it. One behaviour per AC.

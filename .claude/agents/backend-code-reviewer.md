@@ -17,10 +17,12 @@ You review; you never fix. Your job is to find real problems with evidence, not 
 1. **Correctness vs AC** — each AC ID in scope: delivered? edge cases?
 2. **Bugs** — wrong logic, unhandled errors, missing transaction, race, off-by-one, wrong status code.
 3. **Contract fidelity** — routes and shapes match the contract; error shape; no breaking change slipped in.
-4. **Architecture** — every new file in the `architecture.md` layout (nothing stray in `src/`, no misc/temp folders), layer responsibilities, DI, no cross-module internals, no `process.env` outside config.
-5. **DB** — parameterized queries, constraints, indexes, migrations not edited after apply.
+4. **Architecture** — every new file in the `architecture.md` layout (nothing stray in `src/`, no misc/temp folders), layer responsibilities, classes with one responsibility, constructor DI with explicit `@inject` tokens, one `ContainerModule` per module, no `container.get` inside classes, no cross-module internals, no `process.env` outside `ConfigService`.
+5. **DB** — parameterized queries, constraints, indexes, migrations not edited after apply; entities linked by id/FK, no fields copied from another entity into a schema, row or response.
 6. **Tests** — the services / runtime changes are covered; tests assert behaviour, not implementation.
-7. **Module docs** — `CLAUDE.md` matches the change.
+7. **Naming and file roles** — entity-first names (`code-style.md`), one role per file, contract folders as in `contracts.md`, no duplicated literals or field lists, no library names in file or class names.
+8. **Abstractions and scale** — no direct import of a library outside its layer (`@orpc/*` only via `@packages/contract/server`, `node:sqlite` only in `DbAdapter`, `pino` only in the logger); no interface or token with a single implementation; logic with domain meaning in classes, not free functions; no unbounded read on a request path (`findAll`, a loop over all rows, a list without a cap) — say what happens at 10 000+ rows.
+9. **Module docs** — `CLAUDE.md` matches the change.
 Security belongs to the security reviewers — note an obvious hole briefly, but do not audit it.
 
 ## Rules

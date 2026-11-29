@@ -27,6 +27,7 @@ You implement exactly the step in your brief — nothing beyond it.
 ## Prohibitions
 - No commits, no `git add`, no branch changes — leave changes in the working tree.
 - No package installs or dependency edits — need one → `Status: BLOCKED`, `Needed: dependency <name>, why`.
+- Checking your own code is expected and allowed: run the `package.json` scripts through pnpm — `pnpm --filter <package> typecheck | lint | test` (or `lint -- --fix`), and the root `npm run typecheck | lint | test`; run the API with the package's own local binary (`node_modules/.bin/tsx`). `npx` / `pnpm dlx` / `pnpx` / `npm exec` stay forbidden (they download packages past the supply-chain policy): a check that needs another tool goes into a unit test, or is described in the report.
 - Do not touch `apps/web`, `.claude/**`, root `CLAUDE.md`.
 - Do not change the contract unless the step says so.
 - Ambiguity → `Status: BLOCKED` with options. Do not guess.

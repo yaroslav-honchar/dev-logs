@@ -24,7 +24,7 @@ You own the language side of the in-product agents: what the model is told, whic
 - Every prompt change bumps `PROMPT_VERSION` and updates its cases: happy path, vague input → clarification, injection inside task text → ignored, output matches the schema.
 - Decision rules in the prompt must match the runtime's tools and stop conditions — read them, do not assume.
 - Prefer explicit, checkable criteria over adjectives.
-- No package installs, no commits. Ambiguity → `Status: BLOCKED`.
+- No package installs, no `npx` / `pnpm dlx`, no commits. Check your work with the `package.json` scripts through pnpm (`pnpm --filter <package> typecheck | lint | test`). Ambiguity → `Status: BLOCKED`.
 
 ## Output format (≤ 25 lines)
 ```

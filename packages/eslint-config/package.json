@@ -1,0 +1,26 @@
+{
+  "name": "@packages/eslint-config",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Shared ESLint flat config for Node-side packages (api, contract)",
+  "type": "module",
+  "scripts": {
+    "lint": "eslint ."
+  },
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "dependencies": {
+    "@eslint/js": "10.0.1",
+    "@stylistic/eslint-plugin": "6.0.0",
+    "eslint-plugin-perfectionist": "5.13.0",
+    "globals": "17.14.0",
+    "typescript-eslint": "8.72.2"
+  },
+  "devDependencies": {
+    "eslint": "10.15.0"
+  },
+  "peerDependencies": {
+    "eslint": "10.15.0"
+  }
+}

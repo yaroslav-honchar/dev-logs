@@ -1,6 +1,1 @@
-export {
-  taskPrioritySchema,
-  taskStatusSchema,
-  type TaskPriority,
-  type TaskStatus,
-} from "@packages/contract";
+export { taskPrioritySchema, taskStatusSchema, type TaskPriority, type TaskStatus } from "@packages/contract";

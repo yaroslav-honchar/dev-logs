@@ -18,7 +18,7 @@ paths:
 - Limits on string lengths and list sizes come from the contract (title, description, number of subtasks created at once).
 
 ## Secrets and config
-- Secrets only from env via `config/env.ts`; the app fails fast at startup when a required variable is missing or invalid, `OPENAI_API_KEY` included — the message names the variables, never their values.
+- Secrets only from env via `ConfigService` (`config/`); the app fails fast at startup when a required variable is missing or invalid, `OPENAI_API_KEY` included — the message names the variables, never their values.
 - Never log, return or embed secrets in errors. `.env` / `.env.local` are never read by agents.
 
 ## Errors

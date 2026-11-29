@@ -77,7 +77,7 @@ Every subagent answers with `Status: DONE | PARTIAL | BLOCKED` first.
 
 ## Safety net
 
-`.claude/settings.json` permissions apply to every session and subagent: reading or editing `.env` / `.env.local`, editing `pnpm-lock.yaml`, `gh pr merge` and force pushes are denied; package installs, file deletions, git commands that discard changes, and edits of `package.json` / `pnpm-workspace.yaml` ask the engineer. Everything else relies on the invariants above. `.claude/**` and this file are edited only by the main session.
+`.claude/settings.json` permissions apply to every session and subagent: reading or editing `.env` / `.env.local`, editing `pnpm-lock.yaml`, `gh pr merge`, force pushes and `npx` / `pnpm dlx` / `pnpx` / `npm exec` are denied; package installs, file deletions, git commands that discard changes, and edits of `package.json` / `pnpm-workspace.yaml` ask the engineer. Everything else relies on the invariants above. `.claude/**` and this file are edited only by the main session.
 
 ## Module docs
 
@@ -86,3 +86,4 @@ The apps, `packages/contract` and modules with non-obvious invariants keep a sho
 | Module | Doc |
 |---|---|
 | `packages/contract` | `packages/contract/CLAUDE.md` |
+| `apps/api` | `apps/api/CLAUDE.md` |
