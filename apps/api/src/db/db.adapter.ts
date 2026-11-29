@@ -16,6 +16,7 @@ import {
   DB_MIGRATIONS_FOLDER,
   DB_MIGRATIONS_TABLE,
 } from "./db.constants";
+import { isUniqueConstraintViolation, MemberNameConflictError } from "./db.errors";
 import { AlphabetSortKey } from "./db.sort-key";
 import { foldText } from "./db.text-fold";
 import { members, tasks } from "./schema";
@@ -53,10 +54,17 @@ export class DbAdapter {
 
   async migrate(migrationsFolder: string = DB_MIGRATIONS_FOLDER): Promise<number> {
     const appliedBefore = this.countAppliedMigrations();
-    await migrate(this.client, (queries) => {
-      this.runInTransaction(queries);
-      return Promise.resolve();
-    }, { migrationsFolder, migrationsTable: DB_MIGRATIONS_TABLE });
+    try {
+      await migrate(this.client, (queries) => {
+        this.runInTransaction(queries);
+        return Promise.resolve();
+      }, { migrationsFolder, migrationsTable: DB_MIGRATIONS_TABLE });
+    } catch (error) {
+      if (!isUniqueConstraintViolation(error)) throw error;
+      const groups = this.findMemberNameConflicts();
+      if (groups.length === 0) throw error;
+      throw new MemberNameConflictError(groups);
+    }
     return this.countAppliedMigrations() - appliedBefore;
   }
 
@@ -79,6 +87,16 @@ export class DbAdapter {
     } finally {
       this.sqlite.exec("PRAGMA foreign_keys=ON");
     }
+  }
+
+  private findMemberNameConflicts(): string[][] {
+    const rows = this.sqlite
+      .prepare(
+        `SELECT group_concat(id) AS ids FROM (SELECT id, fold_text(trim(name)) AS folded FROM members ORDER BY id)
+        GROUP BY folded HAVING count(*) > 1 ORDER BY min(id)`,
+      )
+      .all();
+    return rows.map((row) => String(row.ids).split(",").sort());
   }
 
   private assertNoForeignKeyViolations(): void {

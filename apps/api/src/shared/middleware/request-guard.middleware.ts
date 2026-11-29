@@ -19,15 +19,25 @@ export class RequestGuardMiddleware {
         return;
       }
       const length = Number(request.headers["content-length"] ?? 0);
-      if (length > 0 && !this.isJson(request.headers["content-type"])) {
+      const contentType = request.headers["content-type"];
+      if (length > 0 && !this.isJson(contentType)) {
         response.status(ERROR_UNSUPPORTED_MEDIA_TYPE.status).json(builder.build(ERROR_UNSUPPORTED_MEDIA_TYPE));
         return;
       }
+      // oRPC compares the media type case-sensitively; RFC 9110 says it is case-insensitive.
+      if (contentType !== undefined) request.headers["content-type"] = this.normalise(contentType);
       next();
     };
   }
 
   private isJson(contentType: string | undefined): boolean {
     return contentType?.split(";")[0]?.trim().toLowerCase() === REQUEST_ALLOWED_MEDIA_TYPE;
+  }
+
+  // Lower-cases the media type only; parameters such as `charset` keep their spelling.
+  private normalise(contentType: string): string {
+    const separator = contentType.indexOf(";");
+    if (separator === -1) return contentType.trim().toLowerCase();
+    return contentType.slice(0, separator).trim().toLowerCase() + contentType.slice(separator);
   }
 }

@@ -7,6 +7,7 @@ import {
   PAGINATION_DEFAULT_PER_PAGE,
   PAGINATION_MAX_PER_PAGE,
   PAGINATION_MAX_SEARCH_LENGTH,
+  PAGINATION_SEARCH_FORBIDDEN_PATTERN,
 } from "./pagination.constants";
 import { paginationSortOrderSchema } from "./pagination.fields";
 
@@ -34,6 +35,7 @@ export function createPaginationOptionsSchema<SortKey extends string>({
     search: z
       .string()
       .max(PAGINATION_MAX_SEARCH_LENGTH)
+      .refine((value) => !PAGINATION_SEARCH_FORBIDDEN_PATTERN.test(value), "search must not contain control characters")
       .transform((value) => value.trim() || undefined)
       .optional(),
   });

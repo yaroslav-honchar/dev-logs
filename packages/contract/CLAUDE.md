@@ -40,7 +40,7 @@ Depends on `@orpc/contract`, `@orpc/server`, `@orpc/openapi` (the last two only 
 - An assignee filter returns tasks of any level (subtasks keep their own assignee); an unknown member id in the filter is an empty list, not an error. Without it the list stays top-level only.
 - `*Input` types are the parsed shape (`z.infer`, defaults filled in). A caller sending a request uses `z.input<typeof …Schema>`.
 - Several raw list inputs can mean one request (`"2"` vs `2`, blank search, omitted defaults). Consumers normalise with `…Schema.parse` and key queries on the parsed input.
-- `search` is a literal substring match. The schema only trims it; the backend escapes LIKE wildcards (`%`, `_`, `\`).
+- `search` is a literal substring match. The schema refuses control characters U+0000–U+001F and U+007F (`PAGINATION_SEARCH_FORBIDDEN_PATTERN`, a 400 naming `search`) and trims it; the backend escapes LIKE wildcards (`%`, `_`, `\`).
 - Entities are linked by id (`assigneeId`, `parentId`); never copy another entity's fields (an assignee name) into a task.
 - Layout and file roles per entity folder: `.claude/rules/_shared/contracts.md`; names are entity first (`code-style.md`). `contracts/` stays flat; entity-specific errors (`taskSubtaskDepthError`, `memberNameTakenError`, `memberSimilarError`) sit next to their contract, shared ones in `contracts/errors.ts`.
 - Defaults are named constants taken from the enums (`TASK_DEFAULT_STATUS = taskStatusSchema.enum.todo`), kept in `<entity>.constants.ts`; the enums live in `<entity>.fields.ts`, which therefore must not import the constants (an import cycle). The "at least one field" check of the update body is derived from its updatable-fields shape, so a new updatable field is covered by adding it there.

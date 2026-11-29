@@ -5,6 +5,7 @@ import { ConfigValidationError } from "./config/config.errors";
 import { ConfigService } from "./config/config.service";
 import { createContainer } from "./container";
 import { DbAdapter } from "./db/db.adapter";
+import { DomainError } from "./shared/errors/domain.error";
 import { ErrorLogSerializer } from "./shared/errors/error-log.serializer";
 import { LoggerService } from "./shared/logger/logger.service";
 import { ClientErrorHandler } from "./shared/middleware/client-error.handler";
@@ -31,7 +32,10 @@ async function main(): Promise<void> {
       process.stderr.write(`${error.message}\n`);
     } else {
       container.get(LoggerService).error(
-        { error: container.get(ErrorLogSerializer).serialize(error) },
+        {
+          error: container.get(ErrorLogSerializer).serialize(error),
+          ...(error instanceof DomainError && error.data !== undefined && { data: error.data as unknown }),
+        },
         "API failed to start",
       );
     }
