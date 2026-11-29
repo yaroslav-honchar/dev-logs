@@ -2,6 +2,7 @@
 
 - Agents never run `pnpm add/install <pkg>/update/remove/dlx`, `npx`, `npm install`, `yarn`, `bun`, `corepack`. `.claude/settings.json` denies `npx`, `pnpm dlx`, `pnpx`, `npm exec` outright and makes the install commands ask the engineer.
 - The only install an agent may run: `pnpm install --frozen-lockfile`.
+- Checks are run through the `package.json` scripts with pnpm (`pnpm --filter <package> typecheck | lint | test`, root `npm run …`) — never through `npx`.
 - Never edit `pnpm-lock.yaml`, `pnpm-workspace.yaml`, or the dependency sections of a `package.json` (`dependencies`, `devDependencies`, `peerDependencies`, `optionalDependencies`, `overrides`, `pnpm`, `packageManager`, `engines`).
 
 ## Need a package?

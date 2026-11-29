@@ -27,7 +27,10 @@ Every file lives in this layout. Nothing else directly in `src/`, no `misc` / `u
 | service | business rules, orchestration, transactions boundary | know about `req`/`res`, HTTP codes |
 | repository | Drizzle queries, row ↔ domain mapping | business rules |
 
-- **Replaceability:** libraries and providers can change. Domain code depends on our own interfaces (`LlmClient`, repository interfaces), and each library sits behind one adapter (OpenAI, Drizzle / `node:sqlite`). Swapping a library touches its adapter only.
+- **Replaceability:** libraries and providers can change. Each library sits behind one layer of ours, and domain code imports that layer, never the library: oRPC through `@packages/contract/server`, the database through `DbAdapter` and the module's repository class, logging through `LoggerService`, OpenAI through `LlmClient`. Swapping a library touches its layer only.
+- **No library names in our names:** files and classes are named by what they are, not by the library inside (`MembersRepository` in `members.repository.ts`, `ContractErrorMapper` — not `DrizzleMembersRepository`, `orpc-error.mapper.ts`).
+- **Interfaces only for several real implementations** (`LlmClient`: OpenAI now, another provider later). Otherwise the dependency is the class itself — it is its own inversify token, and test fakes `implements` the class. No interface or token for a single implementation.
+- **No unbounded reads on a request path:** never load a whole table (`findAll`) or loop over all rows to answer a request; push filtering, matching and limits into the query (an indexed column, a candidate pre-filter, a `LIMIT`), and cap every list the API returns.
 - AI agents reach tasks **only through `TasksService`**, never the DB.
 - Modules do not import each other's internals; cross-module use goes through the other module's service, exported from its `index.ts`.
 - Config is read only through `ConfigService.get(key)` (typed from the zod schema, validated once on creation, so `get` never fails); no `process.env` outside `config/` (only `config.module.ts` reads it to build the source).
@@ -35,10 +38,11 @@ Every file lives in this layout. Nothing else directly in `src/`, no `misc` / `u
 - Update the module's `CLAUDE.md` when its purpose, public API or invariants change.
 
 ## Classes, SOLID and dependency injection (NestJS patterns, inversify)
-- Services, repositories, adapters (DB, LLM), `ConfigService` and the logger are classes marked `@injectable()`. Each class has one responsibility (S); domain code depends on interfaces, not on libraries (D). Stateless pure helpers may stay functions.
+- Services, repositories, adapters (DB, LLM), `ConfigService`, the logger, value objects (`PaginationMeta`) and domain helpers (`MemberNameMatcher`, `ContractErrorMapper`, `LikePattern`, `AlphabetSortKey`) are classes; injectable ones are marked `@injectable()`. Each class has one responsibility (S); domain code depends on our layers, not on libraries (D). A free function is allowed only for a trivial SQL fragment builder or a one-line utility.
 - Dependencies come only through the constructor, each parameter with an explicit `@inject(<token>)` — the reader sees every dependency in the constructor; also `tsx` and Vitest compile with esbuild, which emits no decorator metadata, so type-based injection would not work anyway.
-- Tokens: a concrete class is its own token; an interface (`TasksRepository`, `LlmClient`) gets a `Symbol` token in `<name>.tokens.ts`, named entity first (`TASKS_REPOSITORY_TOKEN`).
+- Tokens: a class is its own token; only an interface with several implementations (`LlmClient`) or a non-class value (the config source) gets a `Symbol` token in `<name>.tokens.ts`, named entity first (`LLM_CLIENT_TOKEN`).
 - Every module (`config`, `db`, `modules/<name>`) exports one inversify `ContainerModule` from `<name>.module.ts` that binds its providers — the equivalent of a Nest module. Providers are singletons unless a module states otherwise.
 - `container.ts` is the only composition root: it creates the container and loads the modules. `container.get` is called only in `server.ts` and `app.ts` — never inside a class (no service locator).
 - `import "reflect-metadata"` once, first line of `server.ts`. `experimentalDecorators` is on in the api tsconfig.
-- Unit tests construct classes directly with fakes (`new TasksService(fakeRepository)`), without the container.
+- Unit tests construct classes directly with fakes (`new TasksService(fakeRepository)`, `class FakeTasksRepository implements TasksRepository`), without the container.
+- Domain errors extend `DomainError` (`shared/errors/domain.error.ts`) with a stable `code` equal to the contract error code and optional `data`; module errors live in `<name>.errors.ts`; `ContractErrorMapper` turns them into the contract's typed errors by `code`, and routers use the one shared wrapper — no per-router copy.

@@ -21,8 +21,9 @@ You review; you never fix. Find real problems with evidence.
 5. **State placement and server/client split** — no data of one entity copied into another (a task's assignee name is read from the members data by `assigneeId`, not stored with the task); server data only in TanStack Query (reads via the BFF), writes and AI only in Server Actions, no business logic in client components (`server-client.md`); UI state in the owning slice.
 6. **Accessibility** — labels, keyboard, focus, color-only signals.
 7. **Tests** — business logic in `model/` / `lib/` covered.
-8. **Naming and file roles** — entity-first names (`code-style.md`), one role per file inside a segment, no duplicated literals or field lists.
-9. **Module docs** — `CLAUDE.md` matches the change.
+8. **Naming and file roles** — entity-first names (`code-style.md`), one role per file inside a segment, no duplicated literals or field lists, no library names in file or component names.
+9. **Abstractions and scale** — libraries imported only through our layer (`@packages/contract/client`, `shared/api`), never `@packages/contract/server` or `@orpc/*` directly; no unbounded fetch (every list request paged).
+10. **Module docs** — `CLAUDE.md` matches the change.
 Security belongs to the security reviewers — note an obvious hole briefly, do not audit it.
 
 ## Rules
