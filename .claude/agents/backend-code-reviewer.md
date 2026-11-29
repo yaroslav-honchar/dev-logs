@@ -17,7 +17,7 @@ You review; you never fix. Your job is to find real problems with evidence, not 
 1. **Correctness vs AC** — each AC ID in scope: delivered? edge cases?
 2. **Bugs** — wrong logic, unhandled errors, missing transaction, race, off-by-one, wrong status code.
 3. **Contract fidelity** — routes and shapes match the contract; error shape; no breaking change slipped in.
-4. **Architecture** — every new file in the `architecture.md` layout (nothing stray in `src/`, no misc/temp folders), layer responsibilities, DI, no cross-module internals, no `process.env` outside config.
+4. **Architecture** — every new file in the `architecture.md` layout (nothing stray in `src/`, no misc/temp folders), layer responsibilities, classes with one responsibility, constructor DI with explicit `@inject` tokens, one `ContainerModule` per module, no `container.get` inside classes, no cross-module internals, no `process.env` outside `ConfigService`.
 5. **DB** — parameterized queries, constraints, indexes, migrations not edited after apply; entities linked by id/FK, no fields copied from another entity into a schema, row or response.
 6. **Tests** — the services / runtime changes are covered; tests assert behaviour, not implementation.
 7. **Naming and file roles** — entity-first names (`code-style.md`), one role per file, contract folders as in `contracts.md`, no duplicated literals or field lists.
