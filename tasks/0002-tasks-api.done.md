@@ -744,3 +744,18 @@ Code review of the phase, then commit.
   - **APPROVED: any level, like the member filter.**
 
 ## Result
+- Delivered: AC-BE-01 … AC-BE-88 in PR #2 (merged 2026-11-29): shared lint and TypeScript configs,
+  the tasks and members contract, the API with SQLite persistence, HTTP hardening, QA fixes.
+- QA: run 1 NO-GO — media type letter case stored a member named "blob" (S100), a NUL in search
+  matched everything (S103), no tests of member name validation (S80); all fixed. Run 2 (126 steps,
+  api and adversarial, plus a parallel run by the engineer with another agent): an older database
+  with members equal ignoring case blocked the upgrade (S22); fixed as decided (startup stops,
+  members named by id). Run 3, the retest of the startup path: GO, 12/12.
+- Not verified yet (the engineer, later): AC-BE-04 (fresh clone, `npm install` twice, typecheck)
+  and the startup-failure output with the real `.env` (S129).
+- Known limitations: search is a full scan sized for a team-scale dataset; control characters and
+  lone surrogates in text are stored as sent (Q-ADV-1, Q-ADV-2); conflicting old members are fixed
+  by hand; streamed bodies are refused with 411 because of an upstream oRPC body-limit crash.
+- Carried over: 0003 — rate limit behind the BFF, a lint ban of `@packages/contract/server` in web,
+  the `./client` entry point, buffered JSON bodies from the BFF, Host/Origin checks; 0006 — a
+  multi-status filter.
