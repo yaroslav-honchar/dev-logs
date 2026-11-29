@@ -86,3 +86,4 @@ The apps, `packages/contract` and modules with non-obvious invariants keep a sho
 | Module | Doc |
 |---|---|
 | `packages/contract` | `packages/contract/CLAUDE.md` |
+| `apps/api` | `apps/api/CLAUDE.md` |
