@@ -4,9 +4,9 @@ export const SEED_NOT_EMPTY_MESSAGE = "database is not empty, nothing seeded";
 export const SEED_FAILED_MESSAGE
   = "Seeding failed and stopped at the first error. The services cannot share one transaction, so rows written before the error stay in the database: delete the database file and run the seed again.";
 
-// The seeded history ends before "now": it starts this long ago and every write moves the clock one step on.
-export const SEED_CLOCK_START_AGE_MS = 30 * 24 * 60 * 60 * 1000;
-export const SEED_CLOCK_STEP_MS = 6 * 60 * 60 * 1000;
+// Every write moves the clock one step on. The history is placed so that its last write happens at the moment the seed
+// runs and the earlier ones lie before it (see `seedClockStart`).
+export const SEED_CLOCK_STEP_MS = 60 * 60 * 1000;
 
 export const SEED_MEMBER_NAMES = [
   "Олена Коваленко",
@@ -96,3 +96,12 @@ export const SEED_TASKS: SeedTask[] = [
   { title: "Перевірити доступність форм з клавіатури", status: "todo", priority: "high", assignee: solomiia },
   { title: "Plan the next sprint", status: "done", priority: "low", assignee: olena },
 ];
+
+// Each seeded member and task (subtasks included) reads the clock exactly once, in the services' `create`.
+const SEED_SUBTASK_COUNT = SEED_TASKS.reduce((count, { subtasks = [] }) => count + subtasks.length, 0);
+export const SEED_CLOCK_READ_COUNT = SEED_MEMBER_NAMES.length + SEED_TASKS.length + SEED_SUBTASK_COUNT;
+
+// First clock moment for a run at `now`: the last read lands on `now`, so no seeded row is in the future.
+export function seedClockStart(now: Date): Date {
+  return new Date(now.getTime() - (SEED_CLOCK_READ_COUNT - 1) * SEED_CLOCK_STEP_MS);
+}
