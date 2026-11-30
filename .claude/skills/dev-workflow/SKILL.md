@@ -15,6 +15,11 @@ The main session runs this skill. It orchestrates and never writes code. Every s
 - **Triage of a small review** (≤ ~8 findings, no critical) is done by the main session from the reports, not by a separate agent; the engineer still decides every invalid / needs-decision item.
 - **Gate once per phase**, not after every step (implementers run their own checks).
 - **QA once per task** with a compact checklist; a retest covers only the changed AC (`qa-run` §7).
+- **Proof by risk** (engineer, 2026-11-30): a small visual change (markup, styles, layout, copy) is proven by the gate only (typecheck, lint, test, build) — no implementer browser run; the engineer or the main session looks at it in the running app (Orca). A browser proof by the implementer stays for logic: writes, focus, the address / history, failure handling, request counts.
+- **Fewer screenshots**: one scheme and one width unless the change is about the scheme or the layout at a width.
+- **Batch UI feedback**: collect the engineer's visual remarks and send them to one implementer in one round, not one agent per remark.
+- **Model by work**: a small markup / style change goes to the implementer with `model: sonnet`; logic, architecture and anything touching data or security keeps the default model.
+- **Parallel web work**: two agents that build `apps/web` run one after the other (they share `.next`; the engineer's `next dev` holds its lock); start them in parallel only when one of them works on a temp copy.
 
 ## 0. Intake
 1. Take the next free number and create `tasks/<task>.md` (`<task>` = `NNNN-short-slug`) in the format of `tasks/README.md`: Goal, Why, Scope / Out of scope.
