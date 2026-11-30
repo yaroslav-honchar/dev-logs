@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "db:generate": "drizzle-kit generate",
+    "db:seed": "tsx --tsconfig tsconfig.json src/seed/seed.ts",
     "dev": "tsx watch --tsconfig tsconfig.json src/server.ts",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
