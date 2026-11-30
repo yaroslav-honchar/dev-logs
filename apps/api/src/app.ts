@@ -9,8 +9,9 @@ import type { ApiContext } from "./shared/errors/errors.types";
 import { MembersRouter } from "./modules/members";
 import { TasksRouter } from "./modules/tasks";
 import { UnexpectedErrorReporter } from "./shared/errors/unexpected-error.reporter";
+import { AiRateLimitMiddleware } from "./shared/middleware/ai-rate-limit.middleware";
 import { ErrorHandlerMiddleware } from "./shared/middleware/error-handler.middleware";
-import { BODY_LIMIT_MAX_BYTES, FORWARDED_ADDRESS_TRUST } from "./shared/middleware/middleware.constants";
+import { AI_ROUTE_PREFIX, BODY_LIMIT_MAX_BYTES, FORWARDED_ADDRESS_TRUST } from "./shared/middleware/middleware.constants";
 import { NotFoundMiddleware } from "./shared/middleware/not-found.middleware";
 import { RateLimitMiddleware } from "./shared/middleware/rate-limit.middleware";
 import { RequestGuardMiddleware } from "./shared/middleware/request-guard.middleware";
@@ -25,6 +26,7 @@ export class AppFactory {
     @inject(SecurityHeadersMiddleware) private readonly securityHeaders: SecurityHeadersMiddleware,
     @inject(RequestOriginMiddleware) private readonly requestOrigin: RequestOriginMiddleware,
     @inject(RateLimitMiddleware) private readonly rateLimit: RateLimitMiddleware,
+    @inject(AiRateLimitMiddleware) private readonly aiRateLimit: AiRateLimitMiddleware,
     @inject(RequestGuardMiddleware) private readonly requestGuard: RequestGuardMiddleware,
     @inject(NotFoundMiddleware) private readonly notFound: NotFoundMiddleware,
     @inject(ErrorHandlerMiddleware) private readonly errorHandler: ErrorHandlerMiddleware,
@@ -50,6 +52,8 @@ export class AppFactory {
     app.use(this.securityHeaders.handler);
     app.use(this.requestOrigin.handler);
     app.use(this.rateLimit.handler);
+    // The stricter limit of the AI routes counts the same address; other routes never reach it.
+    app.use(AI_ROUTE_PREFIX, this.aiRateLimit.handler);
     app.use(this.requestGuard.handler);
     // oRPC reads and validates the body itself, so there is no express.json() in front of it.
     app.use(async (request, response, next) => {

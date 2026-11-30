@@ -1,5 +1,6 @@
 import { ContainerModule } from "inversify";
 
+import { AiRateLimitMiddleware } from "./ai-rate-limit.middleware";
 import { ClientErrorHandler } from "./client-error.handler";
 import { ErrorHandlerMiddleware } from "./error-handler.middleware";
 import { NotFoundMiddleware } from "./not-found.middleware";
@@ -13,6 +14,7 @@ export const middlewareModule = new ContainerModule(({ bind }) => {
   bind(RequestLoggerMiddleware).toSelf().inSingletonScope();
   bind(SecurityHeadersMiddleware).toSelf().inSingletonScope();
   bind(RateLimitMiddleware).toSelf().inSingletonScope();
+  bind(AiRateLimitMiddleware).toSelf().inSingletonScope();
   bind(RequestOriginMiddleware).toSelf().inSingletonScope();
   bind(RequestGuardMiddleware).toSelf().inSingletonScope();
   bind(NotFoundMiddleware).toSelf().inSingletonScope();

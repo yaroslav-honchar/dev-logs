@@ -3,6 +3,7 @@ import { Container } from "inversify";
 import { appModule } from "./app.module";
 import { configModule } from "./config/config.module";
 import { dbModule } from "./db/db.module";
+import { aiModule } from "./modules/ai";
 import { membersModule } from "./modules/members";
 import { tasksModule } from "./modules/tasks";
 import { clockModule } from "./shared/clock/clock.module";
@@ -21,6 +22,7 @@ export function createContainer(): Container {
     middlewareModule,
     tasksModule,
     membersModule,
+    aiModule,
     appModule,
   );
   return container;

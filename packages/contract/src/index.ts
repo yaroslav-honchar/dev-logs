@@ -2,6 +2,28 @@ export { contract } from "./contract";
 export { ERROR_TRANSPORT } from "./contracts/errors";
 export type { ErrorTransportCode } from "./contracts/errors";
 export {
+  AI_TASK_IMPROVEMENT_MIN_DESCRIPTION_LENGTH,
+  AI_TASK_IMPROVEMENT_MIN_TITLE_LENGTH,
+  AI_TRACE_MAX_NOTE_LENGTH,
+  AI_TRACE_MAX_TOOL_NAME_LENGTH,
+  aiRunStatusSchema,
+  aiTaskImprovementInputSchema,
+  aiTaskImprovementSchema,
+  aiTraceSchema,
+  aiTraceStepKindSchema,
+  aiTraceStepOutcomeSchema,
+  aiTraceStepSchema,
+} from "./schemas/ai";
+export type {
+  AiRunStatus,
+  AiTaskImprovement,
+  AiTaskImprovementInput,
+  AiTrace,
+  AiTraceStep,
+  AiTraceStepKind,
+  AiTraceStepOutcome,
+} from "./schemas/ai";
+export {
   MEMBER_DEFAULT_SORT_KEY,
   MEMBER_DEFAULT_SORT_ORDER,
   MEMBER_MAX_NAME_LENGTH,

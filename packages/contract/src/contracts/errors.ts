@@ -34,3 +34,9 @@ export const ERROR_TRANSPORT = Object.fromEntries(
     readonly status: (typeof ERROR_TRANSPORT_STATUS_BY_CODE)[Code];
   };
 };
+
+// Shared by every AI route: the provider failed (network, key, quota, time-out); no provider text is returned.
+export const aiUnavailableError = { status: 503, message: "AI is unavailable" } as const;
+
+// The model's output stayed invalid after the repair attempt.
+export const invalidAgentOutputError = { status: 502, message: "The AI returned an invalid answer" } as const;

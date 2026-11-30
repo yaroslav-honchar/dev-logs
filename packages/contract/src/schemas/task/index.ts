@@ -14,8 +14,10 @@ export { taskIdSchema, taskPrioritySchema, taskSortKeySchema, taskStatusSchema }
 export {
   taskByIdInputSchema,
   taskCreateInputSchema,
+  taskDescriptionSchema,
   taskListInputSchema,
   taskParamsSchema,
+  taskTitleSchema,
   taskUpdateBodySchema,
   taskUpdateInputSchema,
 } from "./task.inputs";

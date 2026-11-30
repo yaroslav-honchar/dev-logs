@@ -5,6 +5,11 @@ export const BODY_LIMIT_MAX_BYTES = 100 * 1024;
 export const RATE_LIMIT_WINDOW_MS = 60_000;
 export const RATE_LIMIT_MAX_REQUESTS = 100;
 
+// AI rate limit: every AI request costs money, so the routes under this prefix get a second, stricter limit of
+// 10 requests per minute per client address, on top of the general one (decision of 2026-11-30).
+export const AI_ROUTE_PREFIX = "/ai";
+export const AI_RATE_LIMIT_MAX_REQUESTS = 10;
+
 // `X-Forwarded-For` is believed only when the connection comes from the loopback address (the web server on this
 // machine): then the right-most non-loopback address of the header is counted; from any other address the header is
 // ignored and the connection's own address is counted.
