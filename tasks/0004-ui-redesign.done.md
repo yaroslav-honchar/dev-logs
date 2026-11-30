@@ -363,3 +363,7 @@ Checkpoint: each change from the menu with the API up, stopped and the task dele
 None — Q-1 … Q-12 are answered in Decisions (2026-11-30).
 
 ## Result
+- Delivered: AC-BE-01 … AC-BE-12, AC-FE-01 … AC-FE-42 in PR #5 (with the engineer's changes recorded in Decisions), the frontend code-style rollout, the 411 fix for 0003, seed dates that end at the moment of the run.
+- QA: run 1, 63 steps — NO-GO on S15, S36, S65, S68, all fixed; S28 passed by the engineer's ruling; no run 2 — the fixes, the modal menu and two dialog defects found by hand were checked by the engineer.
+- Known limitations: a card edit refetches every loaded column page; a task deleted elsewhere stays in an open modal until a reload; an empty database at the default period shows the period's empty state; the built-in close of a tall dialog scrolls with its content.
+- Carried over: moving tasks between parents; a harness rule for the visual style (the reference files in `.work/` to be removed).
