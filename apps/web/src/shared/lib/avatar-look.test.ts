@@ -24,8 +24,10 @@ describe("AvatarLook", () => {
     const seed = "0190a3c4-7b6e-7a41-8f2b-9c1d2e3f4a5b";
 
     expect(AvatarLook.colorIndex(seed, 5)).toBe(AvatarLook.colorIndex(seed, 5));
+
     for (const id of [seed, "a", "", "0190a3c4-7b6e-7a41-8f2b-9c1d2e3f4a5c"]) {
       const index = AvatarLook.colorIndex(id, 5);
+
       expect(index).toBeGreaterThanOrEqual(0);
       expect(index).toBeLessThan(5);
     }

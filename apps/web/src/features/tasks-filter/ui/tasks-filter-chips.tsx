@@ -6,14 +6,15 @@ import { TASK_PERIOD_LABELS, TASK_STATUS_LABELS, type TaskListOptions } from "..
 import { TasksFilterRules } from "../model";
 import { TasksAssigneeName } from "./tasks-assignee-filter";
 
-interface TasksFilterChipsProps {
+type TasksFilterChipsProps = {
   options: TaskListOptions;
   onOptionsChange: (options: TaskListOptions) => void;
-}
+};
 
 // The options that differ from the defaults stay visible under the title, each one removable.
-export function TasksFilterChips({ options, onOptionsChange }: TasksFilterChipsProps) {
+export const TasksFilterChips = ({ options, onOptionsChange }: TasksFilterChipsProps) => {
   const chips = TasksFilterRules.chips(options);
+
   if (chips.length === 0) return null;
   return (
     <ul aria-label="Active options" className="flex flex-wrap items-center gap-2">
@@ -42,4 +43,4 @@ export function TasksFilterChips({ options, onOptionsChange }: TasksFilterChipsP
       ))}
     </ul>
   );
-}
+};

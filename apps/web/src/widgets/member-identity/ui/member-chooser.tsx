@@ -12,7 +12,7 @@ import { Separator } from "../../../shared/ui/separator";
 import { Skeleton } from "../../../shared/ui/skeleton";
 
 // Pick yourself from the team (when there is one) or add yourself; the list state is local, not in the address.
-export function MemberChooser() {
+export const MemberChooser = () => {
   const team = useMembers();
   const { choose, isError, error } = useChooseMember();
   const [options, setOptions] = useState<MemberListOptions>({ page: 1 });
@@ -24,6 +24,7 @@ export function MemberChooser() {
       <Skeleton className="h-8 w-full" />
     </div>
   );
+
   if (team.isError) {
     return (
       <RetryAlert
@@ -33,6 +34,7 @@ export function MemberChooser() {
       />
     );
   }
+
   const hasMembers = team.data.meta.itemCount > 0;
 
   return (
@@ -59,4 +61,4 @@ export function MemberChooser() {
       )}
     </div>
   );
-}
+};

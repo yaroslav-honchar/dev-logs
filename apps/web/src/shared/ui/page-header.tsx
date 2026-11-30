@@ -8,7 +8,7 @@ import { cn } from "@/shared/lib/cn";
 const PAGE_HEADING_ID = "page-heading";
 
 // The content column of a screen next to the sidebar, under the window toolbar.
-function PageContent({ className, ...props }: React.ComponentProps<"main">) {
+const PageContent = ({ className, ...props }: React.ComponentProps<"main">) => {
   return (
     <main
       data-slot="page-content"
@@ -16,17 +16,17 @@ function PageContent({ className, ...props }: React.ComponentProps<"main">) {
       {...props}
     />
   );
-}
+};
 
-interface PageHeaderProps {
+type PageHeaderProps = {
   title: string;
   // Trailing, right-aligned: the page's search and options.
   actions?: ReactNode;
   // Under the title: the chips of the options that differ from the defaults.
   children?: ReactNode;
-}
+};
 
-function PageHeader({ title, actions, children }: PageHeaderProps) {
+const PageHeader = ({ title, actions, children }: PageHeaderProps) => {
   return (
     <header data-slot="page-header" className="flex flex-col gap-3">
       <div className="flex min-h-[68px] flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2">
@@ -36,6 +36,6 @@ function PageHeader({ title, actions, children }: PageHeaderProps) {
       {children}
     </header>
   );
-}
+};
 
 export { PAGE_HEADING_ID, PageContent, PageHeader };

@@ -4,8 +4,12 @@ import { FileQuestionIcon } from "lucide-react";
 
 import { EmptyState } from "../../../shared/ui/empty-state";
 
+type TaskNotFoundProps = {
+  children?: ReactNode;
+};
+
 // The way out (close the modal, go to the list) is the caller's.
-export function TaskNotFound({ children }: { children?: ReactNode }) {
+export const TaskNotFound = ({ children }: TaskNotFoundProps) => {
   return (
     <EmptyState
       icon={<FileQuestionIcon />}
@@ -15,4 +19,4 @@ export function TaskNotFound({ children }: { children?: ReactNode }) {
       {children}
     </EmptyState>
   );
-}
+};

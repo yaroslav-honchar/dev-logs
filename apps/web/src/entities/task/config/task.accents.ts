@@ -1,10 +1,10 @@
 import type { TaskPriority, TaskStatus } from "@packages/contract";
 
-export interface TaskAccent {
+export type TaskAccent = {
   // The tint behind the badge and the shade of its icon; the word is always shown beside them in the label colour.
   readonly tint: string;
   readonly ink: string;
-}
+};
 
 const GRAY = { tint: "bg-mac-gray/15", ink: "text-mac-gray-ink" } as const satisfies TaskAccent;
 const BLUE = { tint: "bg-mac-blue/15", ink: "text-mac-blue-ink" } as const satisfies TaskAccent;

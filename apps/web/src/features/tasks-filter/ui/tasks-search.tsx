@@ -7,11 +7,17 @@ import { Input } from "../../../shared/ui/input";
 import { Label } from "../../../shared/ui/label";
 import { TasksFilterRules } from "../model";
 
+type TasksSearchProps = {
+  search?: string;
+  onSearch: (search: string | undefined) => void;
+};
+
 // No button: Enter searches; emptying the field shows the whole list again at once.
-export function TasksSearch({ search, onSearch }: { search?: string; onSearch: (search: string | undefined) => void }) {
+export const TasksSearch = ({ search, onSearch }: TasksSearchProps) => {
   const fieldId = useId();
   const hintId = `${fieldId}-hint`;
   const [draft, setDraft] = useState(search ?? "");
+
   const hint = TasksFilterRules.searchHint(draft);
 
   return (
@@ -45,4 +51,4 @@ export function TasksSearch({ search, onSearch }: { search?: string; onSearch: (
       )}
     </form>
   );
-}
+};

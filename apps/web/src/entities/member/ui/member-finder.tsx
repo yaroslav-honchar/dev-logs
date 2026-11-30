@@ -13,16 +13,23 @@ import { useMembers } from "../api";
 import { MEMBER_FINDER_SEARCH_DELAY_MS } from "../config/member.constants";
 import { MemberSearchDraft } from "../lib";
 
+type MemberFinderProps = {
+  renderChoice: (member: Member) => ReactNode;
+};
+
 // A member is found by typing a part of the name; the lookup waits for a pause in typing. The caller draws each choice.
-export function MemberFinder({ renderChoice }: { renderChoice: (member: Member) => ReactNode }) {
+export const MemberFinder = ({ renderChoice }: MemberFinderProps) => {
   const fieldId = useId();
   const [term, setTerm] = useState("");
   const [search, setSearch] = useState<string>();
+
+  const query = useMembers({ search });
+
   useEffect(() => {
     const timer = setTimeout(() => setSearch(MemberSearchDraft.toSearch(term)), MEMBER_FINDER_SEARCH_DELAY_MS);
+
     return () => clearTimeout(timer);
   }, [term]);
-  const query = useMembers({ search });
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -47,4 +54,4 @@ export function MemberFinder({ renderChoice }: { renderChoice: (member: Member) 
       </div>
     </div>
   );
-}
+};

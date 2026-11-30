@@ -14,7 +14,7 @@ import { TaskPeriods } from "./task-period";
 // "mine", "unassigned" or a member id.
 export type TaskAssigneeFilter = string;
 
-export interface TaskListOptions {
+export type TaskListOptions = {
   readonly page: number;
   readonly status?: TaskStatus;
   readonly assignee?: TaskAssigneeFilter;
@@ -22,7 +22,7 @@ export interface TaskListOptions {
   readonly sortOrder: PaginationSortOrder;
   readonly search?: string;
   readonly period: TaskPeriod;
-}
+};
 
 export const TASK_LIST_DEFAULT_OPTIONS: TaskListOptions = {
   page: PAGINATION_DEFAULT_PAGE,
@@ -42,6 +42,7 @@ export class TaskListOptionsCodec {
     const sortOrder = shape.sortOrder.safeParse(TaskListOptionsCodec.get(params, TASK_LIST_PARAMS.sortOrder));
     const search = shape.search.safeParse(TaskListOptionsCodec.get(params, TASK_LIST_PARAMS.search));
     const assignee = TaskListOptionsCodec.readAssignee(TaskListOptionsCodec.get(params, TASK_LIST_PARAMS.assignee));
+
     return {
       page: page.success ? page.data : TASK_LIST_DEFAULT_OPTIONS.page,
       status: status.success ? status.data : undefined,
@@ -55,13 +56,16 @@ export class TaskListOptionsCodec {
 
   static write(options: TaskListOptions): URLSearchParams {
     const params = new URLSearchParams();
+
     if (options.page !== TASK_LIST_DEFAULT_OPTIONS.page) params.set(TASK_LIST_PARAMS.page, String(options.page));
     if (options.status !== undefined) params.set(TASK_LIST_PARAMS.status, options.status);
     if (options.assignee !== undefined) params.set(TASK_LIST_PARAMS.assignee, options.assignee);
     if (options.sortKey !== TASK_LIST_DEFAULT_OPTIONS.sortKey) params.set(TASK_LIST_PARAMS.sortKey, options.sortKey);
+
     if (options.sortOrder !== TASK_LIST_DEFAULT_OPTIONS.sortOrder) {
       params.set(TASK_LIST_PARAMS.sortOrder, options.sortOrder);
     }
+
     if (options.search !== undefined) params.set(TASK_LIST_PARAMS.search, options.search);
     if (options.period !== TASK_LIST_DEFAULT_OPTIONS.period) params.set(TASK_LIST_PARAMS.period, options.period);
     return params;
@@ -70,6 +74,7 @@ export class TaskListOptionsCodec {
   private static readAssignee(value: string | undefined): TaskAssigneeFilter | undefined {
     if (value === TASK_ASSIGNEE_MINE) return value;
     const filter = taskListInputSchema.shape.assigneeId.safeParse(value);
+
     return filter.success ? filter.data : undefined;
   }
 

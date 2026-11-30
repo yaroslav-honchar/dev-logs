@@ -9,8 +9,9 @@ import { MemberChooser } from "./member-chooser";
 
 // The dialog is keyed by the member: it stays open until the server has rendered the new choice, then it is a new,
 // closed dialog and the old name is never shown next to a closed one.
-export function CurrentMemberBar() {
+export const CurrentMemberBar = () => {
   const member = useCurrentMember();
+
   return (
     <div className="flex items-center justify-between gap-2">
       <div className="type-body flex min-w-0 items-center gap-2">
@@ -31,4 +32,4 @@ export function CurrentMemberBar() {
       </Dialog>
     </div>
   );
-}
+};

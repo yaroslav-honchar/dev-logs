@@ -9,11 +9,14 @@ import { callApi } from "../../../shared/api";
 export class TasksPrefetch {
   static async run(options: TaskListOptions, viewerId: string | undefined): Promise<DehydratedState> {
     const queryClient = new QueryClient();
+
     if (viewerId !== undefined) {
       const input = TaskListQuery.toInput(options, viewerId);
       const result = await callApi((client) => client.tasks.list(input));
+
       if (result.ok) queryClient.setQueryData(TaskListQuery.key(options, viewerId), result.data);
     }
+
     return dehydrate(queryClient);
   }
 }

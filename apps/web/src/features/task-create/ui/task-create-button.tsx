@@ -20,7 +20,7 @@ import { TASK_CREATE_NOT_FOUND, TASK_CREATE_SUBTASK_NOT_FOUND } from "../config/
 import { TaskCreateOutcome } from "../model/task-create-outcome";
 import { useTaskCreatedStore } from "../model/task-created.store";
 
-interface TaskCreateButtonProps {
+type TaskCreateButtonProps = {
   label: string;
   // Before the label (the red plus of the sidebar and of the list's last row).
   icon?: ReactNode;
@@ -28,10 +28,11 @@ interface TaskCreateButtonProps {
   className?: string;
   // Set for a subtask: the parent is fixed, the form has no way to change it.
   parent?: { id: string; title: string };
-}
+};
 
-export function TaskCreateButton({ label, icon, variant = "ghost", className, parent }: TaskCreateButtonProps) {
+export const TaskCreateButton = ({ label, icon, variant = "ghost", className, parent }: TaskCreateButtonProps) => {
   const [isOpen, setIsOpen] = useState(false);
+
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
@@ -52,18 +53,20 @@ export function TaskCreateButton({ label, icon, variant = "ghost", className, pa
       </DialogContent>
     </Dialog>
   );
-}
+};
 
 // Mounted only while the dialog is open, so a reopened dialog starts empty and a failed save keeps what was typed.
-interface TaskCreateFormProps {
+type TaskCreateFormProps = {
   parentId?: string;
   onClose: () => void;
-}
+};
 
-function TaskCreateForm({ parentId, onClose }: TaskCreateFormProps) {
+const TaskCreateForm = ({ parentId, onClose }: TaskCreateFormProps) => {
   const mutation = useCreateTask();
   const announce = useTaskCreatedStore((state) => state.announce);
+
   const notFound = parentId === undefined ? TASK_CREATE_NOT_FOUND : TASK_CREATE_SUBTASK_NOT_FOUND;
+
   return (
     <TaskForm
       initial={TaskDrafts.empty()}
@@ -84,4 +87,4 @@ function TaskCreateForm({ parentId, onClose }: TaskCreateFormProps) {
       renderAssignee={(props) => <MemberAssigneePicker {...props} />}
     />
   );
-}
+};

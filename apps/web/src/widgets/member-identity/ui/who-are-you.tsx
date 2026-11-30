@@ -3,7 +3,7 @@
 import { MemberChooser } from "./member-chooser";
 
 // The first screen of a browser without a member: no sidebar, just the question in a panel.
-export function WhoAreYou() {
+export const WhoAreYou = () => {
   return (
     <main className="flex min-h-screen w-full items-center justify-center px-4 py-8">
       <div className="bg-popover text-popover-foreground shadow-menu flex w-full max-w-[420px] flex-col gap-4 rounded-xl border p-6">
@@ -21,4 +21,4 @@ export function WhoAreYou() {
       </div>
     </main>
   );
-}
+};

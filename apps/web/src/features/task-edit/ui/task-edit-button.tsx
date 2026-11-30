@@ -18,8 +18,13 @@ import {
 import { useEditTask } from "../api/task-edit.mutation";
 import { TASK_EDIT_NOT_FOUND } from "../config/task-edit.constants";
 
-export function TaskEditButton({ task }: { task: Task }) {
+type TaskEditButtonProps = {
+  task: Task;
+};
+
+export const TaskEditButton = ({ task }: TaskEditButtonProps) => {
   const [isOpen, setIsOpen] = useState(false);
+
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild><Button type="button" variant="ghost">Edit</Button></DialogTrigger>
@@ -32,17 +37,18 @@ export function TaskEditButton({ task }: { task: Task }) {
       </DialogContent>
     </Dialog>
   );
-}
+};
 
 // Mounted only while the dialog is open, so it starts from the task as shown and a failed save keeps what was typed.
-function TaskEditForm({ task, onClose }: { task: Task; onClose: () => void }) {
+const TaskEditForm = ({ task, onClose }: { task: Task; onClose: () => void }) => {
   const mutation = useEditTask();
 
-  function save(draft: TaskDraft) {
+  const save = (draft: TaskDraft) => {
     const body = TaskDrafts.toUpdateBody(draft, task);
+
     if (body === undefined) return onClose();
     mutation.mutate({ params: { id: task.id }, body }, { onSuccess: (result) => result.ok && onClose() });
-  }
+  };
 
   return (
     <TaskForm
@@ -56,4 +62,4 @@ function TaskEditForm({ task, onClose }: { task: Task; onClose: () => void }) {
       renderAssignee={(props) => <MemberAssigneePicker {...props} />}
     />
   );
-}
+};

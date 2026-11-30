@@ -20,13 +20,13 @@ import { TASKS_FILTER_ALL_STATUSES } from "../config/tasks-filter.constants";
 import { TasksFilterRules } from "../model";
 import { TasksAssigneeFilter } from "./tasks-assignee-filter";
 
-interface TasksViewOptionsProps {
+type TasksViewOptionsProps = {
   options: TaskListOptions;
   onOptionsChange: (options: TaskListOptions) => void;
-}
+};
 
 // The pull-down that holds Status, Assignee, Sort and Period; what differs from the defaults also shows as chips.
-export function TasksViewOptions({ options, onOptionsChange }: TasksViewOptionsProps) {
+export const TasksViewOptions = ({ options, onOptionsChange }: TasksViewOptionsProps) => {
   const statusId = useId();
   const sortId = useId();
   const periodId = useId();
@@ -46,6 +46,7 @@ export function TasksViewOptions({ options, onOptionsChange }: TasksViewOptionsP
             value={options.status ?? TASKS_FILTER_ALL_STATUSES}
             onValueChange={(value) => {
               const status = taskStatusSchema.safeParse(value).data;
+
               onOptionsChange(TasksFilterRules.change(options, { status }));
             }}
           >
@@ -66,6 +67,7 @@ export function TasksViewOptions({ options, onOptionsChange }: TasksViewOptionsP
             value={TasksFilterRules.sortValue(options)}
             onValueChange={(value) => {
               const choice = TASK_SORT_CHOICES.find((candidate) => TasksFilterRules.sortValue(candidate) === value);
+
               if (choice !== undefined) onOptionsChange(TasksFilterRules.change(options, choice));
             }}
           >
@@ -104,4 +106,4 @@ export function TasksViewOptions({ options, onOptionsChange }: TasksViewOptionsP
       </PopoverContent>
     </Popover>
   );
-}
+};

@@ -10,6 +10,7 @@ import { TaskModalHistory } from "./task-modal-history";
 export class TaskModalNavigation {
   static open(href: string): void {
     const isModalOpen = TaskModalNavigation.isOpen();
+
     window.history.pushState(TaskModalHistory.stateAfterPush(window.history.state, isModalOpen), "", href);
   }
 
@@ -21,6 +22,7 @@ export class TaskModalNavigation {
   // `hint` is what the link knows about the task's level, kept for the modal (never put in the address).
   static handleClick(event: MouseEvent<HTMLElement>, href: string, hint?: TaskLevelHint): void {
     const isModified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+
     if (event.defaultPrevented || event.button !== 0 || isModified) return;
     event.preventDefault();
     if (hint !== undefined) useTaskLevelHintStore.getState().remember(hint);
@@ -36,10 +38,12 @@ export class TaskModalNavigation {
   static close(href: string): void {
     if (TaskModalNavigation.isGoingBack) return;
     const depth = TaskModalHistory.depthOf(window.history.state);
+
     if (depth === 0) {
       window.history.replaceState(null, "", href);
       return;
     }
+
     TaskModalNavigation.isGoingBack = true;
     window.addEventListener("popstate", () => (TaskModalNavigation.isGoingBack = false), { once: true });
     window.history.go(-depth);

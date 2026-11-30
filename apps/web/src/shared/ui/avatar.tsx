@@ -4,15 +4,15 @@ import { cn } from "@/shared/lib/cn";
 // Tints only: the initials are in the label colour, so they stay readable in both schemes.
 const AVATAR_TINTS = ["bg-mac-blue/25", "bg-mac-green/25", "bg-mac-mint/25", "bg-mac-orange/25", "bg-mac-purple/25"];
 
-interface AvatarProps {
+type AvatarProps = {
   name: string;
   // Same seed, same colour.
   seed: string;
   className?: string;
-}
+};
 
 // Decorative: the name is always written beside it.
-function Avatar({ name, seed, className }: AvatarProps) {
+const Avatar = ({ name, seed, className }: AvatarProps) => {
   return (
     <span
       aria-hidden="true"
@@ -27,6 +27,6 @@ function Avatar({ name, seed, className }: AvatarProps) {
       {AvatarLook.initials(name)}
     </span>
   );
-}
+};
 
 export { Avatar };

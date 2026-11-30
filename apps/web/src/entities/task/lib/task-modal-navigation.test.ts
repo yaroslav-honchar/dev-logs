@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useTaskLevelHintStore, useTaskModalOpenerStore } from "../model";
 import { TaskModalNavigation } from "./task-modal-navigation";
 
-interface FakeWindow {
+type FakeWindow = {
   history: {
     state: unknown;
     pushState: ReturnType<typeof vi.fn>;
@@ -14,30 +14,32 @@ interface FakeWindow {
   };
   location: { search: string };
   addEventListener: ReturnType<typeof vi.fn>;
-}
+};
 
 let fake: FakeWindow;
 
-function stubWindow(search: string, state: unknown) {
+const stubWindow = (search: string, state: unknown) => {
   fake = {
     history: { state, pushState: vi.fn(), replaceState: vi.fn(), go: vi.fn() },
     location: { search },
     addEventListener: vi.fn(),
   };
   vi.stubGlobal("window", fake);
-}
+};
 
-function click(overrides: Partial<Record<"metaKey" | "ctrlKey" | "shiftKey" | "altKey" | "defaultPrevented" | "button", unknown>> = {}) {
+const click = (overrides: Partial<Record<"metaKey" | "ctrlKey" | "shiftKey" | "altKey" | "defaultPrevented" | "button", unknown>> = {}) => {
   const currentTarget = { name: "row" };
   const event = { button: 0, defaultPrevented: false, preventDefault: vi.fn(), currentTarget, ...overrides };
+
   return { event: event as unknown as MouseEvent<HTMLElement>, preventDefault: event.preventDefault, currentTarget };
-}
+};
 
 // The browser tells it has gone back: the guard of the second close lets go.
-function firePopstate() {
+const firePopstate = () => {
   const [, listener] = fake.addEventListener.mock.calls[0] as [string, () => void];
+
   listener();
-}
+};
 
 beforeEach(() => {
   useTaskModalOpenerStore.setState({ opener: null });

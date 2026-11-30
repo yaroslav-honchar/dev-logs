@@ -11,15 +11,18 @@ export class TaskModalPrefetch {
   static async run(params: URLSearchParams): Promise<DehydratedState> {
     const queryClient = new QueryClient();
     const state = TaskModalAddress.read(params);
+
     if (state.kind === "open") {
       const { id } = state;
       const [task, subtasks] = await Promise.all([
         callApi(async (client) => taskSchema.parse(await client.tasks.get({ params: { id } }))),
         callApi(async (client) => taskPageSchema.parse(await client.tasks.list(TaskSubtasksQuery.toInput(id)))),
       ]);
+
       if (task.ok) queryClient.setQueryData(taskKeys.detail(id), task.data);
       if (subtasks.ok) queryClient.setQueryData(TaskSubtasksQuery.key(id), subtasks.data);
     }
+
     return dehydrate(queryClient);
   }
 }

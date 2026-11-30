@@ -12,10 +12,13 @@ export class TaskCreateReplies {
   // not look like "nothing was saved". Anything else is thrown for `callApi` to map.
   static async request(client: ApiClient, input: TaskCreateInput): Promise<TaskCreateReply> {
     const { data, error } = await safe(client.tasks.create(input));
+
     if (error === null) {
       const task = taskSchema.safeParse(data);
+
       return task.success ? { kind: "created", task: task.data } : { kind: "unreadable" };
     }
+
     if (isDefinedError(error) && error.code === "SUBTASK_DEPTH") return { kind: "too-deep" };
     throw error;
   }

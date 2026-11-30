@@ -20,27 +20,27 @@ import { useMembers } from "../api";
 import { type MemberListOptions } from "../lib";
 import { MemberName } from "./member-name";
 
-interface MemberListProps {
+type MemberListProps = {
   options: MemberListOptions;
   onOptionsChange: (options: MemberListOptions) => void;
   renderAction?: (member: Member) => ReactNode;
-}
+};
 
 const SKELETON_ROWS = 5;
 
-export function MemberList({ options, onOptionsChange, renderAction }: MemberListProps) {
+export const MemberList = ({ options, onOptionsChange, renderAction }: MemberListProps) => {
   return (
     <section aria-label="Team members" className="flex flex-col gap-4">
       <MemberListSearch options={options} onOptionsChange={onOptionsChange} className="sm:w-full" />
       <MemberListBody options={options} onOptionsChange={onOptionsChange} renderAction={renderAction} />
     </section>
   );
-}
+};
 
 // The search and the rows are also used apart: the member page keeps the search in its header.
 type MemberListSearchProps = Pick<MemberListProps, "options" | "onOptionsChange"> & { className?: string };
 
-export function MemberListSearch({ options, onOptionsChange, className }: MemberListSearchProps) {
+export const MemberListSearch = ({ options, onOptionsChange, className }: MemberListSearchProps) => {
   return (
     <MemberSearch
       key={options.search ?? ""}
@@ -49,18 +49,19 @@ export function MemberListSearch({ options, onOptionsChange, className }: Member
       onSearch={(search) => onOptionsChange({ page: 1, search })}
     />
   );
-}
+};
 
-// No button: Enter searches; emptying the field shows everyone again at once.
-interface MemberSearchProps {
+type MemberSearchProps = {
   search?: string;
   onSearch: (search: string | undefined) => void;
   className?: string;
-}
+};
 
-function MemberSearch({ search, onSearch, className }: MemberSearchProps) {
+// No button: Enter searches; emptying the field shows everyone again at once.
+const MemberSearch = ({ search, onSearch, className }: MemberSearchProps) => {
   const fieldId = useId();
   const [draft, setDraft] = useState(search ?? "");
+
   return (
     <form
       role="search"
@@ -86,11 +87,13 @@ function MemberSearch({ search, onSearch, className }: MemberSearchProps) {
       />
     </form>
   );
-}
+};
 
-export function MemberListBody({ options, onOptionsChange, renderAction }: MemberListProps) {
+export const MemberListBody = ({ options, onOptionsChange, renderAction }: MemberListProps) => {
   const query = useMembers({ page: options.page, search: options.search });
+
   if (query.isPending) return <MemberListSkeleton />;
+
   if (query.isError) {
     return (
       <RetryAlert
@@ -100,8 +103,11 @@ export function MemberListBody({ options, onOptionsChange, renderAction }: Membe
       />
     );
   }
+
   const { data: members, meta } = query.data;
+
   if (members.length === 0) return <MemberListEmpty options={options} onOptionsChange={onOptionsChange} />;
+
   return (
     <div className="flex flex-1 flex-col gap-3">
       <ul>
@@ -145,9 +151,9 @@ export function MemberListBody({ options, onOptionsChange, renderAction }: Membe
       </nav>
     </div>
   );
-}
+};
 
-function MemberListEmpty({ options, onOptionsChange }: Pick<MemberListProps, "options" | "onOptionsChange">) {
+const MemberListEmpty = ({ options, onOptionsChange }: Pick<MemberListProps, "options" | "onOptionsChange">) => {
   if (options.search !== undefined) {
     return (
       <EmptyState icon={<SearchXIcon />} title="No member matches this search" description="Try a part of another name.">
@@ -155,6 +161,7 @@ function MemberListEmpty({ options, onOptionsChange }: Pick<MemberListProps, "op
       </EmptyState>
     );
   }
+
   if (options.page > 1) {
     return (
       <EmptyState icon={<UsersIcon />} title="There are no members on this page">
@@ -162,10 +169,11 @@ function MemberListEmpty({ options, onOptionsChange }: Pick<MemberListProps, "op
       </EmptyState>
     );
   }
-  return <EmptyState icon={<UsersIcon />} title="There are no members yet" description="Add the first member to the team." />;
-}
 
-function MemberListSkeleton() {
+  return <EmptyState icon={<UsersIcon />} title="There are no members yet" description="Add the first member to the team." />;
+};
+
+const MemberListSkeleton = () => {
   return (
     <div role="status" aria-label="Loading members" className="flex flex-col">
       {Array.from({ length: SKELETON_ROWS }, (_, index) => (
@@ -176,4 +184,4 @@ function MemberListSkeleton() {
       ))}
     </div>
   );
-}
+};

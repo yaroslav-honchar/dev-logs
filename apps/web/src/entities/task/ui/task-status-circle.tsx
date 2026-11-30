@@ -5,9 +5,14 @@ import { CheckIcon } from "lucide-react";
 import { cn } from "../../../shared/lib";
 import { TASK_STATUS_ACCENTS } from "../config";
 
+type TaskStatusCircleProps = {
+  status: TaskStatus;
+  className?: string;
+};
+
 // The status as a mark: to do a ring, in progress a ring half filled, done a filled disc with a check. Decorative: the
 // status word is always written beside it (AC-FE-02).
-export function TaskStatusCircle({ status, className }: { status: TaskStatus; className?: string }) {
+export const TaskStatusCircle = ({ status, className }: TaskStatusCircleProps) => {
   return (
     <span
       aria-hidden="true"
@@ -25,4 +30,4 @@ export function TaskStatusCircle({ status, className }: { status: TaskStatus; cl
       {status === "done" && <CheckIcon strokeWidth={3} className="text-background size-3" />}
     </span>
   );
-}
+};

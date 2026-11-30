@@ -1,6 +1,6 @@
-interface Focusable {
+type Focusable = {
   readonly isConnected: boolean;
-}
+};
 
 // Where focus goes when the modal closes: the row or card it was opened from while that is still on the page, else
 // the page heading (an address opened it, or the row is gone after a delete).

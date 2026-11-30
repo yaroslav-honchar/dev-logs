@@ -7,10 +7,15 @@ import { useState } from "react";
 import { AppSidebar, AppToolbar } from "../../widgets/app-sidebar";
 import { CurrentMemberBar } from "../../widgets/member-identity";
 
+type AppShellProps = {
+  children: ReactNode;
+};
+
 // Every screen after "who are you": the sidebar, and the content column with the window toolbar over each page's head.
 // The toolbar's button opens the sidebar's sheet below 768 px, so the open state lives here.
-export function AppShell({ children }: { children: ReactNode }) {
+export const AppShell = ({ children }: AppShellProps) => {
   const [isNavigationOpen, setIsNavigationOpen] = useState(false);
+
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       <AppSidebar footer={<CurrentMemberBar />} isOpen={isNavigationOpen} onOpenChange={setIsNavigationOpen} />
@@ -20,4 +25,4 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
     </div>
   );
-}
+};

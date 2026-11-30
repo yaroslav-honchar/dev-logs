@@ -17,6 +17,7 @@ export class TaskPeriods {
   static createdFrom(period: TaskPeriod, now: Date): string | undefined {
     if (period === TASK_PERIOD_ALL) return undefined;
     const start = now.getTime() - Number(period) * MILLISECONDS_PER_DAY;
+
     return new Date(Math.floor(start / MILLISECONDS_PER_DAY) * MILLISECONDS_PER_DAY).toISOString();
   }
 }

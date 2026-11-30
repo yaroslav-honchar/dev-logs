@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { MemberCreateForm } from "./member-create-form";
 
 // The form is mounted only while the dialog is open, so a reopened dialog starts empty.
-export function MemberCreateButton() {
+export const MemberCreateButton = () => {
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -27,4 +27,4 @@ export function MemberCreateButton() {
       </DialogContent>
     </Dialog>
   );
-}
+};

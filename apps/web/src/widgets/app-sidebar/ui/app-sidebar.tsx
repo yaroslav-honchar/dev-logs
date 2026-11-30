@@ -21,27 +21,30 @@ const ITEM_ICONS = {
   "members": UsersIcon,
 } as const satisfies Record<SidebarItemId, typeof ListTodoIcon>;
 
-interface AppSidebarProps {
+type AppSidebarProps = {
   // The current member and the way to change them, at the bottom.
   footer: ReactNode;
   // The sheet below 768 px; the toolbar's button opens it.
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-}
+};
 
 // From 768 px up the sidebar is a column; below it, the same content is a sheet (a dialog: focus stays inside, Escape
 // closes it). No counts: they would need a request per item.
-export function AppSidebar({ footer, isOpen, onOpenChange }: AppSidebarProps) {
+export const AppSidebar = ({ footer, isOpen, onOpenChange }: AppSidebarProps) => {
   // The listener is set once; it calls the latest callback, so an inline lambda does not re-subscribe it.
   const latestOnOpenChange = useRef(onOpenChange);
+
   useEffect(() => {
     latestOnOpenChange.current = onOpenChange;
   }, [onOpenChange]);
   useEffect(() => {
     const query = window.matchMedia(APP_SIDEBAR_WIDE_QUERY);
+
     const closeWhenWide = (event: MediaQueryListEvent) => {
       if (event.matches) latestOnOpenChange.current(false);
     };
+
     query.addEventListener("change", closeWhenWide);
     return () => query.removeEventListener("change", closeWhenWide);
   }, []);
@@ -59,9 +62,9 @@ export function AppSidebar({ footer, isOpen, onOpenChange }: AppSidebarProps) {
       </Sheet>
     </>
   );
-}
+};
 
-function SidebarContent({ footer, onNavigate }: { footer: ReactNode; onNavigate: () => void }) {
+const SidebarContent = ({ footer, onNavigate }: { footer: ReactNode; onNavigate: () => void }) => {
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col gap-4 overflow-y-auto p-3 pt-4">
       <TaskCreateButton
@@ -78,19 +81,22 @@ function SidebarContent({ footer, onNavigate }: { footer: ReactNode; onNavigate:
       <div className="mt-auto border-t pt-3">{footer}</div>
     </div>
   );
-}
+};
 
 // The current item is told by `aria-current`, a fill and a heavier weight, not by colour.
-function SidebarNavigation({ onNavigate }: { onNavigate: () => void }) {
+const SidebarNavigation = ({ onNavigate }: { onNavigate: () => void }) => {
   const pathname = usePathname();
   const params = useSearchParams();
+
   const current = SidebarItems.current(pathname ?? "", new URLSearchParams(params?.toString()));
+
   return (
     <nav aria-label="Main">
       <ul className="flex flex-col gap-0.5">
         {SidebarItems.all.map((item) => {
           const Icon = ITEM_ICONS[item.id];
           const isCurrent = item.id === current;
+
           return (
             <li key={item.id}>
               <Link
@@ -111,4 +117,4 @@ function SidebarNavigation({ onNavigate }: { onNavigate: () => void }) {
       </ul>
     </nav>
   );
-}
+};

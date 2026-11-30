@@ -6,13 +6,13 @@ import { TasksFilterRules } from "../model";
 import { TasksSearch } from "./tasks-search";
 import { TasksViewOptions } from "./tasks-view-options";
 
-interface TasksFilterProps {
+type TasksFilterProps = {
   options: TaskListOptions;
   onOptionsChange: (options: TaskListOptions) => void;
-}
+};
 
 // The trailing controls of the page head: the search field and the "View options" pull-down.
-export function TasksFilter({ options, onOptionsChange }: TasksFilterProps) {
+export const TasksFilter = ({ options, onOptionsChange }: TasksFilterProps) => {
   return (
     <>
       <TasksSearch
@@ -23,4 +23,4 @@ export function TasksFilter({ options, onOptionsChange }: TasksFilterProps) {
       <TasksViewOptions options={options} onOptionsChange={onOptionsChange} />
     </>
   );
-}
+};

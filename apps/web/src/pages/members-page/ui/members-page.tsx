@@ -5,8 +5,9 @@ import { MemberCreateButton } from "../../../features/member-create";
 import { PageContent, PageHeader } from "../../../shared/ui/page-header";
 import { useMemberListOptions } from "../model/use-member-list-options";
 
-export function MembersPage() {
+export const MembersPage = () => {
   const [options, setOptions] = useMemberListOptions();
+
   return (
     <PageContent>
       <PageHeader
@@ -23,4 +24,4 @@ export function MembersPage() {
       </section>
     </PageContent>
   );
-}
+};

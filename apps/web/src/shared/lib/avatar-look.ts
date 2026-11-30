@@ -5,11 +5,13 @@ export class AvatarLook {
   static initials(name: string): string {
     const words = name.trim().split(/\s+/u).filter((word) => word !== "");
     const initials = words.slice(0, 2).map((word) => [...word][0]).join("").toUpperCase();
+
     return initials === "" ? "?" : initials;
   }
 
   static colorIndex(seed: string, colorCount: number): number {
     let hash = 0;
+
     for (const character of seed) hash = (hash * 31 + (character.codePointAt(0) ?? 0)) >>> 0;
     return hash % colorCount;
   }

@@ -107,6 +107,22 @@ export function webConfig({ tsconfigRootDir }) {
       },
     },
     {
+      // Code shape (.claude/rules/frontend/react.md): arrow functions, `type` over `interface`, blank lines.
+      // The order data / state / derived / handlers is not a lint rule: no rule knows what a statement means.
+      files: ["**/*.{ts,tsx}"],
+      rules: {
+        "@typescript-eslint/consistent-type-definitions": ["error", "type"],
+        "func-style": ["error", "expression"],
+        "@stylistic/padding-line-between-statements": [
+          "error",
+          { blankLine: "always", prev: ["const", "let"], next: "*" },
+          { blankLine: "any", prev: ["const", "let"], next: ["const", "let"] },
+          { blankLine: "always", prev: "*", next: ["block-like", "multiline-block-like"] },
+          { blankLine: "always", prev: ["block-like", "multiline-block-like"], next: "*" },
+        ],
+      },
+    },
+    {
       files: ["**/*.{ts,tsx}"],
       rules: {
         "no-restricted-imports": [

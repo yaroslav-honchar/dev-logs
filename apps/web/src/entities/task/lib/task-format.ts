@@ -3,10 +3,10 @@ import type { Task } from "@packages/contract";
 const TASK_DATE_OPTIONS = { dateStyle: "medium" } as const;
 const TASK_DATE_TIME_OPTIONS = { dateStyle: "medium", timeStyle: "short" } as const;
 
-export interface TaskSubtaskProgress {
+export type TaskSubtaskProgress = {
   readonly text: string;
   readonly spoken: string;
-}
+};
 
 // The server does not know the user's time zone: it prints UTC, the browser then shows its own zone.
 export class TaskFormat {

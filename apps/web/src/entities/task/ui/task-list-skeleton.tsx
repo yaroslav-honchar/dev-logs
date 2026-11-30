@@ -3,7 +3,7 @@ import { Skeleton } from "../../../shared/ui/skeleton";
 const SKELETON_ROWS = 6;
 
 // Rows of the shape of a task row (a circle and two lines), so the page does not jump when the list arrives.
-export function TaskListSkeleton() {
+export const TaskListSkeleton = () => {
   return (
     <div role="status" aria-label="Loading tasks" className="flex flex-col">
       {Array.from({ length: SKELETON_ROWS }, (_, index) => (
@@ -17,4 +17,4 @@ export function TaskListSkeleton() {
       ))}
     </div>
   );
-}
+};

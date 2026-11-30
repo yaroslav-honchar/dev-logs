@@ -35,9 +35,9 @@ vi.mock("../../../shared/api", () => ({
 
 const { TaskModalPrefetch } = await import("./task-modal-prefetch");
 
-function keysOf(state: Awaited<ReturnType<typeof TaskModalPrefetch.run>>): unknown[] {
+const keysOf = (state: Awaited<ReturnType<typeof TaskModalPrefetch.run>>): unknown[] => {
   return state.queries.map((query) => query.queryKey);
-}
+};
 
 describe("TaskModalPrefetch.run", () => {
   it("fills the keys the modal reads, task and subtasks, under the same factories", async () => {
@@ -66,6 +66,7 @@ describe("TaskModalPrefetch.run", () => {
     for (const params of [new URLSearchParams(), new URLSearchParams({ task: "not-an-id" })]) {
       expect((await TaskModalPrefetch.run(params)).queries).toEqual([]);
     }
+
     expect(calls.get).not.toHaveBeenCalled();
     expect(calls.list).not.toHaveBeenCalled();
   });

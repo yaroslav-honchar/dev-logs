@@ -11,10 +11,16 @@ import { TaskDate } from "./task-date";
 import { TaskLink } from "./task-link";
 import { TaskStatusCircle } from "./task-status-circle";
 
+type TaskRowProps = {
+  task: Task;
+  showParent?: boolean;
+};
+
 // Titles and names are user text: rendered as text, long unbroken words wrap instead of widening the page. The title
 // link covers the whole row; the parent link sits above it.
-export function TaskRow({ task, showParent = true }: { task: Task; showParent?: boolean }) {
+export const TaskRow = ({ task, showParent = true }: TaskRowProps) => {
   const description = TaskFormat.descriptionLine(task.description);
+
   return (
     <li className="relative after:absolute after:right-0 after:bottom-0 after:left-9 after:h-px after:bg-border">
       <div className="hover:bg-accent flex items-start gap-3 rounded-lg px-2 py-3">
@@ -36,10 +42,11 @@ export function TaskRow({ task, showParent = true }: { task: Task; showParent?: 
       </div>
     </li>
   );
-}
+};
 
-function TaskRowMeta({ task, showParent }: { task: Task; showParent: boolean }) {
+const TaskRowMeta = ({ task, showParent }: { task: Task; showParent: boolean }) => {
   const progress = TaskFormat.subtaskProgress(task);
+
   return (
     <div className="text-muted-foreground type-callout mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
       {progress !== undefined && (
@@ -77,13 +84,13 @@ function TaskRowMeta({ task, showParent }: { task: Task; showParent: boolean }) 
       )}
     </div>
   );
-}
+};
 
-function MetaItem({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+const MetaItem = ({ icon, children }: { icon: ReactNode; children: ReactNode }) => {
   return (
     <span className="inline-flex min-w-0 items-center gap-1 [&>svg]:size-3.5 [&>svg]:shrink-0">
       {icon}
       {children}
     </span>
   );
-}
+};

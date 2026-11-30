@@ -3,15 +3,15 @@ import { TriangleAlertIcon } from "lucide-react";
 import { Button } from "./button";
 import { EmptyState } from "./empty-state";
 
-interface RetryAlertProps {
+type RetryAlertProps = {
   message: string;
   isRetrying: boolean;
   onRetry: () => void;
   title?: string;
-}
+};
 
 // A failed read: an orange triangle, the fixed message and a way to ask again without reloading the page.
-export function RetryAlert({ message, isRetrying, onRetry, title = "Something went wrong" }: RetryAlertProps) {
+export const RetryAlert = ({ message, isRetrying, onRetry, title = "Something went wrong" }: RetryAlertProps) => {
   return (
     <div role="alert">
       <EmptyState icon={<TriangleAlertIcon className="text-mac-orange-ink" />} title={title} description={message}>
@@ -21,4 +21,4 @@ export function RetryAlert({ message, isRetrying, onRetry, title = "Something we
       </EmptyState>
     </div>
   );
-}
+};

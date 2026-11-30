@@ -17,36 +17,39 @@ import { TaskModalBody } from "./task-modal-body";
 
 type ShownState = Exclude<TaskModalState, { kind: "closed" }>;
 
-function isSame(a: ShownState | undefined, b: ShownState): boolean {
+const isSame = (a: ShownState | undefined, b: ShownState): boolean => {
   return a?.kind === b.kind && (a.kind !== "open" || (b.kind === "open" && a.id === b.id));
-}
+};
 
 // The task whose id is in the address, over the view the address names. The modal opens and closes by the address
 // alone: a click on a row, Escape, the close button, Back and a shared link all end up here.
-export function TaskModal() {
+export const TaskModal = () => {
   const pathname = usePathname() ?? "/";
   const params = useSearchParams();
+  const takeOpener = useTaskModalOpenerStore((store) => store.take);
+
+  // The last task stays for the closing animation, after the address no longer has it.
+  const [shown, setShown] = useState<ShownState | undefined>();
+  const opener = useRef<HTMLElement | null>(null);
+
   const search = new URLSearchParams(params?.toString());
   const state = TaskModalAddress.read(search);
   const isOpen = state.kind !== "closed";
-  // The last task stays for the closing animation, after the address no longer has it.
-  const [shown, setShown] = useState<ShownState | undefined>();
+
   if (state.kind !== "closed" && !isSame(shown, state)) setShown(state);
-  const opener = useRef<HTMLElement | null>(null);
-  const takeOpener = useTaskModalOpenerStore((store) => store.take);
 
   useEffect(() => {
     if (isOpen) opener.current = takeOpener();
   }, [isOpen, takeOpener]);
 
-  function close() {
+  const close = () => {
     TaskModalNavigation.close(TaskModalAddress.href(pathname, search, null));
-  }
+  };
 
-  function showInstead(id: string | null) {
+  const showInstead = (id: string | null) => {
     if (id === null) close();
     else TaskModalNavigation.replace(TaskModalAddress.href(pathname, search, id));
-  }
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
@@ -69,4 +72,4 @@ export function TaskModal() {
       </DialogContent>
     </Dialog>
   );
-}
+};

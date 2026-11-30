@@ -12,29 +12,32 @@ import { Button } from "../../../shared/ui/button";
 import { EmptyState } from "../../../shared/ui/empty-state";
 import { RetryAlert } from "../../../shared/ui/retry-alert";
 
-interface TaskListProps {
+type TaskListProps = {
   options: TaskListOptions;
   onOptionsChange: (options: TaskListOptions) => void;
-}
+};
 
-interface TaskListWidgetProps extends TaskListProps {
+type TaskListWidgetProps = {
   isNavigating: boolean;
-}
+} & TaskListProps;
 
-export function TaskList({ options, onOptionsChange, isNavigating }: TaskListWidgetProps) {
+export const TaskList = ({ options, onOptionsChange, isNavigating }: TaskListWidgetProps) => {
   return (
     <section aria-label="Tasks" className="flex flex-1 flex-col">
       <TaskListBody options={options} onOptionsChange={onOptionsChange} isNavigating={isNavigating} />
     </section>
   );
-}
+};
 
-function TaskListBody({ options, onOptionsChange, isNavigating }: TaskListWidgetProps) {
+const TaskListBody = ({ options, onOptionsChange, isNavigating }: TaskListWidgetProps) => {
   const viewer = useCurrentMember();
   const query = useTasks(options, viewer.id);
+
   if (query.isPending) return <TaskListSkeleton />;
+
   if (query.isError) {
     const failure = toBffFailure(query.error);
+
     return (
       <RetryAlert
         title={failure.code === "TOO_MANY_REQUESTS" ? "Too many requests" : undefined}
@@ -44,9 +47,13 @@ function TaskListBody({ options, onOptionsChange, isNavigating }: TaskListWidget
       />
     );
   }
+
   const { data: tasks, meta } = query.data;
+
   if (tasks.length === 0) return <TaskListEmpty options={options} onOptionsChange={onOptionsChange} />;
+
   const isBusy = query.isPlaceholderData || isNavigating;
+
   return (
     <div aria-busy={isBusy} className="flex flex-1 flex-col gap-3">
       <ul className={cn("transition-opacity", isBusy && "opacity-50")}>
@@ -87,10 +94,11 @@ function TaskListBody({ options, onOptionsChange, isNavigating }: TaskListWidget
       </nav>
     </div>
   );
-}
+};
 
-function TaskListEmpty({ options, onOptionsChange }: TaskListProps) {
+const TaskListEmpty = ({ options, onOptionsChange }: TaskListProps) => {
   const kind = TasksFilterRules.emptyKind(options);
+
   if (kind === "page") {
     return (
       <EmptyState icon={<ListTodoIcon />} title="No tasks on this page">
@@ -100,6 +108,7 @@ function TaskListEmpty({ options, onOptionsChange }: TaskListProps) {
       </EmptyState>
     );
   }
+
   if (kind === "filters") {
     return (
       <EmptyState icon={<SearchXIcon />} title="No task matches these options" description="Try other options or start over.">
@@ -109,6 +118,7 @@ function TaskListEmpty({ options, onOptionsChange }: TaskListProps) {
       </EmptyState>
     );
   }
+
   if (kind === "period") {
     return (
       <EmptyState icon={<ListTodoIcon />} title="No tasks were created in this period" description="Older tasks may exist.">
@@ -118,9 +128,10 @@ function TaskListEmpty({ options, onOptionsChange }: TaskListProps) {
       </EmptyState>
     );
   }
+
   return (
     <EmptyState icon={<ListTodoIcon />} title="There are no tasks yet" description="Create the first one to get started.">
       <TaskCreateButton label="Create a task" variant="secondary" />
     </EmptyState>
   );
-}
+};

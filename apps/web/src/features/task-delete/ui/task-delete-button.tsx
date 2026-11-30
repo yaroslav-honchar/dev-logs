@@ -20,22 +20,24 @@ import { useDeleteTask } from "../api/task-delete.mutation";
 import { TASK_DELETE_NOT_FOUND } from "../config/task-delete.constants";
 import { TaskDeleteWarning } from "../model/task-delete-warning";
 
-interface TaskDeleteButtonProps {
+type TaskDeleteButtonProps = {
   task: Pick<Task, "id" | "title" | "subtaskCount">;
   onDeleted: () => void;
-}
+};
 
-export function TaskDeleteButton({ task, onDeleted }: TaskDeleteButtonProps) {
-  const [isOpen, setIsOpen] = useState(false);
+export const TaskDeleteButton = ({ task, onDeleted }: TaskDeleteButtonProps) => {
   const mutation = useDeleteTask(onDeleted);
+
+  const [isOpen, setIsOpen] = useState(false);
+
   const error = TaskWriteFailures.fromMutation(mutation, TASK_DELETE_NOT_FOUND);
 
   // The dialog stays until the delete answers, so the outcome is never lost to a closed dialog.
-  function changeOpen(next: boolean) {
+  const changeOpen = (next: boolean) => {
     if (mutation.isPending) return;
     if (next) mutation.reset();
     setIsOpen(next);
-  }
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={changeOpen}>
@@ -64,4 +66,4 @@ export function TaskDeleteButton({ task, onDeleted }: TaskDeleteButtonProps) {
       </DialogContent>
     </Dialog>
   );
-}
+};

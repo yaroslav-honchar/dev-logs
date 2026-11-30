@@ -21,11 +21,11 @@ export const TASK_PRIORITY_NAMES = {
   high: "High",
 } as const satisfies Record<TaskPriority, string>;
 
-export interface TaskSortChoice {
+export type TaskSortChoice = {
   readonly sortKey: TaskSortKey;
   readonly sortOrder: PaginationSortOrder;
   readonly label: string;
-}
+};
 
 export const TASK_SORT_CHOICES: readonly TaskSortChoice[] = [
   { sortKey: "createdAt", sortOrder: "desc", label: "Newest first" },

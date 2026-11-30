@@ -1,7 +1,7 @@
 import { PageContent, PageHeader } from "../../../shared/ui/page-header";
 import { Skeleton } from "../../../shared/ui/skeleton";
 
-export function MembersPageLoading() {
+export const MembersPageLoading = () => {
   return (
     <PageContent>
       <PageHeader title="Team members" />
@@ -15,4 +15,4 @@ export function MembersPageLoading() {
       </div>
     </PageContent>
   );
-}
+};

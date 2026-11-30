@@ -20,6 +20,6 @@ const merge = extendTailwindMerge<"type-role">({
   },
 });
 
-export function cn(...inputs: ClassValue[]) {
+export const cn = (...inputs: ClassValue[]) => {
   return merge(clsx(inputs));
-}
+};

@@ -16,10 +16,10 @@ import { TaskPeriods } from "./task-period";
 
 type QueryRecord = Record<string, string>;
 
-interface RequestIssue {
+type RequestIssue = {
   readonly path: PropertyKey[];
   readonly message: string;
-}
+};
 
 export type TaskListRequest =
   | { readonly success: true; readonly data: TaskListInput }
@@ -36,6 +36,7 @@ export class TaskListQuery {
       sortOrder: options.sortOrder,
       [TASK_LIST_PARAMS.period]: options.period,
     };
+
     if (options.status !== undefined) record.status = options.status;
     if (options.assignee !== undefined) record[TASK_LIST_REQUEST_ASSIGNEE_PARAM] = options.assignee;
     if (options.search !== undefined) record.search = options.search;
@@ -58,20 +59,26 @@ export class TaskListQuery {
   // since the gate guarantees one; a missing period is the default, an unknown one a refused request.
   static readRequest(record: QueryRecord, memberId: string | undefined, now = new Date()): TaskListRequest {
     const period = record[TASK_LIST_PARAMS.period];
+
     if (period !== undefined && !TaskPeriods.isPeriod(period)) {
       return { success: false, issues: [{ path: [TASK_LIST_PARAMS.period], message: "Unknown period" }] };
     }
+
     const resolved = TaskListQuery.resolveMine(TaskListQuery.withoutPeriod(record), memberId);
+
     if (resolved === undefined) {
       return { success: false, issues: [{ path: [TASK_LIST_REQUEST_ASSIGNEE_PARAM], message: "No current member" }] };
     }
+
     const input = taskListInputSchema.safeParse(TaskListQuery.withCreatedFrom(resolved, TaskPeriods.read(period), now));
+
     return input.success ? input : { success: false, issues: input.error.issues };
   }
 
   // The input the API receives for these options and the viewer.
   static toInput(options: TaskListOptions, memberId: string, now = new Date()): TaskListInput {
     const resolved = TaskListQuery.resolveMine(TaskListQuery.withoutPeriod(TaskListQuery.toRecord(options)), memberId);
+
     return taskListInputSchema.parse(TaskListQuery.withCreatedFrom(resolved, options.period, now));
   }
 
@@ -79,6 +86,7 @@ export class TaskListQuery {
   // the date, so both sides build it the same way whatever their clocks say.
   static key(options: TaskListOptions, memberId: string) {
     const { createdFrom: _createdFrom, ...input } = TaskListQuery.toInput(options, memberId);
+
     return taskKeys.list({ ...input, period: options.period });
   }
 
@@ -88,11 +96,13 @@ export class TaskListQuery {
       [TASK_LIST_REQUEST_CREATED_FROM_PARAM]: _createdFrom,
       ...rest
     } = record;
+
     return rest;
   }
 
   private static withCreatedFrom(record: QueryRecord | undefined, period: TaskPeriod, now: Date) {
     const createdFrom = TaskPeriods.createdFrom(period, now);
+
     return createdFrom === undefined ? record : { ...record, [TASK_LIST_REQUEST_CREATED_FROM_PARAM]: createdFrom };
   }
 }

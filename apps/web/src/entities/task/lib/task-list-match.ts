@@ -21,12 +21,14 @@ export class TaskListMatch {
     if (options.assignee === undefined) return true;
     if (options.assignee === TASK_UNASSIGNED_FILTER) return task.assignee === null;
     const memberId = options.assignee === TASK_ASSIGNEE_MINE ? viewerId : options.assignee;
+
     return task.assignee?.id === memberId;
   }
 
   private static matchesSearch(task: Task, options: TaskListOptions): boolean {
     if (options.search === undefined) return true;
     const needle = options.search.toLowerCase();
+
     return task.title.toLowerCase().includes(needle) || task.description.toLowerCase().includes(needle);
   }
 }

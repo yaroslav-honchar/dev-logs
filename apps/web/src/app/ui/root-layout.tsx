@@ -5,8 +5,12 @@ import { CurrentMemberBoundary } from "./current-member-boundary";
 import { CurrentMemberFallback } from "./current-member-fallback";
 import { QueryProvider } from "./query-provider";
 
+type RootLayoutProps = {
+  children: ReactNode;
+};
+
 // The member lookup waits for the API, so it sits under Suspense: the first bytes (and a loading state) go out at once.
-export function RootLayout({ children }: { children: ReactNode }) {
+export const RootLayout = ({ children }: RootLayoutProps) => {
   return (
     <html lang="en">
       <body className="bg-background text-foreground min-h-screen antialiased">
@@ -18,4 +22,4 @@ export function RootLayout({ children }: { children: ReactNode }) {
       </body>
     </html>
   );
-}
+};

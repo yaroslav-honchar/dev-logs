@@ -11,20 +11,20 @@ import { MemberChoiceButton } from "./member-choice-button";
 import { MemberFinder } from "./member-finder";
 import { MemberName } from "./member-name";
 
-interface MemberAssigneePickerProps {
+type MemberAssigneePickerProps = {
   value: string | null;
   onChange: (memberId: string | null) => void;
-}
+};
 
 // "No assignee" or any member found by typing part of the name; the chosen member is held by id and shown by name.
-export function MemberAssigneePicker({ value, onChange }: MemberAssigneePickerProps) {
+export const MemberAssigneePicker = ({ value, onChange }: MemberAssigneePickerProps) => {
   const labelId = useId();
   const [isOpen, setIsOpen] = useState(false);
 
-  function choose(memberId: string | null) {
+  const choose = (memberId: string | null) => {
     onChange(memberId);
     setIsOpen(false);
-  }
+  };
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -60,11 +60,12 @@ export function MemberAssigneePicker({ value, onChange }: MemberAssigneePickerPr
       </Popover>
     </div>
   );
-}
+};
 
-function ChosenMemberName({ id }: { id: string }) {
+const ChosenMemberName = ({ id }: { id: string }) => {
   const query = useMember(id);
+
   if (query.isPending) return "Loading…";
   if (query.isError) return "Unknown member";
   return <MemberName member={query.data} />;
-}
+};

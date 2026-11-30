@@ -30,40 +30,43 @@ import { RetryAlert } from "../../../shared/ui/retry-alert";
 import { Skeleton } from "../../../shared/ui/skeleton";
 import { TaskModalProgress } from "../lib/task-modal-progress";
 
-interface TaskModalBodyProps {
+type TaskModalBodyProps = {
   state: Exclude<TaskModalState, { kind: "closed" }>;
   // The parent's id for a deleted subtask (its parent is shown instead), `null` for a top-level task (it closes).
   onDeleted: (parentId: string | null) => void;
   notFoundAction: ReactNode;
-}
+};
 
-export function TaskModalBody({ state, onDeleted, notFoundAction }: TaskModalBodyProps) {
+export const TaskModalBody = ({ state, onDeleted, notFoundAction }: TaskModalBodyProps) => {
   if (state.kind === "invalid") return <ModalNotFound action={notFoundAction} />;
   return <TaskModalTask id={state.id} onDeleted={onDeleted} notFoundAction={notFoundAction} />;
-}
+};
 
-function ModalNotFound({ action }: { action: ReactNode }) {
+const ModalNotFound = ({ action }: { action: ReactNode }) => {
   return (
     <>
       <DialogTitle className="sr-only">Task not found</DialogTitle>
       <TaskNotFound>{action}</TaskNotFound>
     </>
   );
-}
+};
 
-interface TaskModalTaskProps extends Omit<TaskModalBodyProps, "state"> {
+type TaskModalTaskProps = {
   id: string;
-}
+} & Omit<TaskModalBodyProps, "state">;
 
-function TaskModalTask({ id, onDeleted, notFoundAction }: TaskModalTaskProps) {
+const TaskModalTask = ({ id, onDeleted, notFoundAction }: TaskModalTaskProps) => {
   // Both reads start together, so the subtasks are not waiting for the task; a task the opener knows to be a subtask
   // has none, so its subtasks are not read.
   const hint = useTaskLevelHintStore((store) => store.hint);
   const query = useTask(id);
   const subtasks = useSubtasks(id, TaskModalLevel.wantsSubtasks(hint, id));
+
   if (query.isPending) return <ModalSkeleton />;
+
   if (query.isError) {
     const failure = toBffFailure(query.error);
+
     if (failure.code === "NOT_FOUND") return <ModalNotFound action={notFoundAction} />;
     return (
       <>
@@ -74,17 +77,18 @@ function TaskModalTask({ id, onDeleted, notFoundAction }: TaskModalTaskProps) {
       </>
     );
   }
+
   return <TaskView task={query.data} subtasks={subtasks} onDeleted={onDeleted} />;
-}
+};
 
 // Title, description and names are user text: shown as text; line breaks of the description are kept.
-interface TaskViewProps {
+type TaskViewProps = {
   task: Task;
   subtasks: SubtasksQuery;
   onDeleted: TaskModalBodyProps["onDeleted"];
-}
+};
 
-function TaskView({ task, subtasks, onDeleted }: TaskViewProps) {
+const TaskView = ({ task, subtasks, onDeleted }: TaskViewProps) => {
   return (
     <div className="flex flex-col gap-5 p-6">
       <header className="flex flex-col gap-2 pr-8">
@@ -129,12 +133,13 @@ function TaskView({ task, subtasks, onDeleted }: TaskViewProps) {
       {task.parent === null && <Subtasks parent={task} query={subtasks} />}
     </div>
   );
-}
+};
 
 type SubtasksQuery = ReturnType<typeof useSubtasks>;
 
-function Subtasks({ parent, query }: { parent: Task; query: SubtasksQuery }) {
+const Subtasks = ({ parent, query }: { parent: Task; query: SubtasksQuery }) => {
   const progress = TaskFormat.subtaskProgress(parent);
+
   return (
     <section aria-labelledby="task-subtasks" className="flex flex-col gap-2">
       <div className="flex items-baseline gap-2">
@@ -189,9 +194,9 @@ function Subtasks({ parent, query }: { parent: Task; query: SubtasksQuery }) {
       />
     </section>
   );
-}
+};
 
-function ModalSkeleton() {
+const ModalSkeleton = () => {
   return (
     <div className="p-6">
       <DialogTitle className="sr-only">Loading task</DialogTitle>
@@ -202,4 +207,4 @@ function ModalSkeleton() {
       </div>
     </div>
   );
-}
+};

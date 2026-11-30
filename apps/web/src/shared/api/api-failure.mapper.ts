@@ -19,6 +19,7 @@ export class ApiFailureMapper {
     // Anything that is not an API answer (connection refused, reset, timeout) means the API cannot be reached.
     if (!(error instanceof ORPCError)) return createBffFailure("UNAVAILABLE");
     const code = FORWARDED_API_CODES.find((forwarded) => forwarded === error.code);
+
     return code === undefined ? createBffFailure("INTERNAL") : ApiFailureMapper.withExtras(code, error.data);
   }
 
@@ -32,6 +33,7 @@ export class ApiFailureMapper {
 
   private static withExtras(code: BffErrorCode, data: unknown): BffFailure {
     const failure = createBffFailure(code);
+
     if (code === "BAD_REQUEST") return { ...failure, issues: ApiFailureMapper.readIssues(data) };
     return failure;
   }

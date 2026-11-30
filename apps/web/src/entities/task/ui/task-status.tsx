@@ -12,14 +12,19 @@ const STATUS_ICONS = {
   "done": CircleCheckIcon,
 } as const satisfies Record<TaskStatus, typeof CircleDotIcon>;
 
+type TaskStatusBadgeProps = {
+  status: TaskStatus;
+};
+
 // Word, icon and tint: the status never relies on colour.
-export function TaskStatusBadge({ status }: { status: TaskStatus }) {
+export const TaskStatusBadge = ({ status }: TaskStatusBadgeProps) => {
   const Icon = STATUS_ICONS[status];
   const accent = TASK_STATUS_ACCENTS[status];
+
   return (
     <Badge variant="ghost" className={cn("text-foreground", accent.tint)}>
       <Icon aria-hidden="true" className={accent.ink} />
       {TASK_STATUS_LABELS[status]}
     </Badge>
   );
-}
+};

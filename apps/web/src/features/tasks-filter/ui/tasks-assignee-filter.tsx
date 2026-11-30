@@ -11,19 +11,19 @@ import { Label } from "../../../shared/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "../../../shared/ui/popover";
 import { TASKS_FILTER_ASSIGNEE_LABELS } from "../config/tasks-filter.constants";
 
-interface TasksAssigneeFilterProps {
+type TasksAssigneeFilterProps = {
   assignee?: TaskAssigneeFilter;
   onAssigneeChange: (assignee: TaskAssigneeFilter | undefined) => void;
-}
+};
 
-export function TasksAssigneeFilter({ assignee, onAssigneeChange }: TasksAssigneeFilterProps) {
+export const TasksAssigneeFilter = ({ assignee, onAssigneeChange }: TasksAssigneeFilterProps) => {
   const labelId = useId();
   const [isOpen, setIsOpen] = useState(false);
 
-  function choose(next: TaskAssigneeFilter | undefined) {
+  const choose = (next: TaskAssigneeFilter | undefined) => {
     onAssigneeChange(next);
     setIsOpen(false);
-  }
+  };
 
   return (
     <>
@@ -61,18 +61,23 @@ export function TasksAssigneeFilter({ assignee, onAssigneeChange }: TasksAssigne
       </Popover>
     </>
   );
-}
+};
 
-export function TasksAssigneeName({ assignee }: { assignee?: TaskAssigneeFilter }) {
+type TasksAssigneeNameProps = {
+  assignee?: TaskAssigneeFilter;
+};
+
+export const TasksAssigneeName = ({ assignee }: TasksAssigneeNameProps) => {
   if (assignee === undefined) return TASKS_FILTER_ASSIGNEE_LABELS.everyone;
   if (assignee === TASK_ASSIGNEE_MINE) return TASKS_FILTER_ASSIGNEE_LABELS.mine;
   if (assignee === TASK_UNASSIGNED_FILTER) return TASKS_FILTER_ASSIGNEE_LABELS.unassigned;
   return <ChosenMemberName id={assignee} />;
-}
+};
 
-function ChosenMemberName({ id }: { id: string }) {
+const ChosenMemberName = ({ id }: { id: string }) => {
   const query = useMember(id);
+
   if (query.isPending) return "Loading…";
   if (query.isError) return "Unknown member";
   return <MemberName member={query.data} />;
-}
+};

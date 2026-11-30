@@ -46,6 +46,7 @@ describe("TaskModalAddress.href", () => {
 
   it("does not change the params it is given", () => {
     const params = new URLSearchParams("a=1");
+
     TaskModalAddress.href("/", params, ID);
     expect(params.toString()).toBe("a=1");
   });

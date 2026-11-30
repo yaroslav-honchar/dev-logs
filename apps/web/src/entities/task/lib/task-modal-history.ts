@@ -8,11 +8,13 @@ export class TaskModalHistory {
   static depthOf(state: unknown): number {
     if (typeof state !== "object" || state === null) return 0;
     const depth = (state as Record<string, unknown>)[TASK_MODAL_DEPTH_KEY];
+
     return typeof depth === "number" && Number.isInteger(depth) && depth > 0 ? depth : 0;
   }
 
   static stateAfterPush(current: unknown, isModalOpen: boolean): Record<string, number> {
     const depth = TaskModalHistory.depthOf(current);
+
     return { [TASK_MODAL_DEPTH_KEY]: isModalOpen && depth === 0 ? 0 : depth + 1 };
   }
 

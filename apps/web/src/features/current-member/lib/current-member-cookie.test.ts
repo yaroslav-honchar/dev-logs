@@ -5,10 +5,11 @@ import { CurrentMemberCookie } from "./current-member-cookie";
 
 const MEMBER_ID = "0190f0a0-0000-7000-8000-000000000001";
 
-function jarWith(value: string | undefined) {
+const jarWith = (value: string | undefined) => {
   const isStored = value !== undefined;
+
   return { get: (name: string) => (name === CURRENT_MEMBER_COOKIE_NAME && isStored ? { value } : undefined) };
-}
+};
 
 describe("CurrentMemberCookie", () => {
   it("reads the stored member id", () => {

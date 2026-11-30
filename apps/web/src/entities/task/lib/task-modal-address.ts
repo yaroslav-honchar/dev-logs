@@ -13,17 +13,21 @@ export type TaskModalState =
 export class TaskModalAddress {
   static read(params: URLSearchParams): TaskModalState {
     const value = params.get(TASK_MODAL_PARAM);
+
     if (value === null) return { kind: "closed" };
     const id = taskIdSchema.safeParse(value);
+
     return id.success ? { kind: "open", id: id.data } : { kind: "invalid" };
   }
 
   // The address of the same view with the task `id` open, or with the modal closed for `null`.
   static href(pathname: string, params: URLSearchParams, id: string | null): string {
     const next = new URLSearchParams(params);
+
     if (id === null) next.delete(TASK_MODAL_PARAM);
     else next.set(TASK_MODAL_PARAM, id);
     const query = next.toString();
+
     return query === "" ? pathname : `${pathname}?${query}`;
   }
 }
