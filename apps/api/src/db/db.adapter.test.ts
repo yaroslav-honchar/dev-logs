@@ -1,3 +1,4 @@
+import { TASK_MAX_ESTIMATE_MINUTES, TASK_MIN_ESTIMATE_MINUTES } from "@packages/contract";
 import { eq, sql } from "drizzle-orm";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -37,6 +38,11 @@ ALTER TABLE \`__new_tasks\` RENAME TO \`tasks\`;--> statement-breakpoint
 PRAGMA foreign_keys=ON;
 `;
 
+// How many migrations the repository has; the tests derive their counts from it instead of hard-coding them.
+const MIGRATION_COUNT = (
+  JSON.parse(readFileSync(join(DB_MIGRATIONS_FOLDER, "meta", "_journal.json"), "utf8")) as { entries: unknown[] }
+).entries.length;
+
 const TIMESTAMP = "2026-01-01T10:00:00.000Z";
 const MEMBER_ID = "01990000-0000-7000-8000-000000000001";
 const PARENT_ID = "01990000-0000-7000-8000-000000000002";
@@ -62,6 +68,27 @@ describe("DbAdapter migrations", () => {
     database.close();
     rmSync(directory, { recursive: true, force: true });
   });
+
+  // The folder as it was after the first `count` real migrations (default: before the name columns existed).
+  function createPreviousMigrationsFolder(count = 2): string {
+    const folder = join(directory, `previous-migrations-${count}`);
+    mkdirSync(join(folder, "meta"), { recursive: true });
+    const journal = JSON.parse(readFileSync(join(DB_MIGRATIONS_FOLDER, "meta", "_journal.json"), "utf8")) as {
+      entries: { tag: string }[];
+    };
+    const previous = journal.entries.slice(0, count);
+    for (const { tag } of previous) cpSync(join(DB_MIGRATIONS_FOLDER, `${tag}.sql`), join(folder, `${tag}.sql`));
+    writeFileSync(join(folder, "meta", "_journal.json"), JSON.stringify({ ...journal, entries: previous }));
+    return folder;
+  }
+
+  // Raw SQL: these tests run on the initial schema, before the estimate column exists.
+  async function insertTaskRow(id: string, parentId: string | null, assigneeId: string | null): Promise<void> {
+    await database.client.run(
+      sql`INSERT INTO tasks (id, title, description, status, priority, parent_id, assignee_id, created_at, updated_at)
+        VALUES (${id}, 'Task', '', 'todo', 'medium', ${parentId}, ${assigneeId}, ${TIMESTAMP}, ${TIMESTAMP})`,
+    );
+  }
 
   async function readForeignKeysSetting(): Promise<unknown> {
     const rows = await database.client.all<unknown[]>(sql`PRAGMA foreign_keys`);
@@ -90,40 +117,25 @@ describe("DbAdapter migrations", () => {
 
   it("keeps assignees and subtasks when a migration recreates the tasks table", async () => {
     const folder = createMigrationsFolderWithRecreate();
-    await database.migrate(DB_MIGRATIONS_FOLDER);
-    await database.client
-      .insert(members)
-      .values({ id: MEMBER_ID, name: "Anna", nameNormalized: "anna", nameLength: 4, createdAt: TIMESTAMP });
-    const base = { description: "", status: "todo", priority: "medium", createdAt: TIMESTAMP, updatedAt: TIMESTAMP } as const;
-    await database.client.insert(tasks).values({ ...base, id: PARENT_ID, title: "Parent", assigneeId: MEMBER_ID });
-    await database.client
-      .insert(tasks)
-      .values({ ...base, id: SUBTASK_ID, title: "Subtask", parentId: PARENT_ID });
+    // The sample recreate has the shape of the initial schema, so it runs on a database at the initial migration.
+    await database.migrate(createPreviousMigrationsFolder(1));
+    await database.client.run(
+      sql`INSERT INTO members (id, name, created_at) VALUES (${MEMBER_ID}, 'Anna', ${TIMESTAMP})`,
+    );
+    await insertTaskRow(PARENT_ID, null, MEMBER_ID);
+    await insertTaskRow(SUBTASK_ID, PARENT_ID, null);
 
     const applied = await database.migrate(folder);
 
     expect(applied).toBe(1);
-    const rows = await database.client.select().from(tasks).orderBy(tasks.id);
-    expect(rows.map(({ id, parentId, assigneeId }) => ({ id, parentId, assigneeId }))).toEqual([
-      { id: PARENT_ID, parentId: null, assigneeId: MEMBER_ID },
-      { id: SUBTASK_ID, parentId: PARENT_ID, assigneeId: null },
+    const rows = await database.client.all<unknown[]>(sql`SELECT id, parent_id, assignee_id FROM tasks ORDER BY id`);
+    expect(rows).toEqual([
+      [PARENT_ID, null, MEMBER_ID],
+      [SUBTASK_ID, PARENT_ID, null],
     ]);
   });
 
   describe("members name columns migration", () => {
-    // The folder as it was before the name columns existed: the first two real migrations only.
-    function createPreviousMigrationsFolder(count = 2): string {
-      const folder = join(directory, `previous-migrations-${count}`);
-      mkdirSync(join(folder, "meta"), { recursive: true });
-      const journal = JSON.parse(readFileSync(join(DB_MIGRATIONS_FOLDER, "meta", "_journal.json"), "utf8")) as {
-        entries: { tag: string }[];
-      };
-      const previous = journal.entries.slice(0, count);
-      for (const { tag } of previous) cpSync(join(DB_MIGRATIONS_FOLDER, `${tag}.sql`), join(folder, `${tag}.sql`));
-      writeFileSync(join(folder, "meta", "_journal.json"), JSON.stringify({ ...journal, entries: previous }));
-      return folder;
-    }
-
     it("fills the normalised name and its length of members stored before, in full Unicode", async () => {
       expect(await database.migrate(createPreviousMigrationsFolder())).toBe(2);
       const names = ["Anna", "Олена", "ҐАНОК", "😀Zoe", "Мар’яна"];
@@ -137,7 +149,8 @@ describe("DbAdapter migrations", () => {
           VALUES (${PARENT_ID}, 'Task', '', 'todo', 'medium', 'id-1', ${TIMESTAMP}, ${TIMESTAMP})`,
       );
 
-      expect(await database.migrate()).toBe(1);
+      // Every real migration after the first two.
+      expect(await database.migrate()).toBe(MIGRATION_COUNT - 2);
 
       const rows = await database.client.select().from(members).orderBy(members.id);
       expect(rows.map(({ name, nameNormalized, nameLength }) => ({ name, nameNormalized, nameLength }))).toEqual([
@@ -225,7 +238,7 @@ describe("DbAdapter migrations", () => {
         await database.client.run(sql`DELETE FROM members WHERE id IN ('id-a1', 'id-b1')`);
         await database.client.run(sql`UPDATE tasks SET assignee_id = 'id-a2' WHERE id = ${PARENT_ID}`);
 
-        expect(await database.migrate()).toBe(2);
+        expect(await database.migrate()).toBe(MIGRATION_COUNT - 1);
 
         const rows = await database.client.select().from(members).orderBy(members.id);
         expect(rows.map((row) => row.id)).toEqual(["id-a2", "id-b2", "id-c1"]);
@@ -257,6 +270,7 @@ describe("DbAdapter migrations", () => {
       description: "",
       status: "todo",
       priority: "medium",
+      estimateMinutes: null,
       parentId: null,
       assigneeId: MEMBER_ID,
       createdAt: TIMESTAMP,
@@ -280,27 +294,110 @@ describe("DbAdapter migrations", () => {
 
     expect(await readForeignKeysSetting()).toBe(1);
     await expect(
-      database.client.insert(tasks).values({
-        id: PARENT_ID,
-        title: "Orphan",
-        description: "",
-        status: "todo",
-        priority: "medium",
-        assigneeId: MEMBER_ID,
-        createdAt: TIMESTAMP,
-        updatedAt: TIMESTAMP,
-      }),
+      insertTaskRow(PARENT_ID, null, MEMBER_ID),
     ).rejects.toThrow();
   });
 
   it("still cascades a parent's delete to its subtasks after the table was recreated", async () => {
     await database.migrate(createMigrationsFolderWithRecreate());
-    const base = { description: "", status: "todo", priority: "medium", createdAt: TIMESTAMP, updatedAt: TIMESTAMP } as const;
-    await database.client.insert(tasks).values({ ...base, id: PARENT_ID, title: "Parent" });
-    await database.client.insert(tasks).values({ ...base, id: SUBTASK_ID, title: "Subtask", parentId: PARENT_ID });
+    await insertTaskRow(PARENT_ID, null, null);
+    await insertTaskRow(SUBTASK_ID, PARENT_ID, null);
 
-    await database.client.delete(tasks).where(eq(tasks.id, PARENT_ID));
+    await database.client.run(sql`DELETE FROM tasks WHERE id = ${PARENT_ID}`);
 
-    expect(await database.client.select().from(tasks)).toEqual([]);
+    expect(await database.client.all(sql`SELECT id FROM tasks`)).toEqual([]);
+  });
+
+  describe("blocked status and estimate migration", () => {
+    const OLD_ROWS = [
+      ["01990000-0000-7000-8000-0000000000c1", "todo", null],
+      ["01990000-0000-7000-8000-0000000000c2", "in-progress", null],
+      ["01990000-0000-7000-8000-0000000000c3", "done", null],
+      [SUBTASK_ID, "in-progress", PARENT_ID],
+    ] as const;
+
+    async function seedOldDatabase(): Promise<void> {
+      // Every real migration before the last one (blocked status + estimate): no `blocked`, no estimate column.
+      expect(await database.migrate(createPreviousMigrationsFolder(MIGRATION_COUNT - 1))).toBe(MIGRATION_COUNT - 1);
+      await database.client.run(
+        sql`INSERT INTO members (id, name, name_normalized, name_length, created_at)
+          VALUES (${MEMBER_ID}, 'Anna', 'anna', 4, ${TIMESTAMP})`,
+      );
+      await database.client.run(
+        sql`INSERT INTO tasks (id, title, description, status, priority, assignee_id, created_at, updated_at)
+          VALUES (${PARENT_ID}, 'Parent', 'Keep', 'todo', 'high', ${MEMBER_ID}, ${TIMESTAMP}, ${TIMESTAMP})`,
+      );
+      for (const [id, status, parentId] of OLD_ROWS) {
+        await database.client.run(
+          sql`INSERT INTO tasks (id, title, description, status, priority, parent_id, assignee_id, created_at, updated_at)
+            VALUES (${id}, ${`Task ${id}`}, '', ${status}, 'low', ${parentId}, ${MEMBER_ID}, ${TIMESTAMP}, ${TIMESTAMP})`,
+        );
+      }
+    }
+
+    it("keeps every task, subtask and assignee with no estimate, and then accepts blocked", async () => {
+      await seedOldDatabase();
+      const before = await database.client.all<unknown[]>(sql`SELECT id, title, description, status, priority, parent_id, assignee_id, created_at, updated_at FROM tasks ORDER BY id`);
+
+      expect(await database.migrate()).toBe(1);
+
+      const after = await database.client.all<unknown[]>(sql`SELECT id, title, description, status, priority, parent_id, assignee_id, created_at, updated_at FROM tasks ORDER BY id`);
+      expect(after).toEqual(before);
+      expect(after).toHaveLength(OLD_ROWS.length + 1);
+      const estimates = await database.client.all<unknown[]>(sql`SELECT estimate_minutes FROM tasks`);
+      expect(estimates.every((row) => row[0] === null)).toBe(true);
+      expect(await readForeignKeysSetting()).toBe(1);
+
+      await database.client.update(tasks).set({ status: "blocked" }).where(eq(tasks.id, OLD_ROWS[0][0]));
+      const [row] = await database.client.select().from(tasks).where(eq(tasks.id, OLD_ROWS[0][0]));
+      expect(row).toMatchObject({ status: "blocked", estimateMinutes: null });
+    });
+
+    it("rejects an estimate outside the contract range written straight to the database", async () => {
+      await database.migrate();
+      const base = { description: "", status: "todo", priority: "medium", createdAt: TIMESTAMP, updatedAt: TIMESTAMP } as const;
+      const insert = (id: string, estimateMinutes: number | null) =>
+        database.client.insert(tasks).values({ ...base, id, title: "Estimate", estimateMinutes });
+
+      for (const [index, value] of [0, -5, TASK_MAX_ESTIMATE_MINUTES + 1].entries()) {
+        await expect(insert(`bad-${index}`, value)).rejects.toThrow();
+      }
+      await insert("edge-min", TASK_MIN_ESTIMATE_MINUTES);
+      await insert("edge-max", TASK_MAX_ESTIMATE_MINUTES);
+      await insert("none", null);
+      await expect(
+        database.client.update(tasks).set({ estimateMinutes: TASK_MAX_ESTIMATE_MINUTES + 1 }).where(eq(tasks.id, "none")),
+      ).rejects.toThrow();
+      expect(await database.client.select({ id: tasks.id }).from(tasks).orderBy(tasks.id)).toEqual([
+        { id: "edge-max" },
+        { id: "edge-min" },
+        { id: "none" },
+      ]);
+    });
+
+    it("keeps the indexes and the checks, and still cascades a parent's delete", async () => {
+      await seedOldDatabase();
+      await database.migrate();
+
+      const indexes = await database.client.all<unknown[]>(sql`SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'tasks' AND name LIKE 'tasks_%'`);
+      expect(indexes.map((row) => row[0]).sort()).toEqual([
+        "tasks_assignee_id_idx",
+        "tasks_created_at_idx",
+        "tasks_parent_id_idx",
+        "tasks_status_idx",
+      ]);
+      const base = { description: "", priority: "medium", createdAt: TIMESTAMP, updatedAt: TIMESTAMP } as const;
+      await expect(
+        database.client.insert(tasks).values({ ...base, id: "x1", title: "Bad", status: "waiting" as "todo" }),
+      ).rejects.toThrow();
+      await expect(
+        database.client.insert(tasks).values({ ...base, id: "x2", title: "Bad", status: "todo", priority: "urgent" as "low" }),
+      ).rejects.toThrow();
+
+      await database.client.delete(tasks).where(eq(tasks.id, PARENT_ID));
+
+      const left = await database.client.select({ id: tasks.id }).from(tasks).where(eq(tasks.id, SUBTASK_ID));
+      expect(left).toEqual([]);
+    });
   });
 });

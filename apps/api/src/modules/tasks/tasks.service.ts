@@ -41,6 +41,7 @@ export class TasksService {
       description: input.description ?? "",
       status: input.status,
       priority: input.priority,
+      estimateMinutes: input.estimateMinutes ?? null,
       parentId,
       assigneeId,
       createdAt: now,
@@ -62,6 +63,7 @@ export class TasksService {
       description: body.description,
       status: body.status,
       priority: body.priority,
+      estimateMinutes: body.estimateMinutes,
       assigneeId: body.assigneeId,
       updatedAt: this.clock.now().toISOString(),
     });

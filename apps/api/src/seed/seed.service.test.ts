@@ -55,6 +55,9 @@ describe("SeedService", () => {
     expect(page.meta.itemCount).toBe(SEED_TASKS.length);
     expect(new Set(page.data.map((task) => task.createdAt)).size).toBe(SEED_TASKS.length);
     expect(page.data.filter((task) => task.subtaskCount > 0).length).toBeGreaterThanOrEqual(3);
+    expect(page.data.filter((task) => task.status === "blocked").length).toBeGreaterThanOrEqual(1);
+    expect(page.data.some((task) => task.estimateMinutes === 750)).toBe(true);
+    expect(page.data.some((task) => task.estimateMinutes === null)).toBe(true);
   });
 
   it("ends the seeded history at the moment of the run, within the last 10 days, in write order", async () => {
@@ -125,6 +128,18 @@ describe("seed data", () => {
         if (assignee !== undefined) expect(SEED_MEMBER_NAMES).toContain(assignee);
       }
     }
+  });
+
+  it("has blocked tasks, one of them a subtask, and estimates on some tasks and a subtask but not all", () => {
+    const subtasks = SEED_TASKS.flatMap(({ subtasks: own = [] }) => own);
+    const all = [...SEED_TASKS, ...subtasks];
+
+    expect(SEED_TASKS.filter(({ status }) => status === "blocked").length).toBeGreaterThanOrEqual(1);
+    expect(subtasks.filter(({ status }) => status === "blocked").length).toBeGreaterThanOrEqual(1);
+    expect(all.filter(({ status }) => status === "blocked").length).toBeGreaterThanOrEqual(2);
+    expect(SEED_TASKS.some(({ estimateMinutes }) => estimateMinutes !== undefined)).toBe(true);
+    expect(subtasks.some(({ estimateMinutes }) => estimateMinutes !== undefined)).toBe(true);
+    expect(all.some(({ estimateMinutes }) => estimateMinutes === undefined)).toBe(true);
   });
 
   it("covers every status and priority, with unassigned and multi-line tasks", () => {

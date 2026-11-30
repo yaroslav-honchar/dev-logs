@@ -11,6 +11,7 @@ import {
   TASK_MAX_TITLE_LENGTH,
   TASK_UNASSIGNED_FILTER,
 } from "./task.constants";
+import { taskEstimateMinutesSchema } from "./task.estimate";
 import { taskIdSchema, taskPrioritySchema, taskSortKeySchema, taskStatusSchema } from "./task.fields";
 
 const taskTitleSchema = z.string().trim().min(1).max(TASK_MAX_TITLE_LENGTH);
@@ -25,6 +26,8 @@ export const taskCreateInputSchema = z.object({
   priority: taskPrioritySchema.default(TASK_DEFAULT_PRIORITY),
   parentId: taskIdSchema.optional(),
   assigneeId: memberIdSchema.nullable().optional(),
+  // Absent or null: no estimate.
+  estimateMinutes: taskEstimateMinutesSchema.nullable().optional(),
 });
 
 const taskUpdatableFieldsShape = {
@@ -34,6 +37,8 @@ const taskUpdatableFieldsShape = {
   priority: taskPrioritySchema.optional(),
   // null removes the assignee.
   assigneeId: memberIdSchema.nullable().optional(),
+  // Absent keeps the estimate, null clears it.
+  estimateMinutes: taskEstimateMinutesSchema.nullable().optional(),
 };
 
 export const taskUpdateBodySchema = z

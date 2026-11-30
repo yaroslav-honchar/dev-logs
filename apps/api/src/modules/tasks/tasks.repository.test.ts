@@ -21,6 +21,7 @@ function newTask(id: string, overrides: Partial<NewTask> = {}): NewTask {
     description: "",
     status: "todo",
     priority: "medium",
+    estimateMinutes: null,
     parentId: null,
     assigneeId: null,
     createdAt: TIMESTAMP,
@@ -96,6 +97,82 @@ describe("TasksRepository", () => {
     });
   });
 
+  describe("blocked status", () => {
+    beforeEach(async () => {
+      await repository.create(newTask("todo", { status: "todo", createdAt: createdAt(1) }));
+      await repository.create(newTask("progress", { status: "in-progress", createdAt: createdAt(2) }));
+      await repository.create(newTask("done", { status: "done", createdAt: createdAt(3) }));
+      await repository.create(newTask("blocked", { status: "blocked", createdAt: createdAt(4) }));
+    });
+
+    it("filters by blocked, and no other status filter returns a blocked task", async () => {
+      expect(await listIds({ status: "blocked" })).toEqual(["blocked"]);
+      expect(await listIds({ status: "todo" })).toEqual(["todo"]);
+      expect(await listIds({ status: "in-progress" })).toEqual(["progress"]);
+      expect(await listIds({ status: "done" })).toEqual(["done"]);
+    });
+
+    it("moves a task to blocked and back to in-progress", async () => {
+      await repository.update("todo", { status: "blocked", updatedAt: TIMESTAMP });
+      expect((await repository.findById("todo"))?.status).toBe("blocked");
+
+      await repository.update("todo", { status: "in-progress", updatedAt: TIMESTAMP });
+      expect((await repository.findById("todo"))?.status).toBe("in-progress");
+    });
+
+    it("counts a blocked subtask as not done: 1 done of 3", async () => {
+      await repository.create(newTask("sub-done", { parentId: "todo", status: "done" }));
+      await repository.create(newTask("sub-blocked", { parentId: "todo", status: "blocked" }));
+      await repository.create(newTask("sub-todo", { parentId: "todo", status: "todo" }));
+
+      expect(await repository.findById("todo")).toMatchObject({ subtaskCount: 3, subtaskDoneCount: 1 });
+      const { items } = await repository.list(defaultQuery);
+      expect(items.find((task) => task.id === "todo")).toMatchObject({ subtaskCount: 3, subtaskDoneCount: 1 });
+    });
+
+    it("refuses a status outside the four, and stores nothing", async () => {
+      await expect(repository.create(newTask("bad", { status: "waiting" as "todo" }))).rejects.toThrow();
+      expect(await repository.findById("bad")).toBeUndefined();
+    });
+  });
+
+  describe("estimate", () => {
+    it("stores an estimate on a task and on a subtask, and none as null, on read and in the list", async () => {
+      await repository.create(newTask("with", { estimateMinutes: 720 }));
+      await repository.create(newTask("sub", { parentId: "with", estimateMinutes: 30 }));
+      await repository.create(newTask("without"));
+
+      expect((await repository.findById("with"))?.estimateMinutes).toBe(720);
+      expect((await repository.findById("sub"))?.estimateMinutes).toBe(30);
+      expect((await repository.findById("without"))?.estimateMinutes).toBeNull();
+      const { items } = await repository.list(defaultQuery);
+      const estimates = Object.fromEntries(items.map((task) => [task.id, task.estimateMinutes]));
+      expect(estimates).toEqual({ with: 720, without: null });
+      const subtasks = await repository.list({ ...defaultQuery, parentId: "with" });
+      expect(subtasks.items.map((task) => task.estimateMinutes)).toEqual([30]);
+    });
+
+    it("sets, changes and clears the estimate", async () => {
+      await repository.create(newTask("task"));
+
+      for (const [estimateMinutes, expected] of [[90, 90], [2400, 2400], [null, null]] as const) {
+        await repository.update("task", { estimateMinutes, updatedAt: TIMESTAMP });
+        expect((await repository.findById("task"))?.estimateMinutes).toBe(expected);
+        expect((await repository.list(defaultQuery)).items[0]?.estimateMinutes).toBe(expected);
+      }
+    });
+
+    it("keeps the estimate when other fields change", async () => {
+      await repository.create(newTask("task", { estimateMinutes: 480 }));
+
+      await repository.update("task", { title: "New", updatedAt: TIMESTAMP });
+      await repository.update("task", { status: "blocked", updatedAt: TIMESTAMP });
+      await repository.update("task", { priority: "high", updatedAt: TIMESTAMP });
+
+      expect(await repository.findById("task")).toMatchObject({ title: "New", status: "blocked", priority: "high", estimateMinutes: 480 });
+    });
+  });
+
   describe("update", () => {
     const UPDATED = "2026-01-01T11:00:00.000Z";
 
@@ -119,6 +196,7 @@ describe("TasksRepository", () => {
         description: "Keep",
         status: "todo",
         priority: "low",
+        estimateMinutes: null,
         parent: null,
         assignee: { id: "anna", name: "Anna" },
         subtaskCount: 2,

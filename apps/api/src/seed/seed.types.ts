@@ -1,6 +1,6 @@
 import type { TaskCreateInput } from "@packages/contract";
 
-export interface SeedSubtask extends Pick<TaskCreateInput, "title" | "description" | "status" | "priority"> {
+export interface SeedSubtask extends Pick<TaskCreateInput, "title" | "description" | "status" | "priority" | "estimateMinutes"> {
   // A name from SEED_MEMBER_NAMES; no assignee when omitted.
   assignee?: string;
 }

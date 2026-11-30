@@ -5,9 +5,12 @@ export type NewTask = Omit<Task, "subtaskCount" | "subtaskDoneCount" | "parent" 
   assigneeId: string | null;
 };
 
-// Fields left undefined are not changed; `assigneeId: null` removes the assignee.
-export type TaskChanges = Partial<Pick<NewTask, "title" | "description" | "status" | "priority" | "assigneeId">>
-  & Pick<NewTask, "updatedAt">;
+// Fields left undefined are not changed; `assigneeId: null` removes the assignee, `estimateMinutes: null` clears
+// the estimate.
+export type TaskChanges = Partial<
+  Pick<NewTask, "title" | "description" | "status" | "priority" | "assigneeId" | "estimateMinutes">
+>
+& Pick<NewTask, "updatedAt">;
 
 export type TasksListQuery = TaskListInput;
 
