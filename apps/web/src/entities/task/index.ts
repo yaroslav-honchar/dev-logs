@@ -12,6 +12,7 @@ export {
   TaskDrafts,
   TaskFieldHints,
   TaskFormat,
+  TaskListMatch,
   TaskListOptionsCodec,
   TaskListQuery,
   TaskSubtasksQuery,

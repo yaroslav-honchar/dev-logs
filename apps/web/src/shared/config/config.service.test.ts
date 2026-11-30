@@ -5,6 +5,9 @@ import type { ConfigSource } from "./config.types";
 import {
   CONFIG_API_URL_LOOPBACK_MESSAGE,
   CONFIG_API_URL_MESSAGE,
+  CONFIG_API_URL_PATH_MESSAGE,
+  CONFIG_API_URL_PORT_MESSAGE,
+  CONFIG_API_URL_SCHEME_MESSAGE,
   CONFIG_REQUIRED_MESSAGE,
 } from "./config.constants";
 import { ConfigValidationError } from "./config.errors";
@@ -34,11 +37,12 @@ describe("ConfigService", () => {
   it.each([
     ["", CONFIG_REQUIRED_MESSAGE],
     ["not a url", CONFIG_API_URL_MESSAGE],
-    ["https://127.0.0.1:4000", CONFIG_API_URL_MESSAGE],
-    ["http://127.0.0.1", CONFIG_API_URL_MESSAGE],
-    ["http://127.0.0.1:80", CONFIG_API_URL_MESSAGE],
-    ["ftp://127.0.0.1:4000", CONFIG_API_URL_MESSAGE],
-    ["http://127.0.0.1:4000/api", CONFIG_API_URL_MESSAGE],
+    ["https://127.0.0.1:4000", CONFIG_API_URL_SCHEME_MESSAGE],
+    ["ftp://127.0.0.1:4000", CONFIG_API_URL_SCHEME_MESSAGE],
+    ["http://127.0.0.1", CONFIG_API_URL_PORT_MESSAGE],
+    ["http://127.0.0.1:80", CONFIG_API_URL_PORT_MESSAGE],
+    ["http://127.0.0.1:4000/api", CONFIG_API_URL_PATH_MESSAGE],
+    ["http://127.0.0.1:4000/x", CONFIG_API_URL_PATH_MESSAGE],
     ["http://evil.example:4000", CONFIG_API_URL_LOOPBACK_MESSAGE],
     ["http://192.168.1.5:4000", CONFIG_API_URL_LOOPBACK_MESSAGE],
     ["http://0.0.0.0:4000", CONFIG_API_URL_LOOPBACK_MESSAGE],
@@ -46,7 +50,14 @@ describe("ConfigService", () => {
     const failure = failureOf({ API_URL: url });
 
     expect(failure.message).toContain(`API_URL ${reason}`);
-    for (const other of [CONFIG_API_URL_MESSAGE, CONFIG_API_URL_LOOPBACK_MESSAGE, CONFIG_REQUIRED_MESSAGE]) {
+    for (const other of [
+      CONFIG_API_URL_MESSAGE,
+      CONFIG_API_URL_SCHEME_MESSAGE,
+      CONFIG_API_URL_PORT_MESSAGE,
+      CONFIG_API_URL_PATH_MESSAGE,
+      CONFIG_API_URL_LOOPBACK_MESSAGE,
+      CONFIG_REQUIRED_MESSAGE,
+    ]) {
       if (other !== reason) expect(failure.message).not.toContain(other);
     }
     if (url !== "") expect(failure.message).not.toContain(url);

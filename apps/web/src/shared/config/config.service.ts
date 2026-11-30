@@ -4,6 +4,9 @@ import {
   CONFIG_API_URL_LOOPBACK_HOSTS,
   CONFIG_API_URL_LOOPBACK_MESSAGE,
   CONFIG_API_URL_MESSAGE,
+  CONFIG_API_URL_PATH_MESSAGE,
+  CONFIG_API_URL_PORT_MESSAGE,
+  CONFIG_API_URL_SCHEME_MESSAGE,
   CONFIG_API_URL_VARIABLE,
   CONFIG_REQUIRED_MESSAGE,
 } from "./config.constants";
@@ -30,14 +33,21 @@ export class ConfigService {
       return undefined;
     }
     const url = URL.parse(value);
-    if (url === null || url.protocol !== "http:" || url.port === "" || url.pathname !== "/") {
-      problems.push(`${CONFIG_API_URL_VARIABLE} ${CONFIG_API_URL_MESSAGE}`);
-      return undefined;
-    }
-    if (!CONFIG_API_URL_LOOPBACK_HOSTS.includes(url.hostname)) {
-      problems.push(`${CONFIG_API_URL_VARIABLE} ${CONFIG_API_URL_LOOPBACK_MESSAGE}`);
+    const reason = ConfigService.apiUrlProblem(url);
+    if (reason !== undefined || url === null) {
+      problems.push(`${CONFIG_API_URL_VARIABLE} ${reason ?? CONFIG_API_URL_MESSAGE}`);
       return undefined;
     }
     return url.origin;
+  }
+
+  // The first part that is wrong, so the message says which one to fix.
+  private static apiUrlProblem(url: URL | null): string | undefined {
+    if (url === null) return CONFIG_API_URL_MESSAGE;
+    if (url.protocol !== "http:") return CONFIG_API_URL_SCHEME_MESSAGE;
+    if (url.port === "") return CONFIG_API_URL_PORT_MESSAGE;
+    if (url.pathname !== "/") return CONFIG_API_URL_PATH_MESSAGE;
+    if (!CONFIG_API_URL_LOOPBACK_HOSTS.includes(url.hostname)) return CONFIG_API_URL_LOOPBACK_MESSAGE;
+    return undefined;
   }
 }

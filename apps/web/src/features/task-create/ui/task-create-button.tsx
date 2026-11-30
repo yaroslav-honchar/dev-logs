@@ -1,5 +1,7 @@
 "use client";
 
+import type { Task } from "@packages/contract";
+
 import { useState } from "react";
 
 import { MemberAssigneePicker } from "../../../entities/member";
@@ -22,9 +24,11 @@ interface TaskCreateButtonProps {
   variant?: "default" | "outline";
   // Set for a subtask: the parent is fixed, the form has no way to change it.
   parent?: { id: string; title: string };
+  // Called with the saved task, once, when the form closes after a successful save.
+  onCreated?: (task: Task) => void;
 }
 
-export function TaskCreateButton({ label, variant = "default", parent }: TaskCreateButtonProps) {
+export function TaskCreateButton({ label, variant = "default", parent, onCreated }: TaskCreateButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -37,14 +41,20 @@ export function TaskCreateButton({ label, variant = "default", parent }: TaskCre
             Only the title is required. A new task is to do, medium priority and unassigned.
           </DialogDescription>
         </DialogHeader>
-        <TaskCreateForm parentId={parent?.id} onClose={() => setIsOpen(false)} />
+        <TaskCreateForm parentId={parent?.id} onCreated={onCreated} onClose={() => setIsOpen(false)} />
       </DialogContent>
     </Dialog>
   );
 }
 
 // Mounted only while the dialog is open, so a reopened dialog starts empty and a failed save keeps what was typed.
-function TaskCreateForm({ parentId, onClose }: { parentId?: string; onClose: () => void }) {
+interface TaskCreateFormProps {
+  parentId?: string;
+  onCreated?: (task: Task) => void;
+  onClose: () => void;
+}
+
+function TaskCreateForm({ parentId, onCreated, onClose }: TaskCreateFormProps) {
   const mutation = useCreateTask();
   const notFound = parentId === undefined ? TASK_CREATE_NOT_FOUND : TASK_CREATE_SUBTASK_NOT_FOUND;
   return (
@@ -57,7 +67,11 @@ function TaskCreateForm({ parentId, onClose }: { parentId?: string; onClose: () 
       onCancel={onClose}
       onSubmit={(draft) => {
         mutation.mutate(TaskDrafts.toCreateRequest(draft, parentId), {
-          onSuccess: (result) => TaskCreateOutcome.isCreated(result) && onClose(),
+          onSuccess: (result) => {
+            if (!TaskCreateOutcome.isCreated(result)) return;
+            if (result.ok && result.data.kind === "created") onCreated?.(result.data.task);
+            onClose();
+          },
         });
       }}
       renderAssignee={(props) => <MemberAssigneePicker {...props} />}

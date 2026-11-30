@@ -70,7 +70,7 @@ function TaskView({ task, onDeleted }: { task: Task; onDeleted: TaskDetailsProps
         <dt className="text-muted-foreground">Created</dt>
         <dd><TaskDate iso={task.createdAt} /></dd>
         <dt className="text-muted-foreground">Last updated</dt>
-        <dd><TaskDate iso={task.updatedAt} /></dd>
+        <dd><TaskDate iso={task.updatedAt} withTime /></dd>
       </dl>
       {task.parent === null && <Subtasks parent={task} />}
     </article>
