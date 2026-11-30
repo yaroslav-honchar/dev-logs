@@ -16,7 +16,7 @@ You review; you never fix. Find real problems with evidence.
 ## Look for (in this order)
 1. **Correctness vs AC** — each AC ID in scope, incl. loading / empty / error states.
 2. **Bugs** — stale data after mutations, wrong query keys, missing invalidation, broken optimistic rollback, URL ↔ filter mismatch.
-3. **FSD** — every new file inside a layer → slice → segment (nothing directly in `src/`, no misc/temp folders), layer placement, downward-only imports, no same-layer slice imports, public API only.
+3. **FSD** — every new file inside a layer → slice → segment (nothing directly in `src/`, no misc/temp folders), layer placement, downward-only imports, no same-layer slice imports, public API only. **Import cycles (mandatory check):** follow the imports of every changed file, including through segment `index.ts` barrels, and report any cycle between segments of one slice (e.g. `lib` → `model` barrel → `lib`) or between files; lint does not catch them.
 4. **React** — unnecessary `"use client"`, effects used for derived state or fetching, whole-store Zustand subscriptions, index keys, inline props breaking memoization.
 5. **State placement and server/client split** — no data of one entity copied into another (a task's assignee name is read from the members data by `assigneeId`, not stored with the task); server data only in TanStack Query (reads via the BFF), writes and AI only in Server Actions, no business logic in client components (`server-client.md`); UI state in the owning slice.
 6. **Accessibility** — labels, keyboard, focus, color-only signals.
