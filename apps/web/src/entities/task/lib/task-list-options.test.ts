@@ -13,6 +13,7 @@ describe("TaskListOptionsCodec", () => {
       sortKey: "createdAt",
       sortOrder: "desc",
       search: undefined,
+      period: "30",
     });
   });
 
@@ -24,6 +25,7 @@ describe("TaskListOptionsCodec", () => {
       sortKey: "priority",
       sortOrder: "asc",
       search: "  LOGIN ",
+      period: "7",
     });
 
     expect(TaskListOptionsCodec.read(params)).toEqual({
@@ -33,6 +35,7 @@ describe("TaskListOptionsCodec", () => {
       sortKey: "priority",
       sortOrder: "asc",
       search: "LOGIN",
+      period: "7",
     });
   });
 
@@ -51,6 +54,9 @@ describe("TaskListOptionsCodec", () => {
     ["assignee", "someone"],
     ["assignee", ""],
     ["search", "a\u0000b"],
+    ["period", "14"],
+    ["period", ""],
+    ["period", "30d"],
   ])("falls back to the default for the invalid %s %j, silently", (name, value) => {
     expect(TaskListOptionsCodec.read(new URLSearchParams({ [name]: value }))).toEqual(
       TaskListOptionsCodec.read(new URLSearchParams()),
@@ -77,6 +83,17 @@ describe("TaskListOptionsCodec", () => {
     expect(TaskListOptionsCodec.write(TASK_LIST_DEFAULT_OPTIONS).toString()).toBe("");
   });
 
+  it.each(["7", "90", "all"] as const)("writes the period %s and reads it back", (period) => {
+    const query = TaskListOptionsCodec.write({ ...TASK_LIST_DEFAULT_OPTIONS, period });
+
+    expect(query.toString()).toBe(`period=${period}`);
+    expect(TaskListOptionsCodec.read(query).period).toBe(period);
+  });
+
+  it("leaves the default period 30 out of the address", () => {
+    expect(TaskListOptionsCodec.write({ ...TASK_LIST_DEFAULT_OPTIONS, period: "30" }).has("period")).toBe(false);
+  });
+
   it("leaves only the changed options in the address", () => {
     const query = TaskListOptionsCodec.write({ ...TASK_LIST_DEFAULT_OPTIONS, sortKey: "priority", status: "done" });
 
@@ -91,6 +108,7 @@ describe("TaskListOptionsCodec", () => {
       sortKey: "priority",
       sortOrder: "asc",
       search: "Вхід 🚀",
+      period: "all",
     } as const;
 
     expect(TaskListOptionsCodec.read(TaskListOptionsCodec.write(options))).toEqual(options);

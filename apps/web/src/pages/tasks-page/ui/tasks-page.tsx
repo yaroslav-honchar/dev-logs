@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { TaskListOptionsCodec } from "../../../entities/task";
 import { CurrentMemberCookie } from "../../../features/current-member";
 import { TasksPageSearchParams } from "../lib/search-params";
+import { TaskModalPrefetch } from "../lib/task-modal-prefetch";
 import { TasksPrefetch } from "../lib/tasks-prefetch";
 import { TasksPageContent } from "./tasks-page-content";
 
@@ -12,11 +13,17 @@ interface TasksPageProps {
 }
 
 export async function TasksPage({ searchParams }: TasksPageProps) {
-  const options = TaskListOptionsCodec.read(TasksPageSearchParams.toUrlSearchParams(await searchParams));
-  const state = await TasksPrefetch.run(options, CurrentMemberCookie.read(await cookies()));
+  const params = TasksPageSearchParams.toUrlSearchParams(await searchParams);
+  const options = TaskListOptionsCodec.read(params);
+  const [list, modal] = await Promise.all([
+    TasksPrefetch.run(options, CurrentMemberCookie.read(await cookies())),
+    TaskModalPrefetch.run(params),
+  ]);
   return (
-    <HydrationBoundary state={state}>
-      <TasksPageContent />
+    <HydrationBoundary state={list}>
+      <HydrationBoundary state={modal}>
+        <TasksPageContent />
+      </HydrationBoundary>
     </HydrationBoundary>
   );
 }

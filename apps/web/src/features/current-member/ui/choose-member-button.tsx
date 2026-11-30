@@ -10,9 +10,10 @@ export function ChooseMemberButton({ member }: { member: Member }) {
   const { choose, isPending, isError, error } = useChooseMember();
   return (
     <span className="flex items-center gap-2">
-      {isError && <span role="alert" className="text-destructive text-sm">{toBffFailure(error).message}</span>}
+      {isError && <span role="alert" className="text-destructive type-body">{toBffFailure(error).message}</span>}
       <Button
         type="button"
+        variant="secondary"
         size="sm"
         disabled={isPending}
         aria-label={`That is me, ${member.name}`}

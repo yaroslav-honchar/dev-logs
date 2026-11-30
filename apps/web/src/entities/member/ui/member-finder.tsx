@@ -29,20 +29,20 @@ export function MemberFinder({ renderChoice }: { renderChoice: (member: Member) 
       <Label htmlFor={fieldId}>Find a member</Label>
       <Input id={fieldId} type="search" value={term} placeholder="Part of a name" onChange={(event) => setTerm(event.target.value)} />
       <div aria-live="polite" className="flex max-h-56 flex-col gap-1 overflow-y-auto">
-        {query.isPending && <p className="text-muted-foreground px-2 text-sm">Loading members…</p>}
+        {query.isPending && <p className="text-muted-foreground px-2 type-callout">Loading members…</p>}
         {query.isError && (
-          <p className="text-destructive px-2 text-sm">
+          <p className="text-destructive px-2 type-body">
             {toBffFailure(query.error).message}
             {" "}
             <Button type="button" variant="link" size="sm" onClick={() => void query.refetch()}>Retry</Button>
           </p>
         )}
-        {query.isSuccess && query.data.data.length === 0 && <p className="text-muted-foreground px-2 text-sm">No member matches.</p>}
+        {query.isSuccess && query.data.data.length === 0 && <p className="text-muted-foreground px-2 type-callout">No member matches.</p>}
         {query.isSuccess && query.data.data.map((member) => (
           <Fragment key={member.id}>{renderChoice(member)}</Fragment>
         ))}
         {query.isSuccess && query.data.meta.hasNextPage && (
-          <p className="text-muted-foreground px-2 text-xs">More members match. Type more of the name.</p>
+          <p className="text-muted-foreground px-2 type-callout">More members match. Type more of the name.</p>
         )}
       </div>
     </div>

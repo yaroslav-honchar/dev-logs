@@ -2,6 +2,7 @@
 
 import { MemberName } from "../../../entities/member";
 import { useCurrentMember } from "../../../features/current-member";
+import { Avatar } from "../../../shared/ui/avatar";
 import { Button } from "../../../shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "../../../shared/ui/dialog";
 import { MemberChooser } from "./member-chooser";
@@ -11,12 +12,14 @@ import { MemberChooser } from "./member-chooser";
 export function CurrentMemberBar() {
   const member = useCurrentMember();
   return (
-    <div className="flex items-center gap-2 text-sm">
-      <span className="text-muted-foreground">You are</span>
-      <MemberName member={member} />
+    <div className="flex items-center justify-between gap-2">
+      <div className="type-body flex min-w-0 items-center gap-2">
+        <Avatar name={member.name} seed={member.id} />
+        <MemberName member={member} />
+      </div>
       <Dialog key={member.id}>
         <DialogTrigger asChild>
-          <Button type="button" variant="outline" size="sm">Change</Button>
+          <Button type="button" variant="ghost" size="sm" aria-label={`Change who I am, now ${member.name}`}>Change</Button>
         </DialogTrigger>
         <DialogContent className="max-h-[85vh] overflow-y-auto">
           <DialogHeader>

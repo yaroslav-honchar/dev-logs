@@ -8,6 +8,8 @@ import {
 } from "@packages/contract";
 
 import { TASK_ASSIGNEE_MINE, TASK_LIST_PARAMS } from "../config/task.constants";
+import { TASK_PERIOD_DEFAULT, type TaskPeriod } from "../config/task.periods";
+import { TaskPeriods } from "./task-period";
 
 // "mine", "unassigned" or a member id.
 export type TaskAssigneeFilter = string;
@@ -19,12 +21,14 @@ export interface TaskListOptions {
   readonly sortKey: TaskSortKey;
   readonly sortOrder: PaginationSortOrder;
   readonly search?: string;
+  readonly period: TaskPeriod;
 }
 
 export const TASK_LIST_DEFAULT_OPTIONS: TaskListOptions = {
   page: PAGINATION_DEFAULT_PAGE,
   sortKey: TASK_DEFAULT_SORT_KEY,
   sortOrder: TASK_DEFAULT_SORT_ORDER,
+  period: TASK_PERIOD_DEFAULT,
 };
 
 // The task list options as they live in the address: an invalid value falls back to its default, silently, and a
@@ -45,6 +49,7 @@ export class TaskListOptionsCodec {
       sortKey: sortKey.success ? sortKey.data : TASK_LIST_DEFAULT_OPTIONS.sortKey,
       sortOrder: sortOrder.success ? sortOrder.data : TASK_LIST_DEFAULT_OPTIONS.sortOrder,
       search: search.success ? search.data : undefined,
+      period: TaskPeriods.read(TaskListOptionsCodec.get(params, TASK_LIST_PARAMS.period)),
     };
   }
 
@@ -58,6 +63,7 @@ export class TaskListOptionsCodec {
       params.set(TASK_LIST_PARAMS.sortOrder, options.sortOrder);
     }
     if (options.search !== undefined) params.set(TASK_LIST_PARAMS.search, options.search);
+    if (options.period !== TASK_LIST_DEFAULT_OPTIONS.period) params.set(TASK_LIST_PARAMS.period, options.period);
     return params;
   }
 

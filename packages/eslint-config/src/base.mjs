@@ -45,6 +45,7 @@ export function baseConfig({ tsconfigRootDir, tsFiles, scriptFiles, jsx, globals
         "@stylistic/linebreak-style": ["error", "unix"],
         "@stylistic/no-trailing-spaces": "error",
         "@stylistic/eol-last": ["error", "always"],
+        "@stylistic/jsx-one-expression-per-line": "off",
         "no-console": "error",
       },
     },

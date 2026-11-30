@@ -1,6 +1,6 @@
 "use client";
 
-import type { Task } from "@packages/contract";
+import type { ReactNode } from "react";
 
 import { useState } from "react";
 
@@ -18,21 +18,28 @@ import {
 import { useCreateTask } from "../api/task-create.mutation";
 import { TASK_CREATE_NOT_FOUND, TASK_CREATE_SUBTASK_NOT_FOUND } from "../config/task-create.constants";
 import { TaskCreateOutcome } from "../model/task-create-outcome";
+import { useTaskCreatedStore } from "../model/task-created.store";
 
 interface TaskCreateButtonProps {
   label: string;
-  variant?: "default" | "outline";
+  // Before the label (the red plus of the sidebar and of the list's last row).
+  icon?: ReactNode;
+  variant?: "default" | "outline" | "secondary" | "ghost";
+  className?: string;
   // Set for a subtask: the parent is fixed, the form has no way to change it.
   parent?: { id: string; title: string };
-  // Called with the saved task, once, when the form closes after a successful save.
-  onCreated?: (task: Task) => void;
 }
 
-export function TaskCreateButton({ label, variant = "default", parent, onCreated }: TaskCreateButtonProps) {
+export function TaskCreateButton({ label, icon, variant = "ghost", className, parent }: TaskCreateButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild><Button type="button" variant={variant}>{label}</Button></DialogTrigger>
+      <DialogTrigger asChild>
+        <Button type="button" variant={variant} className={className}>
+          {icon}
+          {label}
+        </Button>
+      </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{parent === undefined ? "Create a task" : "Add a subtask"}</DialogTitle>
@@ -41,7 +48,7 @@ export function TaskCreateButton({ label, variant = "default", parent, onCreated
             Only the title is required. A new task is to do, medium priority and unassigned.
           </DialogDescription>
         </DialogHeader>
-        <TaskCreateForm parentId={parent?.id} onCreated={onCreated} onClose={() => setIsOpen(false)} />
+        <TaskCreateForm parentId={parent?.id} onClose={() => setIsOpen(false)} />
       </DialogContent>
     </Dialog>
   );
@@ -50,12 +57,12 @@ export function TaskCreateButton({ label, variant = "default", parent, onCreated
 // Mounted only while the dialog is open, so a reopened dialog starts empty and a failed save keeps what was typed.
 interface TaskCreateFormProps {
   parentId?: string;
-  onCreated?: (task: Task) => void;
   onClose: () => void;
 }
 
-function TaskCreateForm({ parentId, onCreated, onClose }: TaskCreateFormProps) {
+function TaskCreateForm({ parentId, onClose }: TaskCreateFormProps) {
   const mutation = useCreateTask();
+  const announce = useTaskCreatedStore((state) => state.announce);
   const notFound = parentId === undefined ? TASK_CREATE_NOT_FOUND : TASK_CREATE_SUBTASK_NOT_FOUND;
   return (
     <TaskForm
@@ -69,7 +76,7 @@ function TaskCreateForm({ parentId, onCreated, onClose }: TaskCreateFormProps) {
         mutation.mutate(TaskDrafts.toCreateRequest(draft, parentId), {
           onSuccess: (result) => {
             if (!TaskCreateOutcome.isCreated(result)) return;
-            if (result.ok && result.data.kind === "created") onCreated?.(result.data.task);
+            if (result.ok && result.data.kind === "created") announce(result.data.task);
             onClose();
           },
         });

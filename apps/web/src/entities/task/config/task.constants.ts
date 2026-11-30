@@ -12,7 +12,11 @@ export const TASK_LIST_PARAMS = {
   sortKey: "sortKey",
   sortOrder: "sortOrder",
   search: "search",
+  period: "period",
 } as const;
 
 // The contract's name for the assignee filter in the request to the web server.
 export const TASK_LIST_REQUEST_ASSIGNEE_PARAM = "assigneeId";
+
+// The list asks the API for tasks created from a date; the web server computes it from the period.
+export const TASK_LIST_REQUEST_CREATED_FROM_PARAM = "createdFrom";

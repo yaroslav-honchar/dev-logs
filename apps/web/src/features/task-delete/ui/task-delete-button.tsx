@@ -39,7 +39,7 @@ export function TaskDeleteButton({ task, onDeleted }: TaskDeleteButtonProps) {
 
   return (
     <Dialog open={isOpen} onOpenChange={changeOpen}>
-      <DialogTrigger asChild><Button type="button" variant="outline">Delete</Button></DialogTrigger>
+      <DialogTrigger asChild><Button type="button" variant="ghost" className="text-destructive hover:text-destructive">Delete</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Delete this task?</DialogTitle>
@@ -49,7 +49,7 @@ export function TaskDeleteButton({ task, onDeleted }: TaskDeleteButtonProps) {
         </DialogHeader>
         {error !== undefined && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
         <DialogFooter>
-          <Button type="button" variant="outline" disabled={mutation.isPending} onClick={() => changeOpen(false)}>
+          <Button type="button" variant="secondary" disabled={mutation.isPending} onClick={() => changeOpen(false)}>
             Cancel
           </Button>
           <Button

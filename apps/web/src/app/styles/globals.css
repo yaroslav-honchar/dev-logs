@@ -3,60 +3,104 @@
 
 @custom-variant dark (@media (prefers-color-scheme: dark));
 
+/*
+ * Tokens of the macOS look (0004). Labels, fills and materials are the standard macOS values; the colours that carry
+ * text or a control are the ones measured for WCAG AA (secondary label .60 instead of .50 in light, control border
+ * .45 instead of the decorative separator). `--mac-*` are the system accents; `--mac-*-ink` is the shade that marks a
+ * status or priority and meets 3:1 on the window and on its own tint in the same scheme.
+ */
 :root {
   color-scheme: light;
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --radius: 0.5rem;
+  --background: #ffffff;
+  --foreground: rgba(0, 0, 0, 0.85);
+  --card: #ffffff;
+  --card-foreground: rgba(0, 0, 0, 0.85);
+  --popover: #ffffff;
+  --popover-foreground: rgba(0, 0, 0, 0.85);
+  --sidebar: #eaeaea;
+  --sidebar-selected: rgba(0, 0, 0, 0.1);
+  --primary: #0b6cde;
+  --primary-foreground: #ffffff;
+  --secondary: rgba(0, 0, 0, 0.06);
+  --secondary-foreground: rgba(0, 0, 0, 0.85);
+  --muted: rgba(0, 0, 0, 0.05);
+  --muted-foreground: rgba(0, 0, 0, 0.6);
+  --accent: rgba(0, 0, 0, 0.06);
+  --accent-foreground: rgba(0, 0, 0, 0.85);
+  --destructive: #d70015;
+  --destructive-fill: #d3281e;
+  --border: rgba(0, 0, 0, 0.1);
+  --input: rgba(0, 0, 0, 0.45);
+  --ring: #007aff;
+  --scrim: rgba(0, 0, 0, 0.3);
+  --mac-gray: #8e8e93;
+  --mac-gray-ink: #6e6e73;
+  --mac-blue: #007aff;
+  --mac-blue-ink: #0a5fd0;
+  --mac-green: #28cd41;
+  --mac-green-ink: #1e7a2e;
+  --mac-mint: #00c7be;
+  --mac-mint-ink: #00766f;
+  --mac-orange: #ff9500;
+  --mac-orange-ink: #9a5400;
+  --mac-red: #ff3b30;
+  --mac-red-ink: #d70015;
+  --mac-red-text: #c40014;
+  --mac-purple: #af52de;
+  --mac-purple-ink: #af52de;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
+    --background: #1e1e1e;
+    --foreground: rgba(255, 255, 255, 0.85);
+    --card: #1e1e1e;
+    --card-foreground: rgba(255, 255, 255, 0.85);
+    --popover: #2c2c2e;
+    --popover-foreground: rgba(255, 255, 255, 0.85);
+    --sidebar: #2a2a2a;
+    --sidebar-selected: rgba(255, 255, 255, 0.1);
+    --secondary: rgba(255, 255, 255, 0.08);
+    --secondary-foreground: rgba(255, 255, 255, 0.85);
+    --muted: rgba(255, 255, 255, 0.05);
+    --muted-foreground: rgba(255, 255, 255, 0.55);
+    --accent: rgba(255, 255, 255, 0.08);
+    --accent-foreground: rgba(255, 255, 255, 0.85);
+    --destructive: #ff453a;
+    --border: rgba(255, 255, 255, 0.1);
+    --input: rgba(255, 255, 255, 0.45);
+    --ring: #0a84ff;
+    --scrim: rgba(0, 0, 0, 0.5);
+    --mac-gray: #98989d;
+    --mac-gray-ink: #98989d;
+    --mac-blue: #0a84ff;
+    --mac-blue-ink: #0a84ff;
+    --mac-green: #32d74b;
+    --mac-green-ink: #32d74b;
+    --mac-mint: #66d4cf;
+    --mac-mint-ink: #66d4cf;
+    --mac-orange: #ff9f0a;
+    --mac-orange-ink: #ff9f0a;
+    --mac-red: #ff453a;
+    --mac-red-ink: #ff453a;
+    --mac-red-text: #ff6961;
+    --mac-purple: #bf5af2;
+    --mac-purple-ink: #bf5af2;
   }
 }
 
 @theme inline {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-selected: var(--sidebar-selected);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -66,13 +110,69 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-fill: var(--destructive-fill);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-scrim: var(--scrim);
+  --color-mac-gray: var(--mac-gray);
+  --color-mac-gray-ink: var(--mac-gray-ink);
+  --color-mac-blue: var(--mac-blue);
+  --color-mac-blue-ink: var(--mac-blue-ink);
+  --color-mac-green: var(--mac-green);
+  --color-mac-green-ink: var(--mac-green-ink);
+  --color-mac-mint: var(--mac-mint);
+  --color-mac-mint-ink: var(--mac-mint-ink);
+  --color-mac-orange: var(--mac-orange);
+  --color-mac-orange-ink: var(--mac-orange-ink);
+  --color-mac-red: var(--mac-red);
+  --color-mac-red-ink: var(--mac-red-ink);
+  --color-mac-red-text: var(--mac-red-text);
+  --color-mac-purple: var(--mac-purple);
+  --color-mac-purple-ink: var(--mac-purple-ink);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow-menu: 0 8px 30px rgba(0, 0, 0, 0.12);
+}
+
+/* The six text roles (size / line height, weight). Not `text-*`: tailwind-merge would take them for colours. */
+@utility type-page-title {
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 700;
+}
+
+@utility type-title-2 {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 400;
+}
+
+@utility type-heading {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+@utility type-body {
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 400;
+}
+
+@utility type-callout {
+  font-size: 12px;
+  line-height: 15px;
+  font-weight: 400;
+}
+
+@utility type-caption {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
 }
 
 @layer base {
@@ -80,9 +180,13 @@
     @apply border-border outline-ring/50;
   }
 
+  body {
+    @apply type-body;
+  }
+
   /* Links have no ring of their own: the default outline takes the faint ring colour, so make it strong. */
   a:focus-visible {
-    outline: 2px solid var(--foreground);
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
     border-radius: var(--radius-sm);
   }

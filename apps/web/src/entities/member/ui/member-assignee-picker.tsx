@@ -1,8 +1,9 @@
 "use client";
 
-import { ChevronDownIcon } from "lucide-react";
+import { ChevronDownIcon, UserXIcon } from "lucide-react";
 import { useId, useState } from "react";
 
+import { Avatar } from "../../../shared/ui/avatar";
 import { Button } from "../../../shared/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "../../../shared/ui/popover";
 import { useMember } from "../api";
@@ -27,7 +28,7 @@ export function MemberAssigneePicker({ value, onChange }: MemberAssigneePickerPr
 
   return (
     <div className="flex flex-col gap-1.5">
-      <span id={labelId} className="text-sm leading-none font-medium">Assignee</span>
+      <span id={labelId} className="type-body font-medium">Assignee</span>
       <Popover open={isOpen} onOpenChange={setIsOpen}>
         <PopoverTrigger asChild>
           <Button type="button" variant="outline" aria-labelledby={`${labelId} ${labelId}-value`} className="justify-between">
@@ -36,10 +37,21 @@ export function MemberAssigneePicker({ value, onChange }: MemberAssigneePickerPr
           </Button>
         </PopoverTrigger>
         <PopoverContent align="start" className="flex w-80 flex-col gap-3">
-          <MemberChoiceButton isChosen={value === null} onChoose={() => choose(null)}>No assignee</MemberChoiceButton>
+          <MemberChoiceButton
+            isChosen={value === null}
+            onChoose={() => choose(null)}
+            leading={<UserXIcon aria-hidden="true" className="text-muted-foreground size-5" />}
+          >
+            No assignee
+          </MemberChoiceButton>
           <MemberFinder
             renderChoice={(member) => (
-              <MemberChoiceButton isChosen={value === member.id} onChoose={() => choose(member.id)} isWrapping>
+              <MemberChoiceButton
+                isChosen={value === member.id}
+                onChoose={() => choose(member.id)}
+                leading={<Avatar name={member.name} seed={member.id} />}
+                isWrapping
+              >
                 <MemberName member={member} />
               </MemberChoiceButton>
             )}

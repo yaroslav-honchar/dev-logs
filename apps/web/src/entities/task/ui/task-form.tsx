@@ -119,13 +119,13 @@ export function TaskForm(props: TaskFormProps) {
       {renderAssignee({ value: draft.assigneeId, onChange: (assigneeId) => change({ assigneeId }) })}
       {error !== undefined && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
-        <Button type="submit" disabled={isPending}>{isPending ? pendingLabel : submitLabel}</Button>
+        <Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button>
+        <Button type="submit" variant="default" disabled={isPending}>{isPending ? pendingLabel : submitLabel}</Button>
       </div>
     </form>
   );
 }
 
 function FieldHint({ id, text }: { id: string; text?: string }) {
-  return <p id={id} aria-live="polite" className="text-destructive text-sm empty:hidden">{text}</p>;
+  return <p id={id} aria-live="polite" className="text-destructive type-body empty:hidden">{text}</p>;
 }

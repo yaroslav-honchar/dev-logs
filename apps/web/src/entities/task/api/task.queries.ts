@@ -20,8 +20,9 @@ export function useTask(id: string) {
   });
 }
 
-export function useSubtasks(parentId: string) {
+export function useSubtasks(parentId: string, isEnabled = true) {
   return useQuery({
+    enabled: isEnabled,
     queryKey: TaskSubtasksQuery.key(parentId),
     queryFn: ({ signal }) => fetchSubtasks(parentId, signal),
   });

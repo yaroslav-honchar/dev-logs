@@ -1,14 +1,16 @@
 "use client";
 
-import { TASK_LIST_DEFAULT_OPTIONS, TaskRow, type TaskListOptions, useTasks } from "../../../entities/task";
+import { ChevronLeftIcon, ChevronRightIcon, ListTodoIcon, PlusIcon, SearchXIcon } from "lucide-react";
+
+import { TASK_LIST_DEFAULT_OPTIONS, TASK_PERIOD_ALL, TaskListSkeleton, TaskRow, type TaskListOptions, useTasks } from "../../../entities/task";
 import { useCurrentMember } from "../../../features/current-member";
 import { TaskCreateButton } from "../../../features/task-create";
-import { TasksFilter, TasksFilterRules } from "../../../features/tasks-filter";
+import { TasksFilterRules } from "../../../features/tasks-filter";
 import { toBffFailure } from "../../../shared/bff";
 import { cn } from "../../../shared/lib";
 import { Button } from "../../../shared/ui/button";
+import { EmptyState } from "../../../shared/ui/empty-state";
 import { RetryAlert } from "../../../shared/ui/retry-alert";
-import { Skeleton } from "../../../shared/ui/skeleton";
 
 interface TaskListProps {
   options: TaskListOptions;
@@ -19,12 +21,9 @@ interface TaskListWidgetProps extends TaskListProps {
   isNavigating: boolean;
 }
 
-const SKELETON_ROWS = 5;
-
 export function TaskList({ options, onOptionsChange, isNavigating }: TaskListWidgetProps) {
   return (
-    <section aria-label="Tasks" className="flex flex-col gap-4">
-      <TasksFilter options={options} onOptionsChange={onOptionsChange} />
+    <section aria-label="Tasks" className="flex flex-1 flex-col">
       <TaskListBody options={options} onOptionsChange={onOptionsChange} isNavigating={isNavigating} />
     </section>
   );
@@ -35,9 +34,11 @@ function TaskListBody({ options, onOptionsChange, isNavigating }: TaskListWidget
   const query = useTasks(options, viewer.id);
   if (query.isPending) return <TaskListSkeleton />;
   if (query.isError) {
+    const failure = toBffFailure(query.error);
     return (
       <RetryAlert
-        message={toBffFailure(query.error).message}
+        title={failure.code === "TOO_MANY_REQUESTS" ? "Too many requests" : undefined}
+        message={failure.message}
         isRetrying={query.isFetching}
         onRetry={() => void query.refetch()}
       />
@@ -47,29 +48,41 @@ function TaskListBody({ options, onOptionsChange, isNavigating }: TaskListWidget
   if (tasks.length === 0) return <TaskListEmpty options={options} onOptionsChange={onOptionsChange} />;
   const isBusy = query.isPlaceholderData || isNavigating;
   return (
-    <div aria-busy={isBusy} className="flex flex-col gap-4">
-      <ul className={cn("divide-border divide-y rounded-lg border transition-opacity", isBusy && "opacity-50")}>
+    <div aria-busy={isBusy} className="flex flex-1 flex-col gap-3">
+      <ul className={cn("transition-opacity", isBusy && "opacity-50")}>
         {tasks.map((task) => <TaskRow key={task.id} task={task} />)}
+        <li>
+          <TaskCreateButton
+            label="Add task"
+            variant="ghost"
+            icon={<PlusIcon aria-hidden="true" className="text-mac-red-ink" />}
+            className="text-muted-foreground h-10 w-full justify-start gap-3 rounded-lg px-2 font-normal"
+          />
+        </li>
       </ul>
-      <nav aria-label="Task pages" className="flex items-center justify-between gap-2">
+      <nav aria-label="Task pages" className="mt-auto flex items-center justify-center gap-1">
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
+          size="icon"
+          aria-label="Previous page"
           disabled={!meta.hasPreviousPage}
           onClick={() => onOptionsChange({ ...options, page: meta.page - 1 })}
         >
-          Previous
+          <ChevronLeftIcon aria-hidden="true" />
         </Button>
-        <span aria-live="polite" className="text-muted-foreground text-sm">
+        <span aria-live="polite" className="text-muted-foreground type-callout px-2">
           {`Page ${meta.page} of ${meta.pageCount}`}
         </span>
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
+          size="icon"
+          aria-label="Next page"
           disabled={!meta.hasNextPage}
           onClick={() => onOptionsChange({ ...options, page: meta.page + 1 })}
         >
-          Next
+          <ChevronRightIcon aria-hidden="true" />
         </Button>
       </nav>
     </div>
@@ -77,38 +90,37 @@ function TaskListBody({ options, onOptionsChange, isNavigating }: TaskListWidget
 }
 
 function TaskListEmpty({ options, onOptionsChange }: TaskListProps) {
-  if (options.page > TASK_LIST_DEFAULT_OPTIONS.page) {
+  const kind = TasksFilterRules.emptyKind(options);
+  if (kind === "page") {
     return (
-      <div className="flex flex-wrap items-center gap-3">
-        <p className="text-muted-foreground">There are no tasks on this page.</p>
-        <Button type="button" variant="outline" onClick={() => onOptionsChange({ ...options, page: TASK_LIST_DEFAULT_OPTIONS.page })}>
+      <EmptyState icon={<ListTodoIcon />} title="No tasks on this page">
+        <Button type="button" variant="secondary" onClick={() => onOptionsChange({ ...options, page: TASK_LIST_DEFAULT_OPTIONS.page })}>
           First page
         </Button>
-      </div>
+      </EmptyState>
     );
   }
-  if (TasksFilterRules.hasFilters(options)) {
+  if (kind === "filters") {
     return (
-      <div className="flex flex-wrap items-center gap-3">
-        <p className="text-muted-foreground">No task matches these filters.</p>
-        <Button type="button" variant="outline" onClick={() => onOptionsChange(TasksFilterRules.clear(options))}>
-          Clear filters
+      <EmptyState icon={<SearchXIcon />} title="No task matches these options" description="Try other options or start over.">
+        <Button type="button" variant="secondary" onClick={() => onOptionsChange(TasksFilterRules.clear(options))}>
+          Clear the options
         </Button>
-      </div>
+      </EmptyState>
+    );
+  }
+  if (kind === "period") {
+    return (
+      <EmptyState icon={<ListTodoIcon />} title="No tasks were created in this period" description="Older tasks may exist.">
+        <Button type="button" variant="secondary" onClick={() => onOptionsChange({ ...options, period: TASK_PERIOD_ALL })}>
+          Show all
+        </Button>
+      </EmptyState>
     );
   }
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <p className="text-muted-foreground">There are no tasks yet.</p>
-      <TaskCreateButton label="Create a task" />
-    </div>
-  );
-}
-
-function TaskListSkeleton() {
-  return (
-    <div role="status" aria-label="Loading tasks" className="flex flex-col gap-2">
-      {Array.from({ length: SKELETON_ROWS }, (_, index) => <Skeleton key={index} className="h-16 w-full" />)}
-    </div>
+    <EmptyState icon={<ListTodoIcon />} title="There are no tasks yet" description="Create the first one to get started.">
+      <TaskCreateButton label="Create a task" variant="secondary" />
+    </EmptyState>
   );
 }

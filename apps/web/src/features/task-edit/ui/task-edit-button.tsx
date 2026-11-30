@@ -22,7 +22,7 @@ export function TaskEditButton({ task }: { task: Task }) {
   const [isOpen, setIsOpen] = useState(false);
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild><Button type="button" variant="outline">Edit</Button></DialogTrigger>
+      <DialogTrigger asChild><Button type="button" variant="ghost">Edit</Button></DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Edit task</DialogTitle>

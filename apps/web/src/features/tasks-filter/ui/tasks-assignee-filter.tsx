@@ -7,6 +7,7 @@ import { useId, useState } from "react";
 import { MemberChoiceButton, MemberFinder, MemberName, useMember } from "../../../entities/member";
 import { TASK_ASSIGNEE_MINE, type TaskAssigneeFilter } from "../../../entities/task";
 import { Button } from "../../../shared/ui/button";
+import { Label } from "../../../shared/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "../../../shared/ui/popover";
 import { TASKS_FILTER_ASSIGNEE_LABELS } from "../config/tasks-filter.constants";
 
@@ -25,12 +26,12 @@ export function TasksAssigneeFilter({ assignee, onAssigneeChange }: TasksAssigne
   }
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <span id={labelId} className="text-sm leading-none font-medium">Assignee</span>
+    <>
+      <Label id={labelId}>Assignee</Label>
       <Popover open={isOpen} onOpenChange={setIsOpen}>
         <PopoverTrigger asChild>
-          <Button type="button" variant="outline" aria-labelledby={`${labelId} ${labelId}-value`} className="justify-between">
-            <span id={`${labelId}-value`}><AssigneeName assignee={assignee} /></span>
+          <Button type="button" variant="outline" aria-labelledby={`${labelId} ${labelId}-value`} className="w-full min-w-0 justify-between">
+            <span id={`${labelId}-value`} className="truncate"><TasksAssigneeName assignee={assignee} /></span>
             <ChevronDownIcon aria-hidden="true" />
           </Button>
         </PopoverTrigger>
@@ -58,11 +59,11 @@ export function TasksAssigneeFilter({ assignee, onAssigneeChange }: TasksAssigne
           />
         </PopoverContent>
       </Popover>
-    </div>
+    </>
   );
 }
 
-function AssigneeName({ assignee }: { assignee?: TaskAssigneeFilter }) {
+export function TasksAssigneeName({ assignee }: { assignee?: TaskAssigneeFilter }) {
   if (assignee === undefined) return TASKS_FILTER_ASSIGNEE_LABELS.everyone;
   if (assignee === TASK_ASSIGNEE_MINE) return TASKS_FILTER_ASSIGNEE_LABELS.mine;
   if (assignee === TASK_UNASSIGNED_FILTER) return TASKS_FILTER_ASSIGNEE_LABELS.unassigned;
