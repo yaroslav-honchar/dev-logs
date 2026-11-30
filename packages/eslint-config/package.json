@@ -2,13 +2,14 @@
   "name": "@packages/eslint-config",
   "version": "0.0.0",
   "private": true,
-  "description": "Shared ESLint flat config for Node-side packages (api, contract)",
+  "description": "Shared ESLint flat configs: Node-side packages (api, contract) and the Next.js web app",
   "type": "module",
   "scripts": {
     "lint": "eslint ."
   },
   "exports": {
-    ".": "./src/index.mjs"
+    ".": "./src/index.mjs",
+    "./web": "./src/web.mjs"
   },
   "dependencies": {
     "@eslint/js": "10.0.1",

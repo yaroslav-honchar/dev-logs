@@ -10,8 +10,8 @@
   },
   "scripts": {
     "postinstall": "node scripts/postinstall.mjs",
-    "dev": "pnpm --filter @devlog/api dev",
-    "test": "pnpm --filter @devlog/api test",
+    "dev": "pnpm --parallel --filter @devlog/api --filter @devlog/web dev",
+    "test": "pnpm -r --no-bail --if-present test",
     "lint": "pnpm -r --no-bail --if-present lint",
     "typecheck": "pnpm -r --no-bail --if-present typecheck"
   }

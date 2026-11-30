@@ -1,1 +1,3 @@
-export { contract } from "@packages/contract";
+import "server-only";
+
+export { getApiClient } from "./api-client";
