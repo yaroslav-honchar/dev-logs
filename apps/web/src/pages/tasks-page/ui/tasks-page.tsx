@@ -1,7 +1,7 @@
 import { HydrationBoundary } from "@tanstack/react-query";
 import { cookies } from "next/headers";
 
-import { TaskListOptionsCodec } from "../../../entities/task";
+import { TaskListOptionsCodec, TaskViews } from "../../../entities/task";
 import { CurrentMemberCookie } from "../../../features/current-member";
 import { TasksPageSearchParams } from "../lib/search-params";
 import { TaskModalPrefetch } from "../lib/task-modal-prefetch";
@@ -16,7 +16,7 @@ export const TasksPage = async ({ searchParams }: TasksPageProps) => {
   const params = TasksPageSearchParams.toUrlSearchParams(await searchParams);
   const options = TaskListOptionsCodec.read(params);
   const [list, modal] = await Promise.all([
-    TasksPrefetch.run(options, CurrentMemberCookie.read(await cookies())),
+    TasksPrefetch.run(options, TaskViews.read(params), CurrentMemberCookie.read(await cookies())),
     TaskModalPrefetch.run(params),
   ]);
 

@@ -9,11 +9,13 @@ import { TasksAssigneeName } from "./tasks-assignee-filter";
 type TasksFilterChipsProps = {
   options: TaskListOptions;
   onOptionsChange: (options: TaskListOptions) => void;
+  // Off on the board: a status in the address is kept but not shown.
+  canFilterByStatus?: boolean;
 };
 
 // The options that differ from the defaults stay visible under the title, each one removable.
-export const TasksFilterChips = ({ options, onOptionsChange }: TasksFilterChipsProps) => {
-  const chips = TasksFilterRules.chips(options);
+export const TasksFilterChips = ({ options, onOptionsChange, canFilterByStatus = true }: TasksFilterChipsProps) => {
+  const chips = TasksFilterRules.chips(options, canFilterByStatus);
 
   if (chips.length === 0) return null;
   return (

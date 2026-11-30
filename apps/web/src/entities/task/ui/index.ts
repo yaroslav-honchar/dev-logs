@@ -1,3 +1,7 @@
+export { TaskCard } from "./task-card";
+export { TaskCardSkeleton } from "./task-card-skeleton";
+export { TaskColumnHead } from "./task-column-head";
+export { TaskEmptyState } from "./task-empty-state";
 export { TaskListSkeleton } from "./task-list-skeleton";
 export { TaskNotFound } from "./task-not-found";
 export { TaskDate } from "./task-date";

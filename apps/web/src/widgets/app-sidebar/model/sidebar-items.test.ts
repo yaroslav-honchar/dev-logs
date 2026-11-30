@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { SidebarItems } from "./sidebar-items";
 
-const hrefOf = (id: string) => SidebarItems.all.find((item) => item.id === id)?.href;
+const hrefOf = (id: string, view?: "board" | "list") => SidebarItems.items(view).find((item) => item.id === id)?.href;
 
-describe("SidebarItems.all", () => {
+describe("SidebarItems.items", () => {
   it("lists the four items in order with their labels", () => {
-    expect(SidebarItems.all.map((item) => item.label)).toEqual(["All tasks", "My tasks", "Unassigned", "Members"]);
+    expect(SidebarItems.items().map((item) => item.label)).toEqual(["All tasks", "My tasks", "Unassigned", "Members"]);
   });
 
   it("opens each task item with its assignee option and nothing else", () => {
@@ -14,6 +14,13 @@ describe("SidebarItems.all", () => {
     expect(hrefOf("my-tasks")).toBe("/?assignee=mine");
     expect(hrefOf("unassigned")).toBe("/?assignee=unassigned");
     expect(hrefOf("members")).toBe("/members");
+  });
+
+  it("keeps the list view in the task items and writes nothing for the board (Q-4)", () => {
+    expect(hrefOf("all-tasks", "list")).toBe("/?view=list");
+    expect(hrefOf("my-tasks", "list")).toBe("/?assignee=mine&view=list");
+    expect(hrefOf("unassigned", "board")).toBe("/?assignee=unassigned");
+    expect(hrefOf("members", "list")).toBe("/members");
   });
 });
 

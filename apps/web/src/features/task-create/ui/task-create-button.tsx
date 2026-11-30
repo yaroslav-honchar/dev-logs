@@ -2,10 +2,11 @@
 
 import type { ReactNode } from "react";
 
+import { TASK_DEFAULT_STATUS } from "@packages/contract";
 import { useState } from "react";
 
 import { MemberAssigneePicker } from "../../../entities/member";
-import { TaskDrafts, TaskForm } from "../../../entities/task";
+import { TASK_STATUS_LABELS, TaskDrafts, TaskForm, type TaskStatus } from "../../../entities/task";
 import { Button } from "../../../shared/ui/button";
 import {
   Dialog,
@@ -28,15 +29,22 @@ type TaskCreateButtonProps = {
   className?: string;
   // Set for a subtask: the parent is fixed, the form has no way to change it.
   parent?: { id: string; title: string };
+  // Set by a board column: the new task starts with this status (the form can still change it).
+  status?: TaskStatus;
 };
 
-export const TaskCreateButton = ({ label, icon, variant = "ghost", className, parent }: TaskCreateButtonProps) => {
+export const TaskCreateButton = ({ label, icon, variant = "ghost", className, parent, status }: TaskCreateButtonProps) => {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button type="button" variant={variant} className={className}>
+        <Button
+          type="button"
+          variant={variant}
+          className={className}
+          aria-label={status === undefined ? undefined : `${label} to ${TASK_STATUS_LABELS[status]}`}
+        >
           {icon}
           {label}
         </Button>
@@ -46,10 +54,10 @@ export const TaskCreateButton = ({ label, icon, variant = "ghost", className, pa
           <DialogTitle>{parent === undefined ? "Create a task" : "Add a subtask"}</DialogTitle>
           <DialogDescription className="break-words">
             {parent === undefined ? "" : `Subtask of “${parent.title}”. `}
-            Only the title is required. A new task is to do, medium priority and unassigned.
+            {`Only the title is required. A new task is ${TASK_STATUS_LABELS[status ?? TASK_DEFAULT_STATUS].toLowerCase()}, medium priority and unassigned.`}
           </DialogDescription>
         </DialogHeader>
-        <TaskCreateForm parentId={parent?.id} onClose={() => setIsOpen(false)} />
+        <TaskCreateForm parentId={parent?.id} status={status} onClose={() => setIsOpen(false)} />
       </DialogContent>
     </Dialog>
   );
@@ -58,10 +66,11 @@ export const TaskCreateButton = ({ label, icon, variant = "ghost", className, pa
 // Mounted only while the dialog is open, so a reopened dialog starts empty and a failed save keeps what was typed.
 type TaskCreateFormProps = {
   parentId?: string;
+  status?: TaskStatus;
   onClose: () => void;
 };
 
-const TaskCreateForm = ({ parentId, onClose }: TaskCreateFormProps) => {
+const TaskCreateForm = ({ parentId, status, onClose }: TaskCreateFormProps) => {
   const mutation = useCreateTask();
   const announce = useTaskCreatedStore((state) => state.announce);
 
@@ -69,7 +78,7 @@ const TaskCreateForm = ({ parentId, onClose }: TaskCreateFormProps) => {
 
   return (
     <TaskForm
-      initial={TaskDrafts.empty()}
+      initial={TaskDrafts.empty(status)}
       submitLabel={parentId === undefined ? "Create task" : "Add subtask"}
       pendingLabel={parentId === undefined ? "Creating…" : "Adding…"}
       isPending={mutation.isPending}

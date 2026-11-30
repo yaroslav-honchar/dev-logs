@@ -1,8 +1,8 @@
 "use client";
 
-import { ChevronLeftIcon, ChevronRightIcon, ListTodoIcon, PlusIcon, SearchXIcon } from "lucide-react";
+import { ChevronLeftIcon, ChevronRightIcon, ListTodoIcon, PlusIcon } from "lucide-react";
 
-import { TASK_LIST_DEFAULT_OPTIONS, TASK_PERIOD_ALL, TaskListSkeleton, TaskRow, type TaskListOptions, useTasks } from "../../../entities/task";
+import { TASK_LIST_DEFAULT_OPTIONS, TASK_PERIOD_ALL, TaskEmptyState, TaskListSkeleton, TaskRow, type TaskListOptions, useTasks } from "../../../entities/task";
 import { useCurrentMember } from "../../../features/current-member";
 import { TaskCreateButton } from "../../../features/task-create";
 import { TasksFilterRules } from "../../../features/tasks-filter";
@@ -109,29 +109,12 @@ const TaskListEmpty = ({ options, onOptionsChange }: TaskListProps) => {
     );
   }
 
-  if (kind === "filters") {
-    return (
-      <EmptyState icon={<SearchXIcon />} title="No task matches these options" description="Try other options or start over.">
-        <Button type="button" variant="secondary" onClick={() => onOptionsChange(TasksFilterRules.clear(options))}>
-          Clear the options
-        </Button>
-      </EmptyState>
-    );
-  }
-
-  if (kind === "period") {
-    return (
-      <EmptyState icon={<ListTodoIcon />} title="No tasks were created in this period" description="Older tasks may exist.">
-        <Button type="button" variant="secondary" onClick={() => onOptionsChange({ ...options, period: TASK_PERIOD_ALL })}>
-          Show all
-        </Button>
-      </EmptyState>
-    );
-  }
-
   return (
-    <EmptyState icon={<ListTodoIcon />} title="There are no tasks yet" description="Create the first one to get started.">
-      <TaskCreateButton label="Create a task" variant="secondary" />
-    </EmptyState>
+    <TaskEmptyState
+      kind={kind}
+      onClearOptions={() => onOptionsChange(TasksFilterRules.clear(options))}
+      onShowAll={() => onOptionsChange({ ...options, period: TASK_PERIOD_ALL })}
+      create={<TaskCreateButton label="Create a task" variant="secondary" />}
+    />
   );
 };

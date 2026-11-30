@@ -1,1 +1,1 @@
-export { useSubtasks, useTask, useTasks } from "./task.queries";
+export { type TaskColumnQuery, useSubtasks, useTask, useTaskColumn, useTasks } from "./task.queries";

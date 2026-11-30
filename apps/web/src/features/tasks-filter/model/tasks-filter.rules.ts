@@ -37,9 +37,10 @@ export class TasksFilterRules {
     return { ...TASK_LIST_DEFAULT_OPTIONS, search: options.search };
   }
 
-  static chips(options: TaskListOptions): readonly TasksFilterChipId[] {
+  // The board has no status option (its columns are the statuses), so it shows no status chip either.
+  static chips(options: TaskListOptions, canFilterByStatus = true): readonly TasksFilterChipId[] {
     return [
-      ...(options.status === undefined ? [] : ["status" as const]),
+      ...(options.status === undefined || !canFilterByStatus ? [] : ["status" as const]),
       ...(options.assignee === undefined ? [] : ["assignee" as const]),
       ...(options.period === TASK_LIST_DEFAULT_OPTIONS.period ? [] : ["period" as const]),
     ];
@@ -53,6 +54,11 @@ export class TasksFilterRules {
   // period can be widened), or no tasks at all.
   static emptyKind(options: TaskListOptions): TasksFilterEmptyKind {
     if (options.page > TASK_LIST_FIRST_PAGE) return "page";
+    return TasksFilterRules.resultEmptyKind(options);
+  }
+
+  // The same without the page: the board has no pages to be past the end of.
+  static resultEmptyKind(options: TaskListOptions): Exclude<TasksFilterEmptyKind, "page"> {
     if (TasksFilterRules.hasFilters(options)) return "filters";
     return options.period === TASK_PERIOD_ALL ? "none" : "period";
   }

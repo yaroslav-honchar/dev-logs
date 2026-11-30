@@ -7,6 +7,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 
+import { TaskViews } from "../../../entities/task";
 import { TaskCreateButton } from "../../../features/task-create";
 import { cn } from "../../../shared/lib";
 import { Sheet, SheetContent, SheetTitle } from "../../../shared/ui/sheet";
@@ -88,12 +89,13 @@ const SidebarNavigation = ({ onNavigate }: { onNavigate: () => void }) => {
   const pathname = usePathname();
   const params = useSearchParams();
 
-  const current = SidebarItems.current(pathname ?? "", new URLSearchParams(params?.toString()));
+  const searchParams = new URLSearchParams(params?.toString());
+  const current = SidebarItems.current(pathname ?? "", searchParams);
 
   return (
     <nav aria-label="Main">
       <ul className="flex flex-col gap-0.5">
-        {SidebarItems.all.map((item) => {
+        {SidebarItems.items(TaskViews.read(searchParams)).map((item) => {
           const Icon = ITEM_ICONS[item.id];
           const isCurrent = item.id === current;
 

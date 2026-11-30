@@ -25,6 +25,17 @@ describe("TaskDrafts", () => {
     expect(TaskDrafts.from({ ...TASK, assignee: null }).assigneeId).toBeNull();
   });
 
+  it("presets the status of the column it was started from, the rest stays default", () => {
+    expect(TaskDrafts.empty("in-progress")).toEqual({
+      title: "",
+      description: "",
+      status: "in-progress",
+      priority: "medium",
+      assigneeId: null,
+    });
+    expect(TaskDrafts.empty(undefined).status).toBe("todo");
+  });
+
   it("starts empty as todo, medium and unassigned", () => {
     expect(TaskDrafts.empty()).toEqual({ title: "", description: "", status: "todo", priority: "medium", assigneeId: null });
   });

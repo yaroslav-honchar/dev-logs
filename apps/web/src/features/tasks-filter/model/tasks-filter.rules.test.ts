@@ -76,6 +76,13 @@ describe("TasksFilterRules", () => {
       expect(TasksFilterRules.chips(options)).toEqual(["status", "assignee", "period"]);
     });
 
+    it("shows no status chip where the status cannot be chosen (the board), the others stay", () => {
+      const options = { ...TASK_LIST_DEFAULT_OPTIONS, status: "done", assignee: "mine" } as const;
+
+      expect(TasksFilterRules.chips(options, false)).toEqual(["assignee"]);
+      expect(TasksFilterRules.chips(options)).toEqual(["status", "assignee"]);
+    });
+
     it("counts the period all as a chip, the default 30 days as none", () => {
       expect(TasksFilterRules.chips({ ...TASK_LIST_DEFAULT_OPTIONS, period: "all" })).toEqual(["period"]);
       expect(TasksFilterRules.chips({ ...TASK_LIST_DEFAULT_OPTIONS, period: "30" })).toEqual([]);
@@ -114,6 +121,11 @@ describe("TasksFilterRules", () => {
     it("says period when only a period limits the list, the default included", () => {
       expect(TasksFilterRules.emptyKind(TASK_LIST_DEFAULT_OPTIONS)).toBe("period");
       expect(TasksFilterRules.emptyKind({ ...TASK_LIST_DEFAULT_OPTIONS, period: "90" })).toBe("period");
+    });
+
+    it("says nothing of a page for the board: a status in the address is not a filter there", () => {
+      expect(TasksFilterRules.resultEmptyKind({ ...TASK_LIST_DEFAULT_OPTIONS, page: 3 })).toBe("period");
+      expect(TasksFilterRules.resultEmptyKind({ ...TASK_LIST_DEFAULT_OPTIONS, search: "x" })).toBe("filters");
     });
 
     it("says none for the period all without filters: there are no tasks", () => {

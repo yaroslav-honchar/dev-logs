@@ -12,8 +12,9 @@ export type TaskDraft = {
 };
 
 export class TaskDrafts {
-  static empty(): TaskDraft {
-    return { title: "", description: "", status: TASK_DEFAULT_STATUS, priority: TASK_DEFAULT_PRIORITY, assigneeId: null };
+  // `status` presets the status (the "Add task" of a board column); the user can still change it.
+  static empty(status: TaskStatus = TASK_DEFAULT_STATUS): TaskDraft {
+    return { title: "", description: "", status, priority: TASK_DEFAULT_PRIORITY, assigneeId: null };
   }
 
   static from(task: Task): TaskDraft {

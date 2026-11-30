@@ -3,8 +3,11 @@ import { TASK_UNASSIGNED_FILTER } from "@packages/contract";
 import {
   TASK_ASSIGNEE_MINE,
   TASK_LIST_DEFAULT_OPTIONS,
+  TASK_VIEW_DEFAULT,
   TaskListOptionsCodec,
+  TaskViews,
   type TaskAssigneeFilter,
+  type TaskView,
 } from "../../../entities/task";
 import { APP_SIDEBAR_BREADCRUMB_TASKS, APP_SIDEBAR_MEMBERS_PATH, APP_SIDEBAR_TASKS_PATH } from "../config/app-sidebar.constants";
 
@@ -23,11 +26,14 @@ const TASK_ITEMS: readonly { id: SidebarItemId; label: string; assignee: TaskAss
 ];
 
 export class SidebarItems {
-  // A task item opens the list with its assignee option and every other option at its default (Q-4).
-  static readonly all: readonly SidebarItem[] = [
-    ...TASK_ITEMS.map(({ id, label, assignee }) => ({ id, label, href: SidebarItems.tasksHref(assignee) })),
-    { id: "members", label: "Members", href: APP_SIDEBAR_MEMBERS_PATH },
-  ];
+  // A task item opens the list with its assignee option and every other option at its default (Q-4); the view the
+  // user is in is kept (the default board writes nothing).
+  static items(view: TaskView = TASK_VIEW_DEFAULT): readonly SidebarItem[] {
+    return [
+      ...TASK_ITEMS.map(({ id, label, assignee }) => ({ id, label, href: SidebarItems.tasksHref(assignee, view) })),
+      { id: "members", label: "Members", href: APP_SIDEBAR_MEMBERS_PATH },
+    ];
+  }
 
   // The item of the screen being shown, if any: a member picked by name, a task page or any other address marks none.
   static current(pathname: string, params: URLSearchParams): SidebarItemId | undefined {
@@ -43,11 +49,12 @@ export class SidebarItems {
     const id = SidebarItems.current(pathname, params);
 
     if (id === undefined || id === "all-tasks") return APP_SIDEBAR_BREADCRUMB_TASKS;
-    return SidebarItems.all.find((item) => item.id === id)?.label ?? APP_SIDEBAR_BREADCRUMB_TASKS;
+    return SidebarItems.items().find((item) => item.id === id)?.label ?? APP_SIDEBAR_BREADCRUMB_TASKS;
   }
 
-  private static tasksHref(assignee: TaskAssigneeFilter | undefined): string {
-    const query = TaskListOptionsCodec.write({ ...TASK_LIST_DEFAULT_OPTIONS, assignee }).toString();
+  private static tasksHref(assignee: TaskAssigneeFilter | undefined, view: TaskView): string {
+    const options = TaskListOptionsCodec.write({ ...TASK_LIST_DEFAULT_OPTIONS, assignee });
+    const query = TaskViews.write(options, view).toString();
 
     return query === "" ? APP_SIDEBAR_TASKS_PATH : `${APP_SIDEBAR_TASKS_PATH}?${query}`;
   }

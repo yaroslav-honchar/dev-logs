@@ -1,4 +1,4 @@
-export { useSubtasks, useTask, useTasks } from "./api";
+export { type TaskColumnQuery, useSubtasks, useTask, useTaskColumn, useTasks } from "./api";
 export {
   TASK_ASSIGNEE_MINE,
   TASK_LIST_FIRST_PAGE,
@@ -10,11 +10,17 @@ export {
   TASK_PRIORITY_NAMES,
   TASK_SORT_CHOICES,
   TASK_STATUS_LABELS,
+  TASK_VIEW_DEFAULT,
+  TASK_VIEW_LABELS,
+  TASK_VIEWS,
   type TaskPeriod,
   type TaskSortChoice,
+  type TaskView,
 } from "./config";
 export {
   TASK_LIST_DEFAULT_OPTIONS,
+  TaskBoardQuery,
+  TaskColumn,
   TaskDrafts,
   TaskFieldHints,
   TaskFormat,
@@ -27,6 +33,7 @@ export {
   TaskModalNavigation,
   TaskPeriods,
   TaskSubtasksQuery,
+  TaskViews,
   TaskWriteFailures,
   type TaskAssigneeFilter,
   type TaskDraft,
@@ -34,5 +41,5 @@ export {
   type TaskListRequest,
   type TaskModalState,
 } from "./lib";
-export { type TaskLevelHint, taskKeys, useTaskLevelHintStore, taskPrioritySchema, taskStatusSchema, type TaskPriority, type TaskStatus, useTaskModalOpenerStore } from "./model";
-export { TaskDate, TaskForm, type TaskFormAssigneeProps, TaskLink, TaskListSkeleton, TaskNotFound, TaskPriorityBadge, TaskRow, TaskStatusBadge, TaskStatusCircle } from "./ui";
+export { type TaskLevelHint, type TaskColumnKeyInput, taskKeys, useTaskLevelHintStore, taskPrioritySchema, taskStatusSchema, type TaskPriority, type TaskStatus, useTaskModalOpenerStore } from "./model";
+export { TaskCard, TaskCardSkeleton, TaskColumnHead, TaskDate, TaskEmptyState, TaskForm, type TaskFormAssigneeProps, TaskLink, TaskListSkeleton, TaskNotFound, TaskPriorityBadge, TaskRow, TaskStatusBadge, TaskStatusCircle } from "./ui";

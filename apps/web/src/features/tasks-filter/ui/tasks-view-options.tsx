@@ -23,10 +23,12 @@ import { TasksAssigneeFilter } from "./tasks-assignee-filter";
 type TasksViewOptionsProps = {
   options: TaskListOptions;
   onOptionsChange: (options: TaskListOptions) => void;
+  // The board has no status option: its columns are the statuses.
+  canFilterByStatus: boolean;
 };
 
 // The pull-down that holds Status, Assignee, Sort and Period; what differs from the defaults also shows as chips.
-export const TasksViewOptions = ({ options, onOptionsChange }: TasksViewOptionsProps) => {
+export const TasksViewOptions = ({ options, onOptionsChange, canFilterByStatus }: TasksViewOptionsProps) => {
   const statusId = useId();
   const sortId = useId();
   const periodId = useId();
@@ -41,23 +43,27 @@ export const TasksViewOptions = ({ options, onOptionsChange }: TasksViewOptionsP
       </PopoverTrigger>
       <PopoverContent align="end" className="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3">
         <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-2 gap-y-2">
-          <Label htmlFor={statusId}>Status</Label>
-          <Select
-            value={options.status ?? TASKS_FILTER_ALL_STATUSES}
-            onValueChange={(value) => {
-              const status = taskStatusSchema.safeParse(value).data;
+          {canFilterByStatus && (
+            <>
+              <Label htmlFor={statusId}>Status</Label>
+              <Select
+                value={options.status ?? TASKS_FILTER_ALL_STATUSES}
+                onValueChange={(value) => {
+                  const status = taskStatusSchema.safeParse(value).data;
 
-              onOptionsChange(TasksFilterRules.change(options, { status }));
-            }}
-          >
-            <SelectTrigger id={statusId} className="w-full"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value={TASKS_FILTER_ALL_STATUSES}>All statuses</SelectItem>
-              {taskStatusSchema.options.map((status) => (
-                <SelectItem key={status} value={status}>{TASK_STATUS_LABELS[status]}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+                  onOptionsChange(TasksFilterRules.change(options, { status }));
+                }}
+              >
+                <SelectTrigger id={statusId} className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={TASKS_FILTER_ALL_STATUSES}>All statuses</SelectItem>
+                  {taskStatusSchema.options.map((status) => (
+                    <SelectItem key={status} value={status}>{TASK_STATUS_LABELS[status]}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </>
+          )}
           <TasksAssigneeFilter
             assignee={options.assignee}
             onAssigneeChange={(assignee) => onOptionsChange(TasksFilterRules.change(options, { assignee }))}
