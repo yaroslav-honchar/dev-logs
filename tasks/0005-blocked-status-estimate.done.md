@@ -193,3 +193,6 @@ Delivers: AC-FE-01 … AC-FE-14.
 _None._
 
 ## Result
+- Delivered: AC-BE-01 … AC-BE-10, AC-FE-01 … AC-FE-14 (with the list row also showing the estimate, per Decisions) and a harness change: a single-file `rm` no longer asks for permission.
+- QA: run 1, 30 steps — GO: 29 PASS, S28 N/A (moving cards by drag and drop; the board has none by decision of 0004). API steps ran on the runner's own instances with temporary databases, including a real upgrade from the 0004 version.
+- Known limitations: the estimate is not summed from subtasks and is not used for sorting or filtering (by decision); an existing database gets the new status and field on start, but blocked tasks and estimates of the demo appear only after a fresh seed.
