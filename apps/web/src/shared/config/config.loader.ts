@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 
-import { CONFIG_ENV_FILE_NAME, CONFIG_REPO_ROOT } from "./config.constants";
+import { CONFIG_ENV_FILE_NAME, CONFIG_REPO_ROOT } from "./config.paths";
 import { ConfigService } from "./config.service";
 
 // Next reads only its own folder, so the repo-root .env is loaded here; variables already set win.

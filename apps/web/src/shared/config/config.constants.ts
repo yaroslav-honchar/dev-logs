@@ -1,8 +1,3 @@
-import { resolve } from "node:path";
-
-export const CONFIG_REPO_ROOT = resolve(import.meta.dirname, "../../../../..");
-export const CONFIG_ENV_FILE_NAME = ".env";
-
 export const CONFIG_API_URL_VARIABLE = "API_URL";
 export const CONFIG_API_URL_LOOPBACK_HOSTS = ["127.0.0.1", "[::1]", "localhost"];
 

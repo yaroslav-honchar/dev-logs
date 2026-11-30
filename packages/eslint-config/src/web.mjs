@@ -15,7 +15,8 @@ const LAYERS_BELOW = {
   shared: ["shared"],
 };
 const SOURCE_FILES = ["src/**/*.{ts,tsx}", "app/**/*.{ts,tsx}"];
-const CONTRACT_CLIENT_FILES = ["src/shared/api/**/*.{ts,tsx}"];
+// The shared API layer, and the server-only files (`*.server.ts`) of a feature's api segment that read typed refusals.
+const CONTRACT_CLIENT_FILES = ["src/shared/api/**/*.{ts,tsx}", "src/features/*/api/*.server{,.test}.ts"];
 
 const ALL_ELEMENT_TYPES = ["routing", "app", ...SLICED_LAYERS, "shared"];
 
@@ -35,11 +36,15 @@ const boundaryPolicies = [
     message: `A slice of ${layer} never imports another slice of ${layer}: lift the shared part to a lower layer`,
   })),
   // Deep: from outside a slice (or a shared segment) only its index.ts is importable.
-  {
-    to: { element: { types: [...SLICED_LAYERS, "shared"] } },
+  // shared/ui is a kit of independent components (shadcn convention), imported file by file.
+  ...[
+    { types: SLICED_LAYERS },
+    { type: "shared", captured: { segment: "!ui" } },
+  ].map((element) => ({
+    to: { element },
     disallow: { to: { element: { fileInternalPath: ["*/**", "!(index).{ts,tsx}"] } } },
     message: "Import a slice or a shared segment only through its index.ts, not a deep path",
-  },
+  })),
 ];
 
 const ALIAS_IMPORT_PATTERN = {
@@ -56,6 +61,10 @@ const restrictedImportPatterns = [
   {
     group: ["@orpc/*"],
     message: "Use the contract entry points; @orpc/* belongs to packages/contract",
+  },
+  {
+    regex: "^cn$",
+    message: "Do not import the npm package cn: use the project's cn helper (src/shared/lib)",
   },
 ];
 
@@ -106,7 +115,7 @@ export function webConfig({ tsconfigRootDir }) {
             patterns: [
               ...restrictedImportPatterns,
               ALIAS_IMPORT_PATTERN,
-              { group: ["@packages/contract/client"], message: "The contract client is for src/shared/api only" },
+              { group: ["@packages/contract/client"], message: "The contract client is for src/shared/api and feature api/*.server.ts only" },
             ],
           },
         ],
@@ -117,7 +126,7 @@ export function webConfig({ tsconfigRootDir }) {
       rules: {
         "no-restricted-imports": [
           "error",
-          { patterns: [...restrictedImportPatterns, { group: ["@packages/contract/client"], message: "The contract client is for src/shared/api only" }] },
+          { patterns: [...restrictedImportPatterns, { group: ["@packages/contract/client"], message: "The contract client is for src/shared/api and feature api/*.server.ts only" }] },
         ],
       },
     },

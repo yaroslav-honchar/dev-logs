@@ -47,10 +47,10 @@ Rules already proven by the API in 0002 (limits, ordering, duplicate matching, c
   When that client sends 101 requests within one minute, each forwarding a different made-up address,
   Then the 101st gets 429 `TOO_MANY_REQUESTS`: the requests are counted by the client's own address, not by the forwarded one.
 
-- **AC-BE-04** — Users of the web app have separate limits, by their real address
-  Given two users opening the web app from two different addresses, the first one's browser adding a forwarded-address header with a different made-up address to every request,
-  When the first one's actions make the web server send more than 100 API requests within one minute,
-  Then the web server ignores the header the browser sent and passes on the address of the connection it received: the first user sees the too-many-requests message of AC-FE-41, while the second user keeps working normally.
+- **AC-BE-04** — The web server never passes on a forwarded address
+  Given the web app and the API running, and a browser that adds a forwarded-address header with a made-up address to every request,
+  When the user works in the web app,
+  Then the API never receives the made-up address from the web server; all users of the web app share the API's per-address limit of the web server's own address (Decision 2026-11-30, option (b)), and over the limit the user sees the too-many-requests message of AC-FE-41.
 
 - **AC-BE-05** — The API serves only its own configured address and port
   Given the API running,
@@ -358,7 +358,7 @@ Checkpoint: fresh `npm install && npm run dev`; a missing web variable; each lin
 
 ### Phase 2 — Web server layer, "who am I" and team members
 Goal: the browser reads and writes only through the web server; the user says who they are and manages the team.
-- Step 2.1 — Web server reads and writes: forwards the user's address, sends complete JSON bodies, hides the API and its errors. Delivers: AC-FE-10, AC-FE-11, AC-BE-04 (AC-BE-07 is checked here with a member and closed in Step 4.1 with tasks).
+- Step 2.1 — Web server reads and writes: never passes on a forwarded address, sends complete JSON bodies, hides the API and its errors. Delivers: AC-FE-10, AC-FE-11, AC-BE-04 (AC-BE-07 is checked here with a member and closed in Step 4.1 with tasks).
 - Step 2.2 — "Who am I" on first open, remembered and changeable. Delivers: AC-FE-12 … AC-FE-15.
 - Step 2.3 — Member list and adding members with the duplicate and similar-name answers. Delivers: AC-FE-16 … AC-FE-19.
 Checkpoint: first open with and without members, reload, change; add "anna" and "Ana" next to "Anna"; browser network log; two addresses over the rate limit.
@@ -392,6 +392,9 @@ Checkpoint: `pnpm audit`, `npm run lint`, `npm run typecheck`.
 - 2026-11-30 — Phase 0 review triage (engineer): fixed in Phase 0 — F2, F5 (doc accuracy), F3 (403 / 429 reach the client as contract errors), F6 (test files and `TestApp` composition), F8 (no cast over a missing re-read), F9 (remaining 404 / 400 literals), FE-F1 (`./client` re-exports the safe-call helper so error data is typed), FE-F2 + FE-F4 (request types and `TaskAssignee` / `TaskParent` exported from the contract). F4 — option (a): `API_HOST` is refused when the parsed address is unspecified (any spelling). S3 — option (a): the docs state that the web server must reach the API over loopback (otherwise all users share one rate-limit bucket). FE-F5 — the forwarded address is set by a web-server helper (Step 2.1), not required by the contract client. Added to later steps: Step 1.2 — lint allows `@packages/contract/client` only in the web server's API layer (and in API tests); Step 2.1 — the web server overwrites `X-Forwarded-For`, never appends. `contracts.md` records the test-only use of `./client` in the API. FE-F6 and S4: nothing to do.
 - 2026-11-30 — Phase 1 (engineer): `next-env.d.ts` is generated and git-ignored; `@/` alias imports are allowed only in `src/shared/ui` (generated shadcn code), our code imports by relative paths so the layer rules see every import (no TypeScript resolver dependency); the web `dev` script checks the configuration before Next starts; Phase 1 review by the frontend code reviewer only (no user input, routes or rendering in this phase).
 - 2026-11-30 — Phase 1 review (engineer): F1–F5 fixed (boundary messages per cause; outside a `shared` segment only its `index.ts` may be imported, so server-only entries cannot be bypassed; port message; validator and loader tests; `color-scheme` in dark mode). The config check before `next dev` runs with `tsx` (devDependency of web, the version the API uses) instead of a Vite server.
+- 2026-11-30 — shadcn components (engineer ran the CLI 4.23.0: button, input, label, textarea, dialog, select, badge, card, skeleton, alert, separator, table, pagination, popover, dropdown-menu). The CLI added the npm package `cn` with a range; option (a): the package is removed (engineer) and the generated components import our `cn` helper (`clsx` + `tailwind-merge`); a lint rule forbids importing `cn` from npm so a later generation cannot slip it back in.
+- 2026-11-30 — Step 2.1, real user address (engineer): option (b). Next 16 keeps a browser-sent `X-Forwarded-For` (it fills the header only when absent), so a trusted per-user address needs a custom Node server around Next; the engineer rejected the custom server. The web server sends no forwarded address and drops any the browser sent; all users of the web app share one API rate-limit bucket (the web server's loopback address). AC-BE-04 rewritten. The API keeps its loopback-only trust rule (AC-BE-02, AC-BE-03).
+- 2026-11-30 — Phase 2 review (engineer): SEC-F1 — the web server refuses with 403 any request whose `Host` is not its own `127.0.0.1:<port>` (DNS rebinding would otherwise reach the API through the web server); code F2 option (a) — the current member is loaded on the server from the cookie and handed to the client cache (first render is server-rendered, no member→tasks waterfall); F3 + F6 + SEC-F2 — `shared` maps only generic error codes, member refusals are parsed by the member feature with the contract schema and only the parsed member / suggestions reach the browser; F1 (text spacing), F5 (unused exports), F7 (focus, dialog, `use client`) fixed. F4 accepted as documented.
 
 ## Open questions
 None — Q-1 … Q-9 are answered in Decisions (2026-11-29).
