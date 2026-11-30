@@ -53,6 +53,17 @@ describe("ConfigService", () => {
     if (port !== "") expect(failure.message).not.toContain(port);
   });
 
+  it.each(["0.0.0.0", "::", "[::]", "0", "::0", "0:0:0:0:0:0:0:0", "[0:0:0:0:0:0:0:0]", "::ffff:0.0.0.0", "000.000.000.000", " 0.0.0.0 "])("refuses API_HOST=%s and names the variable", (host) => {
+    const failure = failureOf({ ...validSource, API_HOST: host });
+
+    expect(failure.message).toContain("API_HOST");
+    expect(failure.message).toContain("unspecified");
+  });
+
+  it.each(["127.0.0.1", "::1", "localhost", "192.168.1.5", "10"])("accepts API_HOST=%s", (host) => {
+    expect(new ConfigService({ ...validSource, API_HOST: host }).get("API_HOST")).toBe(host);
+  });
+
   it.each(["1024", "65535"])("accepts API_PORT=%s", (port) => {
     expect(new ConfigService({ ...validSource, API_PORT: port }).get("API_PORT")).toBe(Number(port));
   });

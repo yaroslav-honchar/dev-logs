@@ -77,6 +77,6 @@ export class TasksService {
   private async assertParentCanHaveSubtasks(parentId: string): Promise<void> {
     const parent = await this.repository.findById(parentId);
     if (!parent) throw new NotFoundError(PARENT_SUBJECT);
-    if (parent.parentId !== null) throw new SubtaskDepthError();
+    if (parent.parent !== null) throw new SubtaskDepthError();
   }
 }

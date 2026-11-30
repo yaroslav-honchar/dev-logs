@@ -10,11 +10,12 @@ import { MembersRouter } from "./modules/members";
 import { TasksRouter } from "./modules/tasks";
 import { UnexpectedErrorReporter } from "./shared/errors/unexpected-error.reporter";
 import { ErrorHandlerMiddleware } from "./shared/middleware/error-handler.middleware";
-import { BODY_LIMIT_MAX_BYTES } from "./shared/middleware/middleware.constants";
+import { BODY_LIMIT_MAX_BYTES, FORWARDED_ADDRESS_TRUST } from "./shared/middleware/middleware.constants";
 import { NotFoundMiddleware } from "./shared/middleware/not-found.middleware";
 import { RateLimitMiddleware } from "./shared/middleware/rate-limit.middleware";
 import { RequestGuardMiddleware } from "./shared/middleware/request-guard.middleware";
 import { RequestLoggerMiddleware } from "./shared/middleware/request-logger.middleware";
+import { RequestOriginMiddleware } from "./shared/middleware/request-origin.middleware";
 import { SecurityHeadersMiddleware } from "./shared/middleware/security-headers.middleware";
 
 @injectable()
@@ -22,6 +23,7 @@ export class AppFactory {
   constructor(
     @inject(RequestLoggerMiddleware) private readonly requestLogger: RequestLoggerMiddleware,
     @inject(SecurityHeadersMiddleware) private readonly securityHeaders: SecurityHeadersMiddleware,
+    @inject(RequestOriginMiddleware) private readonly requestOrigin: RequestOriginMiddleware,
     @inject(RateLimitMiddleware) private readonly rateLimit: RateLimitMiddleware,
     @inject(RequestGuardMiddleware) private readonly requestGuard: RequestGuardMiddleware,
     @inject(NotFoundMiddleware) private readonly notFound: NotFoundMiddleware,
@@ -40,9 +42,13 @@ export class AppFactory {
       },
     );
     const app = express();
-    // The logger stays first so that every response, including 429, is logged; helmet comes right after it.
+    app.set("trust proxy", FORWARDED_ADDRESS_TRUST);
+    // The logger stays first so that every response, including 403 and 429, is logged; helmet comes right after it.
+    // The host and cross-site check sits before the rate limit: a page on another site must not use up the limit
+    // of the address the web server calls from.
     app.use(this.requestLogger.handler);
     app.use(this.securityHeaders.handler);
+    app.use(this.requestOrigin.handler);
     app.use(this.rateLimit.handler);
     app.use(this.requestGuard.handler);
     // oRPC reads and validates the body itself, so there is no express.json() in front of it.

@@ -1,0 +1,1 @@
+export const MEMBER_FINDER_SEARCH_DELAY_MS = 250;

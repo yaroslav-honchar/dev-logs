@@ -25,3 +25,5 @@ Requirements: Node 24 or later and pnpm 11 (`npm i -g pnpm@11`). The project is 
    ```bash
    npm run typecheck
    ```
+
+5. Optional: `npm run db:seed` fills an empty database with demo data (it does nothing if the database already has data).

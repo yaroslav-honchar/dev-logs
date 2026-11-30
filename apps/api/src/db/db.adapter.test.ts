@@ -270,7 +270,7 @@ describe("DbAdapter migrations", () => {
     const tasksQuery = { page: 1, perPage: 10, sortKey: "createdAt", sortOrder: "desc", assigneeId: MEMBER_ID } as const;
     const tasksRepository = new TasksRepository(database);
     expect((await tasksRepository.list(tasksQuery)).items.map((task) => task.id)).toEqual([PARENT_ID]);
-    expect((await tasksRepository.findById(PARENT_ID))?.assigneeId).toBe(MEMBER_ID);
+    expect((await tasksRepository.findById(PARENT_ID))?.assignee?.id).toBe(MEMBER_ID);
     const membersQuery = { page: 1, perPage: 10, sortKey: "name", sortOrder: "asc" } as const;
     expect((await new MembersRepository(database).list(membersQuery)).items.map((member) => member.name)).toEqual(["Anna"]);
   });

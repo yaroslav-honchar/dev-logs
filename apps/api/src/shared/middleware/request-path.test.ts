@@ -1,65 +1,20 @@
-import type { Server } from "node:http";
-import type { AddressInfo } from "node:net";
-
-import { Container } from "inversify";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { AppFactory } from "../../app";
-import { appModule } from "../../app.module";
-import { ConfigService } from "../../config/config.service";
-import { CONFIG_SOURCE_TOKEN } from "../../config/config.tokens";
-import { DbAdapter } from "../../db/db.adapter";
-import { dbModule } from "../../db/db.module";
-import { membersModule } from "../../modules/members";
-import { tasksModule } from "../../modules/tasks";
-import { clockModule } from "../clock/clock.module";
-import { errorsModule } from "../errors/errors.module";
-import { loggerModule } from "../logger/logger.module";
-import { middlewareModule } from "./middleware.module";
+import { TestApp } from "../testing/test-app";
 
 const MEMBER_NAME_MAX_LENGTH = 40;
 
 // The whole request path (guard, oRPC, validation, services, a temp SQLite file).
 describe("request path of the composed app", () => {
-  let directory: string;
-  let server: Server;
+  let app: TestApp;
   let baseUrl: string;
 
   beforeEach(async () => {
-    directory = mkdtempSync(join(tmpdir(), "devlog-request-path-test-"));
-    const container = new Container();
-    container.bind(CONFIG_SOURCE_TOKEN).toConstantValue({
-      OPENAI_API_KEY: "test",
-      API_HOST: "127.0.0.1",
-      API_PORT: "4000",
-      DATABASE_PATH: join(directory, "test.db"),
-    });
-    container.bind(ConfigService).toSelf().inSingletonScope();
-    container.load(
-      dbModule,
-      clockModule,
-      errorsModule,
-      loggerModule,
-      middlewareModule,
-      tasksModule,
-      membersModule,
-      appModule,
-    );
-    await container.get(DbAdapter).migrate();
-    const listening = container.get(AppFactory).create().listen(0, "127.0.0.1");
-    server = listening;
-    await new Promise((resolve) => listening.once("listening", resolve));
-    baseUrl = `http://127.0.0.1:${(listening.address() as AddressInfo).port}`;
+    app = await TestApp.start();
+    baseUrl = app.baseUrl;
   });
 
-  afterEach(async () => {
-    server.closeAllConnections();
-    await new Promise((resolve) => server.close(resolve));
-    rmSync(directory, { recursive: true, force: true });
-  });
+  afterEach(() => app.stop());
 
   function createMember(name: string, contentType = "application/json"): Promise<Response> {
     return fetch(`${baseUrl}/members`, {

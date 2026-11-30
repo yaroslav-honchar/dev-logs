@@ -12,7 +12,8 @@ export class RateLimitMiddleware {
   readonly handler: RequestHandler;
 
   constructor(@inject(ErrorResponseBuilder) builder: ErrorResponseBuilder) {
-    // Counted per client address (the socket address: `trust proxy` stays off, the API sits behind the BFF).
+    // Counted per `request.ip`: the forwarded user address from the local machine, else the connection's address
+    // (the trust rule is `FORWARDED_ADDRESS_TRUST`, set in `AppFactory`).
     this.handler = rateLimit({
       windowMs: RATE_LIMIT_WINDOW_MS,
       limit: RATE_LIMIT_MAX_REQUESTS,

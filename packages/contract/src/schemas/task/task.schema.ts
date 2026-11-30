@@ -4,14 +4,18 @@ import { memberIdSchema } from "../member";
 import { createPaginationResponseSchema } from "../pagination";
 import { taskIdSchema, taskPrioritySchema, taskStatusSchema } from "./task.fields";
 
+export const taskAssigneeSchema = z.object({ id: memberIdSchema, name: z.string() });
+
+export const taskParentSchema = z.object({ id: taskIdSchema, title: z.string() });
+
 export const taskSchema = z.object({
   id: taskIdSchema,
   title: z.string(),
   description: z.string(),
   status: taskStatusSchema,
   priority: taskPrioritySchema,
-  parentId: taskIdSchema.nullable(),
-  assigneeId: memberIdSchema.nullable(),
+  parent: taskParentSchema.nullable(),
+  assignee: taskAssigneeSchema.nullable(),
   subtaskCount: z.number().int().min(0),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),

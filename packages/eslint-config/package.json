@@ -2,20 +2,24 @@
   "name": "@packages/eslint-config",
   "version": "0.0.0",
   "private": true,
-  "description": "Shared ESLint flat config for Node-side packages (api, contract)",
+  "description": "Shared ESLint flat configs: Node-side packages (api, contract) and the Next.js web app",
   "type": "module",
   "scripts": {
     "lint": "eslint ."
   },
   "exports": {
-    ".": "./src/index.mjs"
+    ".": "./src/index.mjs",
+    "./web": "./src/web.mjs"
   },
   "dependencies": {
     "@eslint/js": "10.0.1",
+    "@next/eslint-plugin-next": "16.4.6",
     "@stylistic/eslint-plugin": "6.0.0",
+    "eslint-plugin-boundaries": "7.4.3",
     "eslint-plugin-perfectionist": "5.13.0",
+    "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.14.0",
-    "typescript-eslint": "8.72.2"
+    "typescript-eslint": "8.73.0"
   },
   "devDependencies": {
     "eslint": "10.15.0"

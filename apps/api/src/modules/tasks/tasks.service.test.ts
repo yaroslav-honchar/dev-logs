@@ -13,7 +13,7 @@ import { TasksService } from "./tasks.service";
 
 // A class with private members cannot be `implements`-ed, so the fake implements its public shape.
 class FakeTasksRepository implements Pick<TasksRepository, keyof TasksRepository> {
-  readonly tasks = new Map<string, Task>();
+  readonly tasks = new Map<string, NewTask>();
   listQuery: TasksListQuery | undefined;
   listResult: TasksListResult = { items: [], itemCount: 0 };
 
@@ -23,16 +23,13 @@ class FakeTasksRepository implements Pick<TasksRepository, keyof TasksRepository
   }
 
   create(task: NewTask): Promise<Task> {
-    const created = { ...task, subtaskCount: 0 };
-    this.tasks.set(created.id, created);
-    return Promise.resolve(created);
+    this.tasks.set(task.id, task);
+    return Promise.resolve(this.read(task));
   }
 
   findById(id: string): Promise<Task | undefined> {
     const task = this.tasks.get(id);
-    if (!task) return Promise.resolve(undefined);
-    const subtaskCount = [...this.tasks.values()].filter((other) => other.parentId === id).length;
-    return Promise.resolve({ ...task, subtaskCount });
+    return Promise.resolve(task && this.read(task));
   }
 
   update(id: string, changes: TaskChanges): Promise<Task | undefined> {
@@ -41,7 +38,7 @@ class FakeTasksRepository implements Pick<TasksRepository, keyof TasksRepository
     const definedChanges = Object.fromEntries(Object.entries(changes).filter(([, value]) => value !== undefined));
     const updated = { ...task, ...definedChanges };
     this.tasks.set(id, updated);
-    return Promise.resolve(updated);
+    return Promise.resolve(this.read(updated));
   }
 
   delete(id: string): Promise<boolean> {
@@ -49,6 +46,17 @@ class FakeTasksRepository implements Pick<TasksRepository, keyof TasksRepository
       if (task.parentId === id) this.tasks.delete(task.id);
     }
     return Promise.resolve(this.tasks.delete(id));
+  }
+
+  // The join of the real repository: the parent's title and the member's name are looked up, never stored.
+  private read({ parentId, assigneeId, ...task }: NewTask): Task {
+    const parent = parentId === null ? undefined : this.tasks.get(parentId);
+    return {
+      ...task,
+      parent: parent ? { id: parent.id, title: parent.title } : null,
+      assignee: assigneeId === null ? null : { id: assigneeId, name: `Member ${assigneeId}` },
+      subtaskCount: [...this.tasks.values()].filter((other) => other.parentId === task.id).length,
+    };
   }
 }
 
@@ -99,8 +107,8 @@ describe("TasksService", () => {
         description: "Cover the service",
         status: "todo",
         priority: "high",
-        parentId: null,
-        assigneeId: null,
+        parent: null,
+        assignee: null,
         subtaskCount: 0,
         createdAt: START.toISOString(),
         updatedAt: START.toISOString(),
@@ -124,16 +132,16 @@ describe("TasksService", () => {
     it("accepts an explicit null assignee as no assignee", async () => {
       const task = await service.create({ ...createInput, assigneeId: null });
 
-      expect(task.assigneeId).toBeNull();
+      expect(task.assignee).toBeNull();
     });
 
     it("creates a task with an assignee, and a task without one shows none", async () => {
       const assigned = await service.create({ ...createInput, assigneeId: ANNA_ID });
       const unassigned = await service.create(createInput);
 
-      expect(assigned.assigneeId).toBe(ANNA_ID);
-      expect((await service.get(assigned.id)).assigneeId).toBe(ANNA_ID);
-      expect(unassigned.assigneeId).toBeNull();
+      expect(assigned.assignee?.id).toBe(ANNA_ID);
+      expect((await service.get(assigned.id)).assignee?.id).toBe(ANNA_ID);
+      expect(unassigned.assignee).toBeNull();
     });
 
     it("throws not found that names the member for an unknown assignee and creates nothing", async () => {
@@ -150,7 +158,7 @@ describe("TasksService", () => {
 
       const subtask = await service.create({ ...createInput, title: "Sub", parentId: parent.id });
 
-      expect(subtask).toMatchObject({ title: "Sub", parentId: parent.id, subtaskCount: 0 });
+      expect(subtask).toMatchObject({ title: "Sub", parent: { id: parent.id, title: parent.title }, subtaskCount: 0 });
       expect(await service.get(subtask.id)).toEqual(subtask);
     });
 
@@ -178,9 +186,9 @@ describe("TasksService", () => {
       const assigned = await service.create({ ...createInput, parentId: parent.id, assigneeId: BORIS_ID });
       const unassigned = await service.create({ ...createInput, parentId: parent.id });
 
-      expect((await service.get(parent.id)).assigneeId).toBe(ANNA_ID);
-      expect(await service.get(assigned.id)).toMatchObject({ parentId: parent.id, assigneeId: BORIS_ID });
-      expect((await service.get(unassigned.id)).assigneeId).toBeNull();
+      expect((await service.get(parent.id)).assignee?.id).toBe(ANNA_ID);
+      expect(await service.get(assigned.id)).toMatchObject({ parent: { id: parent.id }, assignee: { id: BORIS_ID } });
+      expect((await service.get(unassigned.id)).assignee).toBeNull();
     });
 
     it("refuses an unknown assignee on a subtask before creating it", async () => {
@@ -236,7 +244,7 @@ describe("TasksService", () => {
 
       const updated = await service.update(created.id, { assigneeId: BORIS_ID });
 
-      expect(updated).toEqual({ ...created, assigneeId: BORIS_ID, updatedAt: "2026-01-01T10:05:00.000Z" });
+      expect(updated).toEqual({ ...created, assignee: { id: BORIS_ID, name: `Member ${BORIS_ID}` }, updatedAt: "2026-01-01T10:05:00.000Z" });
       expect(await service.get(created.id)).toEqual(updated);
     });
 
@@ -245,8 +253,8 @@ describe("TasksService", () => {
 
       const updated = await service.update(created.id, { assigneeId: null });
 
-      expect(updated).toMatchObject({ title: "Keep", assigneeId: null });
-      expect((await service.get(created.id)).assigneeId).toBeNull();
+      expect(updated).toMatchObject({ title: "Keep", assignee: null });
+      expect((await service.get(created.id)).assignee).toBeNull();
       expect(membersService.members.has(ANNA_ID)).toBe(true);
     });
 
@@ -255,7 +263,7 @@ describe("TasksService", () => {
 
       const updated = await service.update(created.id, { title: "Renamed" });
 
-      expect(updated.assigneeId).toBe(ANNA_ID);
+      expect(updated.assignee?.id).toBe(ANNA_ID);
     });
 
     it("throws not found that names the member for an unknown assignee and changes nothing", async () => {

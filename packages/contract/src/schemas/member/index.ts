@@ -11,7 +11,9 @@ export type {
   Member,
   MemberByIdInput,
   MemberCreateInput,
+  MemberCreateRequest,
   MemberListInput,
+  MemberListRequest,
   MemberPage,
   MemberSortKey,
 } from "./member.types";

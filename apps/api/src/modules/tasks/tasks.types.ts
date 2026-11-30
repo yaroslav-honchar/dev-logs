@@ -1,10 +1,13 @@
 import type { Task, TaskListInput } from "@packages/contract";
 
-export type NewTask = Omit<Task, "subtaskCount">;
+export type NewTask = Omit<Task, "subtaskCount" | "parent" | "assignee"> & {
+  parentId: string | null;
+  assigneeId: string | null;
+};
 
 // Fields left undefined are not changed; `assigneeId: null` removes the assignee.
-export type TaskChanges = Partial<Pick<Task, "title" | "description" | "status" | "priority" | "assigneeId">>
-  & Pick<Task, "updatedAt">;
+export type TaskChanges = Partial<Pick<NewTask, "title" | "description" | "status" | "priority" | "assigneeId">>
+  & Pick<NewTask, "updatedAt">;
 
 export type TasksListQuery = TaskListInput;
 
