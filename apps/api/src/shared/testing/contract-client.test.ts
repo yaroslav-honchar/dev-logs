@@ -1,5 +1,5 @@
 import { createApiClient, hasErrorCode, safe } from "@packages/contract/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RATE_LIMIT_MAX_REQUESTS } from "../middleware/middleware.constants";
 import { TestApp } from "./test-app";
@@ -40,6 +40,18 @@ describe("contract client against the composed app", () => {
     expect(headers?.["content-type"]).toBe("application/json");
     expect(headers?.["content-length"]).toBeDefined();
     expect(headers?.["transfer-encoding"]).toBeUndefined();
+  });
+
+  it("hands fetch the body as bytes, not a stream, so a patched fetch cannot send it chunked", async () => {
+    const realFetch = globalThis.fetch;
+    const spy = vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => realFetch(input, init));
+    const client = createApiClient({ url: baseUrl });
+
+    await client.tasks.create({ title: TEXT });
+
+    const body = spy.mock.calls[0]?.[1]?.body;
+    expect(body).toBeInstanceOf(ArrayBuffer);
+    spy.mockRestore();
   });
 
   it("lists tasks", async () => {
