@@ -1,3 +1,3 @@
-import { HomePage } from "../src/pages/home-page";
+import { TasksPage } from "../src/pages/tasks-page";
 
-export default HomePage;
+export default TasksPage;
