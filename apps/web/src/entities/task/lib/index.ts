@@ -1,4 +1,5 @@
 export { type TaskDraft, TaskDrafts } from "./task-draft";
+export { TaskEstimate, type TaskEstimateParse } from "./task-estimate";
 export { TaskFieldHints, type TaskFieldHintSet } from "./task-field-hints";
 export { TaskFormat, type TaskSubtaskProgress } from "./task-format";
 export { TaskBoardQuery } from "./task-board-query";

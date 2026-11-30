@@ -155,6 +155,48 @@ describe("TasksService", () => {
     });
   });
 
+  describe("blocked status and estimate", () => {
+    it("creates a blocked task and changes a task to blocked and back", async () => {
+      const blocked = await service.create({ ...createInput, status: "blocked" });
+      const other = await service.create(createInput);
+
+      expect((await service.get(blocked.id)).status).toBe("blocked");
+      expect((await service.update(other.id, { status: "blocked" })).status).toBe("blocked");
+      expect((await service.update(other.id, { status: "in-progress" })).status).toBe("in-progress");
+      expect((await service.get(other.id)).status).toBe("in-progress");
+    });
+
+    it("creates with an estimate, with null and without one", async () => {
+      const task = await service.create({ ...createInput, estimateMinutes: 720 });
+      const subtask = await service.create({ ...createInput, parentId: task.id, estimateMinutes: 30 });
+      const withNull = await service.create({ ...createInput, estimateMinutes: null });
+      const without = await service.create(createInput);
+
+      const estimates = [task, subtask, withNull, without].map((created) => created.estimateMinutes);
+      expect(estimates).toEqual([720, 30, null, null]);
+      expect((await service.get(task.id)).estimateMinutes).toBe(720);
+    });
+
+    it("sets, changes and clears the estimate", async () => {
+      const task = await service.create(createInput);
+
+      expect((await service.update(task.id, { estimateMinutes: 90 })).estimateMinutes).toBe(90);
+      expect((await service.update(task.id, { estimateMinutes: 2400 })).estimateMinutes).toBe(2400);
+      expect((await service.update(task.id, { estimateMinutes: null })).estimateMinutes).toBeNull();
+      expect((await service.get(task.id)).estimateMinutes).toBeNull();
+    });
+
+    it("keeps the estimate when other fields change", async () => {
+      const task = await service.create({ ...createInput, estimateMinutes: 480 });
+
+      await service.update(task.id, { title: "Other" });
+      await service.update(task.id, { status: "blocked" });
+      await service.update(task.id, { priority: "high" });
+
+      expect((await service.get(task.id)).estimateMinutes).toBe(480);
+    });
+  });
+
   describe("subtasks", () => {
     it("creates a subtask that shows its parent", async () => {
       const parent = await service.create(createInput);

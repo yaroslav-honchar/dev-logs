@@ -44,7 +44,7 @@ describe("TaskListOptionsCodec", () => {
   });
 
   it.each([
-    ["status", "blocked"],
+    ["status", "waiting"],
     ["status", ""],
     ["page", "abc"],
     ["page", "0"],
@@ -112,5 +112,11 @@ describe("TaskListOptionsCodec", () => {
     } as const;
 
     expect(TaskListOptionsCodec.read(TaskListOptionsCodec.write(options))).toEqual(options);
+  });
+});
+
+describe("TaskListOptionsCodec, blocked", () => {
+  it("reads blocked as a status", () => {
+    expect(TaskListOptionsCodec.read(new URLSearchParams({ status: "blocked" })).status).toBe("blocked");
   });
 });

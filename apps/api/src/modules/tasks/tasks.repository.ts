@@ -25,6 +25,7 @@ const taskColumns = {
   description: tasks.description,
   status: tasks.status,
   priority: tasks.priority,
+  estimateMinutes: tasks.estimateMinutes,
   parentId: tasks.parentId,
   parentTitle: parents.title,
   assigneeId: tasks.assigneeId,

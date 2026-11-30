@@ -9,6 +9,7 @@ import {
   TASK_PERIODS,
   TASK_SORT_CHOICES,
   TASK_STATUS_LABELS,
+  TASK_STATUS_ORDER,
   TaskPeriods,
   taskStatusSchema,
 } from "../../../entities/task";
@@ -57,7 +58,7 @@ export const TasksViewOptions = ({ options, onOptionsChange, canFilterByStatus }
                 <SelectTrigger id={statusId} className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value={TASKS_FILTER_ALL_STATUSES}>All statuses</SelectItem>
-                  {taskStatusSchema.options.map((status) => (
+                  {TASK_STATUS_ORDER.map((status) => (
                     <SelectItem key={status} value={status}>{TASK_STATUS_LABELS[status]}</SelectItem>
                   ))}
                 </SelectContent>

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { memberIdSchema } from "../member";
 import { createPaginationResponseSchema } from "../pagination";
+import { taskEstimateMinutesSchema } from "./task.estimate";
 import { taskIdSchema, taskPrioritySchema, taskStatusSchema } from "./task.fields";
 
 export const taskAssigneeSchema = z.object({ id: memberIdSchema, name: z.string() });
@@ -14,6 +15,8 @@ export const taskSchema = z.object({
   description: z.string(),
   status: taskStatusSchema,
   priority: taskPrioritySchema,
+  // Whole minutes; null when the task has no estimate.
+  estimateMinutes: taskEstimateMinutesSchema.nullable(),
   parent: taskParentSchema.nullable(),
   assignee: taskAssigneeSchema.nullable(),
   subtaskCount: z.number().int().min(0),

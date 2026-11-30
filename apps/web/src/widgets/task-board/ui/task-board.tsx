@@ -21,8 +21,8 @@ type TaskBoardProps = {
   isNavigating: boolean;
 };
 
-// The tasks by status: three columns that use the list's options except the status and the page. A column loads,
-// fails and pages on its own; the whole board is "empty" only once all three answered with no task.
+// The tasks by status: four columns that use the list's options except the status and the page. A column loads,
+// fails and pages on its own; the whole board is "empty" only once all four answered with no task.
 export const TaskBoard = ({ options, onOptionsChange, isNavigating }: TaskBoardProps) => {
   const viewer = useCurrentMember();
   const columns = useTaskBoard(options, viewer.id);

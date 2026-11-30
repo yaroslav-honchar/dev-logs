@@ -14,6 +14,7 @@ import {
   TaskStatusBadge,
   TaskSubtasksQuery,
   type TaskModalState,
+  TaskEstimate,
   TaskFormat,
   TaskModalLevel,
   useSubtasks,
@@ -110,6 +111,12 @@ const TaskView = ({ task, subtasks, onDeleted }: TaskViewProps) => {
           <dd><TaskStatusBadge status={task.status} /></dd>
           <dt className="text-muted-foreground">Priority</dt>
           <dd><TaskPriorityBadge priority={task.priority} /></dd>
+          {task.estimateMinutes !== null && (
+            <>
+              <dt className="text-muted-foreground">Estimate</dt>
+              <dd>{TaskEstimate.format(task.estimateMinutes)}</dd>
+            </>
+          )}
           <dt className="text-muted-foreground">Assignee</dt>
           <dd className="flex min-w-0 items-center gap-2 wrap-anywhere">
             {task.assignee === null

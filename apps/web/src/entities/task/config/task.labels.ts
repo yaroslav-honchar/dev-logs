@@ -3,6 +3,7 @@ import type { PaginationSortOrder, TaskPriority, TaskSortKey, TaskStatus } from 
 import { TASK_MAX_DESCRIPTION_LENGTH, TASK_MAX_TITLE_LENGTH } from "@packages/contract";
 
 export const TASK_STATUS_LABELS = {
+  "blocked": "Blocked",
   "todo": "To do",
   "in-progress": "In progress",
   "done": "Done",
@@ -37,6 +38,7 @@ export const TASK_SORT_CHOICES: readonly TaskSortChoice[] = [
 export const TASK_HINTS = {
   titleEmpty: "Enter a title.",
   titleTooLong: `The title can have at most ${TASK_MAX_TITLE_LENGTH} characters.`,
+  estimateInvalid: "Enter the estimate like 1d 4h, using the units w, d, h and m (1w = 5d, 1d = 8h).",
   descriptionTooLong: `The description can have at most ${TASK_MAX_DESCRIPTION_LENGTH} characters.`,
 } as const;
 

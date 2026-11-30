@@ -1,7 +1,12 @@
 import type { TaskPriority, TaskStatus } from "@packages/contract";
 import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 
-import { taskPrioritySchema, taskStatusSchema } from "@packages/contract";
+import {
+  TASK_MAX_ESTIMATE_MINUTES,
+  TASK_MIN_ESTIMATE_MINUTES,
+  taskPrioritySchema,
+  taskStatusSchema,
+} from "@packages/contract";
 import { sql } from "drizzle-orm";
 import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
@@ -37,6 +42,8 @@ export const tasks = sqliteTable(
     description: text("description").notNull(),
     status: text("status").$type<TaskStatus>().notNull(),
     priority: text("priority").$type<TaskPriority>().notNull(),
+    // Whole minutes (min … max, checked by the contract and by tasks_estimate_check); null = no estimate.
+    estimateMinutes: integer("estimate_minutes"),
     parentId: text("parent_id").references((): AnySQLiteColumn => tasks.id, { onDelete: "cascade" }),
     assigneeId: text("assignee_id").references(() => members.id, { onDelete: "set null" }),
     createdAt: text("created_at").notNull(),
@@ -45,6 +52,10 @@ export const tasks = sqliteTable(
   (table) => [
     check("tasks_status_check", sql`${table.status} IN (${quotedList(taskStatusSchema.options)})`),
     check("tasks_priority_check", sql`${table.priority} IN (${quotedList(taskPrioritySchema.options)})`),
+    check(
+      "tasks_estimate_check",
+      sql`${table.estimateMinutes} IS NULL OR ${table.estimateMinutes} BETWEEN ${sql.raw(String(TASK_MIN_ESTIMATE_MINUTES))} AND ${sql.raw(String(TASK_MAX_ESTIMATE_MINUTES))}`,
+    ),
     index("tasks_parent_id_idx").on(table.parentId),
     index("tasks_assignee_id_idx").on(table.assigneeId),
     index("tasks_status_idx").on(table.status),

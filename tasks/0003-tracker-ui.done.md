@@ -408,6 +408,6 @@ None — Q-1 … Q-9 are answered in Decisions (2026-11-29).
 - Delivered: AC-BE-01 … AC-BE-13, AC-FE-01 … AC-FE-46 in PR #4 (merged 2026-11-30); typescript-eslint 8.73.0 (Phase 5) and the demo seed (`npm run db:seed`) in the same PR.
 - QA: run 1, 63 steps — NO-GO only on S21 (a stale line in the web module doc, not a defect); fixed together with the findings: API call timeout, a notice for a task hidden by the filters, time in "Last updated", precise `API_URL` errors, favicon. Dark mode checked by the engineer.
 - Found later (in 0004): writes failed with 411 under `next start`; fixed in 0004 (the contract client sends buffered bodies).
-- Not verified yet: S78 / AC-FE-01 (fresh clone, `npm install && npm run dev`) — the engineer runs it after PR #5.
+- S78 / AC-FE-01 passed by the engineer on 2026-11-30 (fresh clone, `npm install && npm run dev`).
 - Known limitations: one shared API rate-limit bucket for all web users; the app answers only at `127.0.0.1:<port>`; a timed-out API call is not aborted.
 - Carried over: moving tasks between parents and the choice on deleting a parent — after the assignment's features.

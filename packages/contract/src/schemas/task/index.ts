@@ -4,9 +4,12 @@ export {
   TASK_DEFAULT_SORT_ORDER,
   TASK_DEFAULT_STATUS,
   TASK_MAX_DESCRIPTION_LENGTH,
+  TASK_MAX_ESTIMATE_MINUTES,
   TASK_MAX_TITLE_LENGTH,
+  TASK_MIN_ESTIMATE_MINUTES,
   TASK_UNASSIGNED_FILTER,
 } from "./task.constants";
+export { taskEstimateMinutesSchema } from "./task.estimate";
 export { taskIdSchema, taskPrioritySchema, taskSortKeySchema, taskStatusSchema } from "./task.fields";
 export {
   taskByIdInputSchema,

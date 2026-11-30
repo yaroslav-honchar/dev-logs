@@ -2,17 +2,17 @@ import { type DehydratedState, dehydrate, QueryClient } from "@tanstack/react-qu
 
 import {
   TASK_LIST_FIRST_PAGE,
+  TASK_STATUS_ORDER,
   TASK_VIEW_DEFAULT,
   TaskBoardQuery,
   type TaskListOptions,
   TaskListQuery,
-  taskStatusSchema,
   type TaskView,
 } from "../../../entities/task";
 import { callApi } from "../../../shared/api";
 
 // Loads the first render's data on the server into a per-request cache under the keys the client reads, so the
-// browser asks for nothing on load: one page of the list, or the first page of each of the board's three columns.
+// browser asks for nothing on load: one page of the list, or the first page of each of the board's four columns.
 // Without a member (the gate asks who the user is) or on a failure the cache is left empty and the client asks (and
 // shows its retry).
 export class TasksPrefetch {
@@ -35,7 +35,7 @@ export class TasksPrefetch {
   }
 
   private static async board(queryClient: QueryClient, options: TaskListOptions, viewerId: string) {
-    await Promise.all(taskStatusSchema.options.map(async (status) => {
+    await Promise.all(TASK_STATUS_ORDER.map(async (status) => {
       const column = TaskBoardQuery.columnOptions(options, status, TASK_LIST_FIRST_PAGE);
       const input = TaskListQuery.toInput(column, viewerId);
       const result = await callApi((client) => client.tasks.list(input));

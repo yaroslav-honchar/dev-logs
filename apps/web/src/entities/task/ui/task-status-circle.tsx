@@ -10,7 +10,8 @@ type TaskStatusCircleProps = {
   className?: string;
 };
 
-// The status as a mark: to do a ring, in progress a ring half filled, done a filled disc with a check. Decorative: the
+// The status as a mark: blocked a ring with a bar, to do a ring, in progress a ring half filled, done a filled disc
+// with a check. Decorative: the
 // status word is always written beside it (AC-FE-02).
 export const TaskStatusCircle = ({ status, className }: TaskStatusCircleProps) => {
   return (
@@ -24,6 +25,7 @@ export const TaskStatusCircle = ({ status, className }: TaskStatusCircleProps) =
         className,
       )}
     >
+      {status === "blocked" && <span className="h-[1.5px] w-2 rounded-full bg-current" />}
       {status === "in-progress" && (
         <span className="size-2.5 rounded-full bg-[linear-gradient(90deg,currentColor_50%,transparent_50%)]" />
       )}
