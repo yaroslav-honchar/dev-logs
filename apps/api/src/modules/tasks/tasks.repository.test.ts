@@ -1,7 +1,9 @@
+import { eq } from "drizzle-orm";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { DatabaseSync } from "node:sqlite";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { NewTask, TasksListQuery } from "./tasks.types";
 
@@ -60,6 +62,12 @@ describe("TasksRepository", () => {
     return items.map((task) => task.id);
   }
 
+  it("fails with the task id when the row is missing right after the insert", async () => {
+    vi.spyOn(repository, "findById").mockResolvedValue(undefined);
+
+    await expect(repository.create(newTask("lost"))).rejects.toThrow("Task lost: not found after insert");
+  });
+
   describe("subtasks", () => {
     it("counts subtasks on the parent", async () => {
       await repository.create(newTask("parent"));
@@ -111,8 +119,8 @@ describe("TasksRepository", () => {
         description: "Keep",
         status: "todo",
         priority: "low",
-        parentId: null,
-        assigneeId: "anna",
+        parent: null,
+        assignee: { id: "anna", name: "Anna" },
         subtaskCount: 2,
         createdAt: TIMESTAMP,
         updatedAt: UPDATED,
@@ -134,8 +142,107 @@ describe("TasksRepository", () => {
     it("clears the assignee with null and keeps the member", async () => {
       const updated = await repository.update("task", { assigneeId: null, updatedAt: UPDATED });
 
-      expect(updated).toMatchObject({ assigneeId: null, title: "Old", subtaskCount: 2 });
+      expect(updated).toMatchObject({ assignee: null, title: "Old", subtaskCount: 2 });
       expect(await database.client.select().from(members)).toHaveLength(1);
+    });
+  });
+
+  describe("assignee and parent", () => {
+    beforeEach(async () => {
+      await database.client.insert(members).values([
+        { id: "anna", name: "Anna", nameNormalized: "anna", nameLength: 4, createdAt: TIMESTAMP },
+        { id: "boris", name: "Boris", nameNormalized: "boris", nameLength: 5, createdAt: TIMESTAMP },
+      ]);
+      await repository.create(newTask("parent", { title: "Old title", assigneeId: "anna", createdAt: createdAt(1) }));
+      await repository.create(
+        newTask("sub-boris", { title: "Sub", parentId: "parent", assigneeId: "boris", createdAt: createdAt(2) }),
+      );
+      await repository.create(newTask("sub-free", { parentId: "parent", createdAt: createdAt(3) }));
+      await repository.create(newTask("loner", { createdAt: createdAt(4) }));
+    });
+
+    it("carries the assignee and the parent in a single task, or none", async () => {
+      expect(await repository.findById("sub-boris")).toMatchObject({
+        assignee: { id: "boris", name: "Boris" },
+        parent: { id: "parent", title: "Old title" },
+      });
+      expect(await repository.findById("parent")).toMatchObject({ assignee: { id: "anna", name: "Anna" }, parent: null });
+      expect(await repository.findById("loner")).toMatchObject({ assignee: null, parent: null });
+      expect(await repository.findById("sub-free")).toMatchObject({ assignee: null, parent: { id: "parent" } });
+    });
+
+    it("carries them in the list of subtasks, in the list of a member and in the plain list", async () => {
+      const subtasks = (await repository.list({ ...defaultQuery, parentId: "parent", sortOrder: "asc" })).items;
+      expect(subtasks.map((task) => [task.id, task.assignee?.name ?? null, task.parent?.title])).toEqual([
+        ["sub-boris", "Boris", "Old title"],
+        ["sub-free", null, "Old title"],
+      ]);
+
+      const borisTasks = (await repository.list({ ...defaultQuery, assigneeId: "boris" })).items;
+      expect(borisTasks).toHaveLength(1);
+      expect(borisTasks[0]).toMatchObject({ assignee: { id: "boris", name: "Boris" }, parent: { id: "parent", title: "Old title" } });
+
+      const plain = (await repository.list(defaultQuery)).items;
+      expect(plain.map((task) => [task.id, task.assignee?.name ?? null, task.parent])).toEqual([
+        ["loner", null, null],
+        ["parent", "Anna", null],
+      ]);
+    });
+
+    it("shows a renamed member and a retitled parent at once, and no assignee after it is cleared", async () => {
+      await database.client.update(members).set({ name: "Anna Maria" }).where(eq(members.id, "anna"));
+      await repository.update("parent", { title: "New title", updatedAt: TIMESTAMP });
+      await repository.update("sub-boris", { assigneeId: "anna", updatedAt: TIMESTAMP });
+
+      expect(await repository.findById("sub-boris")).toMatchObject({
+        assignee: { id: "anna", name: "Anna Maria" },
+        parent: { id: "parent", title: "New title" },
+      });
+      const listed = (await repository.list({ ...defaultQuery, parentId: "parent" })).items;
+      expect(listed.map((task) => task.parent?.title)).toEqual(["New title", "New title"]);
+      expect((await repository.findById("parent"))?.assignee?.name).toBe("Anna Maria");
+
+      await repository.update("sub-boris", { assigneeId: null, updatedAt: TIMESTAMP });
+      expect((await repository.findById("sub-boris"))?.assignee).toBeNull();
+    });
+
+    it("answers a list page with the same two statements however many assignees and parents it holds", async () => {
+      const prepare = vi.spyOn(DatabaseSync.prototype, "prepare");
+      try {
+        await repository.list({ ...defaultQuery, assigneeId: "boris" });
+        expect(prepare.mock.calls).toHaveLength(2);
+        prepare.mockClear();
+        await repository.list({ ...defaultQuery, parentId: "parent" });
+        await repository.list({ ...defaultQuery, perPage: 100 });
+        expect(prepare.mock.calls).toHaveLength(4);
+      } finally {
+        prepare.mockRestore();
+      }
+    });
+  });
+
+  describe("a broken link", () => {
+    function insertRaw(columns: string, values: string[]): void {
+      const raw = new DatabaseSync(join(directory, "test.db"), { enableForeignKeyConstraints: false });
+      try {
+        raw
+          .prepare(`INSERT INTO tasks (id, title, description, status, priority, created_at, updated_at, ${columns})
+            VALUES ('broken', 't', '', 'todo', 'medium', '${TIMESTAMP}', '${TIMESTAMP}', ${values.map(() => "?").join(", ")})`)
+          .run(...values);
+      } finally {
+        raw.close();
+      }
+    }
+
+    it("fails loudly, naming the task, when the assignee row is missing", async () => {
+      insertRaw("assignee_id", ["ghost"]);
+      await expect(repository.findById("broken")).rejects.toThrow("Task broken: assignee name is missing");
+      await expect(repository.list({ ...defaultQuery, assigneeId: "ghost" })).rejects.toThrow("Task broken");
+    });
+
+    it("fails loudly, naming the task, when the parent row is missing", async () => {
+      insertRaw("parent_id", ["ghost"]);
+      await expect(repository.findById("broken")).rejects.toThrow("Task broken: parent title is missing");
     });
   });
 
@@ -385,7 +492,7 @@ describe("TasksRepository", () => {
         expect(await listIds({ assigneeId: "boris" })).toEqual(["boris-todo", "sub-boris"]);
         expect(await listIds({ assigneeId: "anna" })).toEqual(["anna-done", "parent"]);
         const { items } = await repository.list({ ...defaultQuery, assigneeId: "boris" });
-        expect(items.find((task) => task.id === "sub-boris")?.parentId).toBe("parent");
+        expect(items.find((task) => task.id === "sub-boris")?.parent?.id).toBe("parent");
       });
 
       it("counts only the member's tasks", async () => {

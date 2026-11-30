@@ -19,13 +19,18 @@ export {
 export { taskPageSchema, taskSchema } from "./task.schema";
 export type {
   Task,
+  TaskAssignee,
   TaskByIdInput,
   TaskCreateInput,
+  TaskCreateRequest,
   TaskListInput,
+  TaskListRequest,
   TaskPage,
+  TaskParent,
   TaskPriority,
   TaskSortKey,
   TaskStatus,
   TaskUpdateBody,
   TaskUpdateInput,
+  TaskUpdateRequest,
 } from "./task.types";

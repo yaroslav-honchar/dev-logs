@@ -15,3 +15,8 @@ export type MemberCreateInput = z.infer<typeof memberCreateInputSchema>;
 export type MemberByIdInput = z.infer<typeof memberByIdInputSchema>;
 
 export type MemberListInput = z.infer<typeof memberListInputSchema>;
+
+// What a caller sends: the input side of the schema (defaults not yet filled in), for code that has no `zod`.
+export type MemberCreateRequest = z.input<typeof memberCreateInputSchema>;
+
+export type MemberListRequest = z.input<typeof memberListInputSchema>;

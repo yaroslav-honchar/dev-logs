@@ -7,13 +7,16 @@ import {
   taskSortKeySchema,
 } from "@packages/contract";
 import { and, asc, count, desc, eq, isNull, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
 import { inject, injectable } from "inversify";
 
 import type { NewTask, TaskChanges, TasksListQuery, TasksListResult } from "./tasks.types";
 
 import { DbAdapter } from "../../db/db.adapter";
 import { LikePattern } from "../../db/db.like-pattern";
-import { tasks } from "../../db/schema";
+import { members, tasks } from "../../db/schema";
+
+const parents = alias(tasks, "parents");
 
 const taskColumns = {
   id: tasks.id,
@@ -22,7 +25,9 @@ const taskColumns = {
   status: tasks.status,
   priority: tasks.priority,
   parentId: tasks.parentId,
+  parentTitle: parents.title,
   assigneeId: tasks.assigneeId,
+  assigneeName: members.name,
   // Written out: in a single-table select drizzle drops table prefixes from column references, which would make
   // the inner `id` ambiguous with the subtasks' own.
   subtaskCount: sql<number>`(select count(*) from ${tasks} as subtasks where subtasks.parent_id = tasks.id)`,
@@ -34,6 +39,25 @@ const priorityRank = sql`CASE ${tasks.priority} ${sql.join(
   taskPrioritySchema.options.map((priority, rank) => sql`WHEN ${priority} THEN ${rank}`),
   sql` `,
 )} END`;
+
+type TaskRow = {
+  parentId: string | null;
+  parentTitle: string | null;
+  assigneeId: string | null;
+  assigneeName: string | null;
+} & Omit<Task, "parent" | "assignee">;
+
+// A stored id whose joined name or title is missing means a broken link (foreign keys are enforced, so this is a
+// bug or a damaged file): fail instead of showing an empty name. The message names the task, never user text.
+function toTask({ parentId, parentTitle, assigneeId, assigneeName, ...task }: TaskRow): Task {
+  if (parentId !== null && parentTitle === null) throw new Error(`Task ${task.id}: parent title is missing`);
+  if (assigneeId !== null && assigneeName === null) throw new Error(`Task ${task.id}: assignee name is missing`);
+  return {
+    ...task,
+    parent: parentId === null ? null : { id: parentId, title: parentTitle as string },
+    assignee: assigneeId === null ? null : { id: assigneeId, name: assigneeName as string },
+  };
+}
 
 function buildParentCondition({ parentId, assigneeId }: TasksListQuery) {
   if (parentId !== undefined) return eq(tasks.parentId, parentId);
@@ -76,23 +100,32 @@ export class TasksRepository {
       this.database.client
         .select(taskColumns)
         .from(tasks)
+        .leftJoin(parents, eq(tasks.parentId, parents.id))
+        .leftJoin(members, eq(tasks.assigneeId, members.id))
         .where(where)
         .orderBy(...buildOrderBy(query))
         .limit(query.perPage)
         .offset((query.page - 1) * query.perPage),
       this.database.client.select({ total: count() }).from(tasks).where(where),
     ]);
-    return { items, itemCount: total?.total ?? 0 };
+    return { items: items.map(toTask), itemCount: total?.total ?? 0 };
   }
 
   async create(task: NewTask): Promise<Task> {
     await this.database.client.insert(tasks).values(task);
-    return { ...task, subtaskCount: 0 };
+    const created = await this.findById(task.id);
+    if (created === undefined) throw new Error(`Task ${task.id}: not found after insert`);
+    return created;
   }
 
   async findById(id: string): Promise<Task | undefined> {
-    const [task] = await this.database.client.select(taskColumns).from(tasks).where(eq(tasks.id, id));
-    return task;
+    const [row] = await this.database.client
+      .select(taskColumns)
+      .from(tasks)
+      .leftJoin(parents, eq(tasks.parentId, parents.id))
+      .leftJoin(members, eq(tasks.assigneeId, members.id))
+      .where(eq(tasks.id, id));
+    return row && toTask(row);
   }
 
   async update(id: string, changes: TaskChanges): Promise<Task | undefined> {

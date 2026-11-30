@@ -1,29 +1,15 @@
-import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 
 import express from "express";
 import { Container } from "inversify";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { pino } from "pino";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { AppFactory } from "../../app";
-import { appModule } from "../../app.module";
-import { ConfigService } from "../../config/config.service";
-import { CONFIG_SOURCE_TOKEN } from "../../config/config.tokens";
-import { DbAdapter } from "../../db/db.adapter";
-import { dbModule } from "../../db/db.module";
-import { membersModule } from "../../modules/members";
-import { tasksModule } from "../../modules/tasks";
-import { clockModule } from "../clock/clock.module";
 import { LOGGER_REDACT_PATHS, LOGGER_REDACTED_VALUE } from "../logger/logger.constants";
-import { loggerModule } from "../logger/logger.module";
 import { LoggerService } from "../logger/logger.service";
 import { ErrorHandlerMiddleware } from "../middleware/error-handler.middleware";
-import { middlewareModule } from "../middleware/middleware.module";
+import { TestApp } from "../testing/test-app";
 import { ERROR_LOG_MESSAGE } from "./errors.constants";
 import { errorsModule } from "./errors.module";
 
@@ -48,46 +34,18 @@ function errorEntries(): Record<string, unknown>[] {
 }
 
 describe("error answers of the API", () => {
-  let directory: string;
-  let databasePath: string;
-  let server: Server;
+  let app: TestApp;
   let baseUrl: string;
 
   beforeEach(async () => {
     CapturingLogger.lines.length = 0;
-    directory = mkdtempSync(join(tmpdir(), "devlog-errors-test-"));
-    databasePath = join(directory, "test.db");
-    const container = new Container();
-    container.bind(CONFIG_SOURCE_TOKEN).toConstantValue({
-      OPENAI_API_KEY: "test",
-      API_HOST: "127.0.0.1",
-      API_PORT: "4000",
-      DATABASE_PATH: databasePath,
+    app = await TestApp.start("127.0.0.1", (container) => {
+      container.rebind(LoggerService).to(CapturingLogger).inSingletonScope();
     });
-    container.bind(ConfigService).toSelf().inSingletonScope();
-    container.load(
-      dbModule,
-      clockModule,
-      errorsModule,
-      loggerModule,
-      middlewareModule,
-      tasksModule,
-      membersModule,
-      appModule,
-    );
-    container.rebind(LoggerService).to(CapturingLogger).inSingletonScope();
-    await container.get(DbAdapter).migrate();
-    const listening = container.get(AppFactory).create().listen(0, "127.0.0.1");
-    server = listening;
-    await new Promise((resolve) => listening.once("listening", resolve));
-    baseUrl = `http://127.0.0.1:${(listening.address() as AddressInfo).port}`;
+    baseUrl = app.baseUrl;
   });
 
-  afterEach(async () => {
-    server.closeAllConnections();
-    await new Promise((resolve) => server.close(resolve));
-    rmSync(directory, { recursive: true, force: true });
-  });
+  afterEach(() => app.stop());
 
   function post(path: string, body: string): Promise<Response> {
     return fetch(baseUrl + path, { method: "POST", headers: { "content-type": "application/json" }, body });
@@ -95,7 +53,7 @@ describe("error answers of the API", () => {
 
   it("answers an unexpected failure during a create with a generic 500 and one log entry without task text", async () => {
     // A second connection removes the table: the create fails inside the query layer.
-    const other = new DatabaseSync(databasePath);
+    const other = new DatabaseSync(app.databasePath);
     other.exec("DROP TABLE tasks");
     other.close();
 
@@ -177,7 +135,7 @@ describe("error answers of the API", () => {
   it("answers a form or text/plain create with 415 and stores nothing; a JSON create still works", async () => {
     const form = await fetch(`${baseUrl}/tasks`, {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", "origin": "https://other.example" },
+      headers: { "content-type": "application/x-www-form-urlencoded" },
       body: "title=csrf-form",
     });
     const plain = await fetch(`${baseUrl}/tasks`, { method: "POST", body: JSON.stringify({ title: "csrf-plain" }) });
@@ -217,7 +175,8 @@ describe("error answers of the API", () => {
 
     expect(simple.headers.get("access-control-allow-origin")).toBeNull();
     expect(preflight.headers.get("access-control-allow-origin")).toBeNull();
-    expect(preflight.status).toBe(404);
+    expect(simple.status).toBe(403);
+    expect(preflight.status).toBe(403);
   });
 
   it("answers a too large body with PAYLOAD_TOO_LARGE and an invalid one with BAD_REQUEST, without error logs", async () => {

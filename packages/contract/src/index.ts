@@ -1,4 +1,6 @@
 export { contract } from "./contract";
+export { ERROR_TRANSPORT } from "./contracts/errors";
+export type { ErrorTransportCode } from "./contracts/errors";
 export {
   MEMBER_DEFAULT_SORT_KEY,
   MEMBER_DEFAULT_SORT_ORDER,
@@ -16,7 +18,9 @@ export type {
   Member,
   MemberByIdInput,
   MemberCreateInput,
+  MemberCreateRequest,
   MemberListInput,
+  MemberListRequest,
   MemberPage,
   MemberSortKey,
 } from "./schemas/member";
@@ -54,13 +58,18 @@ export {
 } from "./schemas/task";
 export type {
   Task,
+  TaskAssignee,
   TaskByIdInput,
   TaskCreateInput,
+  TaskCreateRequest,
   TaskListInput,
+  TaskListRequest,
   TaskPage,
+  TaskParent,
   TaskPriority,
   TaskSortKey,
   TaskStatus,
   TaskUpdateBody,
   TaskUpdateInput,
+  TaskUpdateRequest,
 } from "./schemas/task";
