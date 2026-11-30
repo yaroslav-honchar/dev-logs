@@ -1,6 +1,6 @@
-import type { LlmCallOptions, LlmClient, LlmRequest, LlmResponse } from "./llm.types";
+import type { LlmCallOptions, LlmClient, LlmRequest, LlmResponse } from "../llm/llm.types";
 
-import { LlmProviderError, type LlmProviderFailureKind } from "./llm.errors";
+import { LlmProviderError, type LlmProviderFailureKind } from "../llm/llm.errors";
 
 // One prepared answer. `failure` makes the call throw a provider failure; `delayMs` makes it answer late (it ends with
 // a timeout failure when the runtime aborts it first).

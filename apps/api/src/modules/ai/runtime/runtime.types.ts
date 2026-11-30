@@ -9,7 +9,8 @@ export interface AgentTool<Parameters extends z.ZodType = z.ZodType> {
   // Arguments are validated against this before `run` is called; a tool never sees unchecked arguments.
   readonly parameters: Parameters;
   // The result goes back to the model as JSON. A tool reaches data only through services.
-  run(args: z.output<Parameters>): Promise<unknown>;
+  // `signal` is aborted when the run's time is used up; a tool that can stop early should honour it.
+  run(args: z.output<Parameters>, signal?: AbortSignal): Promise<unknown>;
 }
 
 export interface AgentRunLimits {
@@ -44,5 +45,7 @@ export interface AgentRunState {
   readonly history: LlmInputItem[];
   readonly steps: AiTraceStep[];
   modelCalls: number;
+  // Tool calls seen in the run (run or refused), against `AGENT_MAX_TOOL_CALLS_PER_RUN`.
+  toolCalls: number;
   hasRepaired: boolean;
 }

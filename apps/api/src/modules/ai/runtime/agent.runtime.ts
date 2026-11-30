@@ -21,6 +21,7 @@ import {
   AGENT_FEEDBACK_REPAIR_PREFIX,
   AGENT_FEEDBACK_TOOL_ARGUMENTS_INVALID_JSON,
   AGENT_FEEDBACK_TOOL_FAILED,
+  AGENT_FEEDBACK_TOOL_LIMIT,
   AGENT_FEEDBACK_TOOL_NAME_MAX_LENGTH,
   AGENT_FEEDBACK_TOOL_REJECTED_PREFIX,
   AGENT_FEEDBACK_TOOL_UNKNOWN_PREFIX,
@@ -33,7 +34,10 @@ import {
   AGENT_NOTE_OUTPUT_INVALID_JSON,
   AGENT_NOTE_OUTPUT_TRUNCATED,
   AGENT_NOTE_PROVIDER_PREFIX,
+  AGENT_MAX_TOOL_CALLS_PER_RESPONSE,
+  AGENT_MAX_TOOL_CALLS_PER_RUN,
   AGENT_NOTE_TOOL_FAILED,
+  AGENT_NOTE_TOOL_LIMIT,
   AGENT_NOTE_TOOL_UNKNOWN,
   AGENT_TRACE_UNKNOWN_TOOL,
 } from "./runtime.constants";
@@ -67,6 +71,7 @@ export class AgentRuntime {
       history: [{ type: "message", text: request.input }],
       steps: [],
       modelCalls: 0,
+      toolCalls: 0,
       hasRepaired: false,
     };
     for (;;) {
@@ -79,7 +84,8 @@ export class AgentRuntime {
 
       if (response.toolCalls.length > 0 && !response.truncated) {
         this.recordModelCall(request, state, response, durationMs, "valid");
-        await this.runTools(request, state, response);
+        const toolsOutcome = await this.runTools(request, state, response);
+        if (toolsOutcome === "time-limit") return this.stopOnLimit(request, state, "time-limit");
         continue;
       }
       const answer = this.checkAnswer(request, response);
@@ -196,29 +202,73 @@ export class AgentRuntime {
     };
   }
 
+  // Runs the calls of one response in order. Calls over the per-response or per-run cap are refused with fixed
+  // feedback; a tool never starts or keeps running past the run's time (the run then ends as a time limit).
   private async runTools<Output>(
     request: AgentRunRequest<Output>,
     state: AgentRunState,
     response: LlmResponse,
-  ): Promise<void> {
+  ): Promise<"done" | "time-limit"> {
     state.history.push(this.assistantTurn(response));
-    for (const call of response.toolCalls) {
+    for (const [index, call] of response.toolCalls.entries()) {
       const startedAtMs = this.clock.now().getTime();
+      state.toolCalls += 1;
       const check = this.checkToolCall(request.tools ?? [], call);
+      const isOverCap = index >= AGENT_MAX_TOOL_CALLS_PER_RESPONSE || state.toolCalls > AGENT_MAX_TOOL_CALLS_PER_RUN;
+      if (isOverCap) {
+        const tool = check.isValid ? check.tool.name : check.tool;
+        this.recordTool(request, state, tool, "rejected", startedAtMs, AGENT_NOTE_TOOL_LIMIT);
+        state.history.push({ type: "tool-result", callId: call.callId, output: AGENT_FEEDBACK_TOOL_LIMIT });
+        continue;
+      }
       if (!check.isValid) {
         this.recordTool(request, state, check.tool, "rejected", startedAtMs, check.note);
         state.history.push({ type: "tool-result", callId: call.callId, output: check.feedback });
         continue;
       }
+      const remainingMs = this.remainingMs(request, state);
+      if (remainingMs <= 0) return this.recordToolTimeLimit(request, state, check.tool.name, startedAtMs);
       try {
-        const result = await check.tool.run(check.args);
+        const result = await this.runToolWithin(check.tool, check.args, remainingMs);
         this.recordTool(request, state, check.tool.name, "valid", startedAtMs);
         state.history.push({ type: "tool-result", callId: call.callId, output: JSON.stringify(result) ?? "null" });
-      } catch {
+      } catch (error) {
+        if (error instanceof CallDeadlineError) {
+          return this.recordToolTimeLimit(request, state, check.tool.name, startedAtMs);
+        }
         // The tool's own failure: the model is told it failed, the error text goes nowhere.
         this.recordTool(request, state, check.tool.name, "failed", startedAtMs, AGENT_NOTE_TOOL_FAILED);
         state.history.push({ type: "tool-result", callId: call.callId, output: AGENT_FEEDBACK_TOOL_FAILED });
       }
+    }
+    return "done";
+  }
+
+  private recordToolTimeLimit<Output>(
+    request: AgentRunRequest<Output>,
+    state: AgentRunState,
+    tool: string,
+    startedAtMs: number,
+  ): "time-limit" {
+    this.recordTool(request, state, tool, "failed", startedAtMs, AGENT_NOTE_LIMIT_TIME);
+    return "time-limit";
+  }
+
+  // The tool gets a signal that is aborted when the run's time is up, and the run stops waiting at that moment even
+  // if the tool ignores the signal.
+  private async runToolWithin(tool: AgentTool, args: unknown, timeoutMs: number): Promise<unknown> {
+    const controller = new AbortController();
+    let timer: NodeJS.Timeout | undefined;
+    const deadline = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        reject(new CallDeadlineError());
+      }, timeoutMs);
+    });
+    try {
+      return await Promise.race([tool.run(args, controller.signal), deadline]);
+    } finally {
+      clearTimeout(timer);
     }
   }
 

@@ -2,6 +2,9 @@ import { ContainerModule } from "inversify";
 import OpenAI from "openai";
 
 import { ConfigService } from "../../config/config.service";
+import { TaskImprovementPrompt } from "./agents/task-improvement/prompt";
+import { TaskImprovementService } from "./agents/task-improvement/service";
+import { AiRouter } from "./ai.router";
 import { LLM_CLIENT_TOKEN, OPENAI_SDK_TOKEN } from "./llm/llm.tokens";
 import { OpenAiLlmClient } from "./llm/openai.llm-client";
 import { AgentIssueFormatter } from "./runtime/agent-issue.formatter";
@@ -15,4 +18,7 @@ export const aiModule = new ContainerModule(({ bind }) => {
   bind(LLM_CLIENT_TOKEN).to(OpenAiLlmClient).inSingletonScope();
   bind(AgentIssueFormatter).toSelf().inSingletonScope();
   bind(AgentRuntime).toSelf().inSingletonScope();
+  bind(TaskImprovementPrompt).toSelf().inSingletonScope();
+  bind(TaskImprovementService).toSelf().inSingletonScope();
+  bind(AiRouter).toSelf().inSingletonScope();
 });

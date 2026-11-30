@@ -35,6 +35,8 @@ export class OpenAiLlmClient implements LlmClient {
     return this.toResponse(response);
   }
 
+  // Builds the whole request, so a schema the provider's strict format cannot take throws here (a bug, a 500): the test
+  // of the real feature schemas (`openai.llm-client.test.ts`) is what catches it before it ships.
   private toParams(request: LlmRequest) {
     return {
       model: request.model,
@@ -43,6 +45,8 @@ export class OpenAiLlmClient implements LlmClient {
       max_output_tokens: request.maxOutputTokens,
       // The runtime keeps the conversation itself; nothing is stored at the provider.
       store: false,
+      // Nothing is stored, so a replayed reasoning item can only be resolved from its own encrypted content.
+      include: ["reasoning.encrypted_content" as const],
       text: { format: zodTextFormat(request.output.schema, request.output.name) },
       ...(request.tools.length > 0 && {
         tools: request.tools.map((tool) =>

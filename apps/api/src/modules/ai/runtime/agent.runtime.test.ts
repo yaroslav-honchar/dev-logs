@@ -7,10 +7,15 @@ import type { AgentRunLimits, AgentRunRequest, AgentTool } from "./runtime.types
 import { SystemClock } from "../../../shared/clock/system-clock";
 import { LoggerService } from "../../../shared/logger/logger.service";
 import { AiUnavailableError, InvalidAgentOutputError } from "../ai.errors";
-import { FakeLlmClient, type FakeLlmReply } from "../llm/fake.llm-client";
+import { FakeLlmClient, type FakeLlmReply } from "../testing/fake.llm-client";
 import { AgentIssueFormatter } from "./agent-issue.formatter";
 import { AgentRuntime } from "./agent.runtime";
-import { AGENT_CALL_TIMEOUT_MS } from "./runtime.constants";
+import {
+  AGENT_CALL_TIMEOUT_MS,
+  AGENT_FEEDBACK_TOOL_LIMIT,
+  AGENT_MAX_TOOL_CALLS_PER_RESPONSE,
+  AGENT_MAX_TOOL_CALLS_PER_RUN,
+} from "./runtime.constants";
 
 class RecordingLogger extends LoggerService {
   readonly entries: { fields: object; message: string }[] = [];
@@ -227,7 +232,7 @@ describe("AgentRuntime", () => {
 
       const result = await runtime.run(request({ tools: [countTool(run)] }));
 
-      expect(run).toHaveBeenCalledWith({ count: 3 });
+      expect(run).toHaveBeenCalledWith({ count: 3 }, expect.any(AbortSignal));
       expect(result.trace.steps.map((step) => [step.kind, step.outcome])).toEqual([
         ["model-call", "valid"],
         ["tool-call", "valid"],
@@ -366,6 +371,73 @@ describe("AgentRuntime", () => {
         ["tool-call", "valid"],
         ["model-call", "failed"],
       ]);
+    });
+  });
+
+  describe("tool limits", () => {
+    const manyCalls = (count: number, prefix = "c"): FakeLlmReply => ({
+      toolCalls: Array.from({ length: count }, (_, index) => ({ callId: `${prefix}${index}`, name: "count", arguments: '{"count":1}' })),
+    });
+
+    it("runs only the first calls of one response and refuses the rest with fixed feedback", async () => {
+      const run = vi.fn(() => Promise.resolve({ ok: true }));
+      const { client, runtime } = setup([manyCalls(AGENT_MAX_TOOL_CALLS_PER_RESPONSE + 3), { text: validAnswer }]);
+
+      const result = await runtime.run(request({ tools: [countTool(run)] }));
+
+      expect(result.status).toBe("completed");
+      expect(run).toHaveBeenCalledTimes(AGENT_MAX_TOOL_CALLS_PER_RESPONSE);
+      const refused = result.trace.steps.filter((step) => step.kind === "tool-call" && step.outcome === "rejected");
+      expect(refused).toHaveLength(3);
+      expect(refused[0]).toMatchObject({ tool: "count", note: "tool:limit" });
+      const answers = (client.calls[1]?.input ?? []).filter((item) => item.type === "tool-result");
+      expect(answers).toHaveLength(AGENT_MAX_TOOL_CALLS_PER_RESPONSE + 3);
+      expect(answers.at(-1)).toMatchObject({ output: AGENT_FEEDBACK_TOOL_LIMIT });
+    });
+
+    it("refuses calls over the cap of the whole run", async () => {
+      const run = vi.fn(() => Promise.resolve({ ok: true }));
+      const perResponse = AGENT_MAX_TOOL_CALLS_PER_RESPONSE;
+      const rounds = Math.ceil(AGENT_MAX_TOOL_CALLS_PER_RUN / perResponse) + 1;
+      const { runtime } = setup((index) => (index < rounds ? manyCalls(perResponse, `r${index}-`) : { text: validAnswer }));
+
+      const limits = { ...LIMITS, maxSteps: rounds + 1 };
+      const result = await runtime.run(request({ tools: [countTool(run)], limits }));
+
+      expect(result.status).toBe("completed");
+      expect(run).toHaveBeenCalledTimes(AGENT_MAX_TOOL_CALLS_PER_RUN);
+    });
+
+    it("does not start a tool when the run's time is used up, and ends as a time limit", async () => {
+      const run = vi.fn(() => Promise.resolve({ ok: true }));
+      const { client, runtime } = setup([{ ...toolCall("c1", "count", { count: 1 }), delayMs: 5_000 }, { text: validAnswer }]);
+      const outcome = runtime.run(request({ tools: [countTool(run)], limits: { ...LIMITS, overallTimeoutMs: 5_000 } }));
+
+      await vi.advanceTimersByTimeAsync(5_000);
+      const result = await outcome;
+
+      expect(result.status).toBe("time-limit");
+      expect(run).not.toHaveBeenCalled();
+      expect(client.calls).toHaveLength(1);
+    });
+
+    it("aborts a tool that runs past the run's time: it gets the signal and the run ends as a time limit", async () => {
+      let received: AbortSignal | undefined;
+      const slow = vi.fn((_args: unknown, signal?: AbortSignal) => {
+        received = signal;
+        return new Promise<never>(() => undefined);
+      });
+      const { client, runtime } = setup([toolCall("c1", "count", { count: 1 }), { text: validAnswer }]);
+      const limits = { ...LIMITS, overallTimeoutMs: 8_000 };
+      const outcome = runtime.run(request({ tools: [countTool(slow)], limits }));
+
+      await vi.advanceTimersByTimeAsync(8_000);
+      const result = await outcome;
+
+      expect(result.status).toBe("time-limit");
+      expect(received?.aborted).toBe(true);
+      expect(client.calls).toHaveLength(1);
+      expect(result.trace.steps.at(-1)).toMatchObject({ kind: "tool-call", outcome: "failed", note: "limit:time" });
     });
   });
 

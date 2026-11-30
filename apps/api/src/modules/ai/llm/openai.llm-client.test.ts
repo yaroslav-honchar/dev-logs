@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import type { LlmRequest } from "./llm.types";
 
+import { taskImprovementOutputSchema } from "../agents/task-improvement/schema";
 import { LlmProviderError } from "./llm.errors";
 import { OpenAiLlmClient, type OpenAiSdk } from "./openai.llm-client";
 
@@ -77,11 +78,31 @@ describe("OpenAiLlmClient", () => {
         instructions: "be careful",
         max_output_tokens: 1234,
         store: false,
+        include: ["reasoning.encrypted_content"],
         input: [{ role: "user", content: "hello" }],
         text: { format: { type: "json_schema", name: "answer", strict: true } },
       });
       expect(params).not.toHaveProperty("tools");
       expect(options.signal).toBe(signal);
+    });
+
+    // A conversion failure throws synchronously from the params builder: a programming error (a 500 for every call),
+    // so it must be found here, with the real schema, and not in production.
+    it("builds strict structured output from the real task-improvement schema with every field required", async () => {
+      const { client, create } = setup(vi.fn(() => Promise.resolve({ status: "completed", output: [] })));
+
+      const output = { name: "task_improvement", schema: taskImprovementOutputSchema };
+      await client.generate({ ...request, output }, { signal });
+
+      interface Format {
+        schema: { required: string[]; properties: object; additionalProperties: boolean };
+      }
+      const [params] = create.mock.calls[0] as [{ text: { format: Format } }];
+      const { format } = params.text;
+      expect(format).toMatchObject({ type: "json_schema", strict: true });
+      expect(format.schema.additionalProperties).toBe(false);
+      expect(format.schema.required.sort()).toEqual(Object.keys(format.schema.properties).sort());
+      expect(format.schema.required).toEqual(expect.arrayContaining(["title", "description"]));
     });
 
     it("offers tools as strict functions built from their zod schemas", async () => {
