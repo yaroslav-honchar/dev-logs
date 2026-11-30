@@ -1,0 +1,131 @@
+"use client";
+
+import type { ReactNode } from "react";
+
+import { useId, useRef, useState } from "react";
+
+import { Alert, AlertDescription } from "../../../shared/ui/alert";
+import { Button } from "../../../shared/ui/button";
+import { Input } from "../../../shared/ui/input";
+import { Label } from "../../../shared/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../shared/ui/select";
+import { Textarea } from "../../../shared/ui/textarea";
+import { TASK_PRIORITY_LABELS, TASK_STATUS_LABELS } from "../config";
+import { type TaskDraft, TaskFieldHints, type TaskFieldHintSet } from "../lib";
+import { taskPrioritySchema, taskStatusSchema } from "../model";
+
+export interface TaskFormAssigneeProps {
+  value: string | null;
+  onChange: (assigneeId: string | null) => void;
+}
+
+interface TaskFormProps {
+  initial: TaskDraft;
+  submitLabel: string;
+  pendingLabel: string;
+  isPending: boolean;
+  error?: string;
+  onSubmit: (draft: TaskDraft) => void;
+  onCancel: () => void;
+  // The assignee picker comes from the member entity; a task entity cannot import it, so the feature hands it in.
+  renderAssignee: (props: TaskFormAssigneeProps) => ReactNode;
+}
+
+// The fields of the create and edit forms. The typed input stays in this component's state until the form is closed,
+// whatever the save answers.
+export function TaskForm(props: TaskFormProps) {
+  const { initial, submitLabel, pendingLabel, isPending, error, onSubmit, onCancel, renderAssignee } = props;
+  const fieldId = useId();
+  const titleRef = useRef<HTMLInputElement>(null);
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const [draft, setDraft] = useState(initial);
+  const [hints, setHints] = useState<TaskFieldHintSet>({});
+
+  function change(patch: Partial<TaskDraft>, hintField?: keyof TaskFieldHintSet) {
+    setDraft((current) => ({ ...current, ...patch }));
+    if (hintField !== undefined) setHints((current) => ({ ...current, [hintField]: undefined }));
+  }
+
+  function submit() {
+    const found = TaskFieldHints.check(draft);
+    setHints(found);
+    if (found.title !== undefined) return titleRef.current?.focus();
+    if (found.description !== undefined) return descriptionRef.current?.focus();
+    onSubmit(draft);
+  }
+
+  return (
+    <form
+      className="flex flex-col gap-4"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+    >
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`${fieldId}-title`}>Title</Label>
+        <Input
+          id={`${fieldId}-title`}
+          ref={titleRef}
+          value={draft.title}
+          autoComplete="off"
+          aria-invalid={hints.title !== undefined}
+          aria-describedby={hints.title === undefined ? undefined : `${fieldId}-title-hint`}
+          onChange={(event) => change({ title: event.target.value }, "title")}
+        />
+        <FieldHint id={`${fieldId}-title-hint`} text={hints.title} />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`${fieldId}-description`}>Description</Label>
+        <Textarea
+          id={`${fieldId}-description`}
+          ref={descriptionRef}
+          value={draft.description}
+          rows={5}
+          aria-invalid={hints.description !== undefined}
+          aria-describedby={hints.description === undefined ? undefined : `${fieldId}-description-hint`}
+          onChange={(event) => change({ description: event.target.value }, "description")}
+        />
+        <FieldHint id={`${fieldId}-description-hint`} text={hints.description} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`${fieldId}-status`}>Status</Label>
+          <Select value={draft.status} onValueChange={(status) => change({ status: taskStatusSchema.parse(status) })}>
+            <SelectTrigger id={`${fieldId}-status`} className="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {taskStatusSchema.options.map((status) => (
+                <SelectItem key={status} value={status}>{TASK_STATUS_LABELS[status]}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`${fieldId}-priority`}>Priority</Label>
+          <Select
+            value={draft.priority}
+            onValueChange={(priority) => change({ priority: taskPrioritySchema.parse(priority) })}
+          >
+            <SelectTrigger id={`${fieldId}-priority`} className="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {taskPrioritySchema.options.map((priority) => (
+                <SelectItem key={priority} value={priority}>{TASK_PRIORITY_LABELS[priority]}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+      {renderAssignee({ value: draft.assigneeId, onChange: (assigneeId) => change({ assigneeId }) })}
+      {error !== undefined && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+        <Button type="submit" disabled={isPending}>{isPending ? pendingLabel : submitLabel}</Button>
+      </div>
+    </form>
+  );
+}
+
+function FieldHint({ id, text }: { id: string; text?: string }) {
+  return <p id={id} aria-live="polite" className="text-destructive text-sm empty:hidden">{text}</p>;
+}

@@ -2,6 +2,7 @@
 
 import { TASK_LIST_DEFAULT_OPTIONS, TaskRow, type TaskListOptions, useTasks } from "../../../entities/task";
 import { useCurrentMember } from "../../../features/current-member";
+import { TaskCreateButton } from "../../../features/task-create";
 import { TasksFilter, TasksFilterRules } from "../../../features/tasks-filter";
 import { toBffFailure } from "../../../shared/bff";
 import { cn } from "../../../shared/lib";
@@ -99,8 +100,7 @@ function TaskListEmpty({ options, onOptionsChange }: TaskListProps) {
   return (
     <div className="flex flex-wrap items-center gap-3">
       <p className="text-muted-foreground">There are no tasks yet.</p>
-      <Button type="button" disabled aria-describedby="task-create-note">Create a task</Button>
-      <p id="task-create-note" className="text-muted-foreground text-sm">Creating tasks arrives in the next step.</p>
+      <TaskCreateButton label="Create a task" />
     </div>
   );
 }

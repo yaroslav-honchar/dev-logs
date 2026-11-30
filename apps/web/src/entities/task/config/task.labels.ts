@@ -1,5 +1,7 @@
 import type { PaginationSortOrder, TaskPriority, TaskSortKey, TaskStatus } from "@packages/contract";
 
+import { TASK_MAX_DESCRIPTION_LENGTH, TASK_MAX_TITLE_LENGTH } from "@packages/contract";
+
 export const TASK_STATUS_LABELS = {
   "todo": "To do",
   "in-progress": "In progress",
@@ -24,3 +26,15 @@ export const TASK_SORT_CHOICES: readonly TaskSortChoice[] = [
   { sortKey: "priority", sortOrder: "desc", label: "Highest priority first" },
   { sortKey: "priority", sortOrder: "asc", label: "Lowest priority first" },
 ];
+
+export const TASK_HINTS = {
+  titleEmpty: "Enter a title.",
+  titleTooLong: `The title can have at most ${TASK_MAX_TITLE_LENGTH} characters.`,
+  descriptionTooLong: `The description can have at most ${TASK_MAX_DESCRIPTION_LENGTH} characters.`,
+} as const;
+
+export const TASK_WRITE_FAILURE_MESSAGES = {
+  unavailable: "The server could not be reached. Nothing was saved. Try again.",
+  badRequest: "The server did not accept these values. Nothing was saved.",
+  internal: "Something went wrong. Nothing was saved. Try again.",
+} as const;

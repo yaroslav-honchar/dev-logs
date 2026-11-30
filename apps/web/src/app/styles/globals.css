@@ -79,4 +79,11 @@
   * {
     @apply border-border outline-ring/50;
   }
+
+  /* Links have no ring of their own: the default outline takes the faint ring colour, so make it strong. */
+  a:focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
 }

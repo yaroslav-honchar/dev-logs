@@ -24,4 +24,10 @@ describe("taskKeys", () => {
 
     expect(taskKeys.list(first)).not.toEqual(taskKeys.list(second));
   });
+
+  it("nests the detail key under the entity key, apart from the lists", () => {
+    expect(taskKeys.detail("a").slice(0, 2)).toEqual(taskKeys.details());
+    expect(taskKeys.details()).not.toEqual(taskKeys.lists());
+    expect(taskKeys.detail("a")).not.toEqual(taskKeys.detail("b"));
+  });
 });

@@ -1,1 +1,1 @@
-export { useTasks } from "./task.queries";
+export { useSubtasks, useTask, useTasks } from "./task.queries";

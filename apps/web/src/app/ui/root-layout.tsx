@@ -1,26 +1,19 @@
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
 
-import { HydrationBoundary } from "@tanstack/react-query";
-import { cookies } from "next/headers";
-
-import { CurrentMemberCookie } from "../../features/current-member";
 import "../styles/globals.css";
-import { CurrentMemberPrefetch } from "../lib/current-member-prefetch";
-import { AppShell } from "./app-shell";
-import { CurrentMemberGate } from "./current-member-gate";
+import { CurrentMemberBoundary } from "./current-member-boundary";
+import { CurrentMemberFallback } from "./current-member-fallback";
 import { QueryProvider } from "./query-provider";
 
-export async function RootLayout({ children }: { children: ReactNode }) {
-  const { memberId, state } = await CurrentMemberPrefetch.run(CurrentMemberCookie.read(await cookies()));
+// The member lookup waits for the API, so it sits under Suspense: the first bytes (and a loading state) go out at once.
+export function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body className="bg-background text-foreground min-h-screen antialiased">
         <QueryProvider>
-          <HydrationBoundary state={state}>
-            <CurrentMemberGate memberId={memberId}>
-              <AppShell>{children}</AppShell>
-            </CurrentMemberGate>
-          </HydrationBoundary>
+          <Suspense fallback={<CurrentMemberFallback />}>
+            <CurrentMemberBoundary>{children}</CurrentMemberBoundary>
+          </Suspense>
         </QueryProvider>
       </body>
     </html>

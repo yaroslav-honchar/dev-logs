@@ -11,7 +11,7 @@ import { TaskStatusBadge } from "./task-status";
 export function TaskRow({ task }: { task: Task }) {
   return (
     <li className="flex flex-col gap-1.5 px-4 py-3">
-      <span className="font-medium break-words">{task.title}</span>
+      <Link href={`/tasks/${task.id}`} className="font-medium break-words underline-offset-2 hover:underline">{task.title}</Link>
       {task.parent !== null && (
         <span className="text-muted-foreground text-sm break-words">
           Subtask of
@@ -30,7 +30,7 @@ export function TaskRow({ task }: { task: Task }) {
           {" "}
           <TaskDate iso={task.createdAt} />
         </span>
-        <span>{TaskFormat.subtasks(task.subtaskCount)}</span>
+        {task.parent === null && <span>{TaskFormat.subtasks(task.subtaskCount)}</span>}
       </div>
     </li>
   );

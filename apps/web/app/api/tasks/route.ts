@@ -1,3 +1,4 @@
+import { taskPageSchema } from "@packages/contract";
 import { cookies } from "next/headers";
 
 import { TaskListQuery } from "../../../src/entities/task";
@@ -8,5 +9,5 @@ export async function GET(request: Request) {
   const memberId = CurrentMemberCookie.read(await cookies());
   const input = TaskListQuery.readRequest(Object.fromEntries(new URL(request.url).searchParams), memberId);
   if (!input.success) return respondWith({ ok: false, error: ApiFailureMapper.fromIssues(input.issues) });
-  return respondWith(await callApi((client) => client.tasks.list(input.data)));
+  return respondWith(await callApi(async (client) => taskPageSchema.parse(await client.tasks.list(input.data))));
 }
