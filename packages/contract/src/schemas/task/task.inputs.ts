@@ -60,4 +60,6 @@ export const taskListInputSchema = createPaginationOptionsSchema({
   parentId: taskIdSchema.optional(),
   // A member id or "unassigned". With it the list returns tasks of any level, not only top-level ones.
   assigneeId: z.union([memberIdSchema, z.literal(TASK_UNASSIGNED_FILTER)]).optional(),
+  // Tasks created at or after this moment (inclusive); a UTC or offset date-time, a future one is valid.
+  createdFrom: z.iso.datetime({ offset: true }).optional(),
 });

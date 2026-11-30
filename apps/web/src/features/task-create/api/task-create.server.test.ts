@@ -15,6 +15,7 @@ const TASK = {
   assignee: null,
   parent: null,
   subtaskCount: 0,
+  subtaskDoneCount: 0,
   createdAt: "2026-11-30T10:00:00.000Z",
   updatedAt: "2026-11-30T10:00:00.000Z",
 };

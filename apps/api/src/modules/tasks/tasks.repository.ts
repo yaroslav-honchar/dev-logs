@@ -5,8 +5,9 @@ import {
   TASK_UNASSIGNED_FILTER,
   taskPrioritySchema,
   taskSortKeySchema,
+  taskStatusSchema,
 } from "@packages/contract";
-import { and, asc, count, desc, eq, isNull, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { inject, injectable } from "inversify";
 
@@ -31,6 +32,7 @@ const taskColumns = {
   // Written out: in a single-table select drizzle drops table prefixes from column references, which would make
   // the inner `id` ambiguous with the subtasks' own.
   subtaskCount: sql<number>`(select count(*) from ${tasks} as subtasks where subtasks.parent_id = tasks.id)`,
+  subtaskDoneCount: sql<number>`(select count(*) from ${tasks} as subtasks where subtasks.parent_id = tasks.id and subtasks.status = ${taskStatusSchema.enum.done})`,
   createdAt: tasks.createdAt,
   updatedAt: tasks.updatedAt,
 };
@@ -70,12 +72,19 @@ function buildAssigneeCondition({ assigneeId }: TasksListQuery) {
   return assigneeId === TASK_UNASSIGNED_FILTER ? isNull(tasks.assigneeId) : eq(tasks.assigneeId, assigneeId);
 }
 
+// `created_at` holds UTC ISO text with milliseconds (`Date.toISOString()`), so the offset form of the option is
+// converted to that shape and compared as text; `tasks_created_at_idx` serves the range.
+function buildCreatedFromCondition({ createdFrom }: TasksListQuery) {
+  return createdFrom === undefined ? undefined : gte(tasks.createdAt, new Date(createdFrom).toISOString());
+}
+
 function buildWhere(query: TasksListQuery) {
   const { status, search } = query;
   const pattern = search === undefined ? undefined : new LikePattern(search);
   return and(
     buildParentCondition(query),
     buildAssigneeCondition(query),
+    buildCreatedFromCondition(query),
     status === undefined ? undefined : eq(tasks.status, status),
     pattern === undefined
       ? undefined

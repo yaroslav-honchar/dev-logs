@@ -56,6 +56,8 @@ class FakeTasksRepository implements Pick<TasksRepository, keyof TasksRepository
       parent: parent ? { id: parent.id, title: parent.title } : null,
       assignee: assigneeId === null ? null : { id: assigneeId, name: `Member ${assigneeId}` },
       subtaskCount: [...this.tasks.values()].filter((other) => other.parentId === task.id).length,
+      subtaskDoneCount: [...this.tasks.values()].filter((other) => other.parentId === task.id && other.status === "done")
+        .length,
     };
   }
 }
@@ -110,6 +112,7 @@ describe("TasksService", () => {
         parent: null,
         assignee: null,
         subtaskCount: 0,
+        subtaskDoneCount: 0,
         createdAt: START.toISOString(),
         updatedAt: START.toISOString(),
       });

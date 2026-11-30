@@ -14,6 +14,7 @@ const TASK: Task = {
   parent: null,
   assignee: { id: "0190f0a0-0000-7000-8000-000000000001", name: "Anna" },
   subtaskCount: 0,
+  subtaskDoneCount: 0,
   createdAt: "2026-11-30T10:00:00.000Z",
   updatedAt: "2026-11-30T10:00:00.000Z",
 };

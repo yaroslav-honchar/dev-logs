@@ -1,6 +1,6 @@
 import type { Task, TaskListInput } from "@packages/contract";
 
-export type NewTask = Omit<Task, "subtaskCount" | "parent" | "assignee"> & {
+export type NewTask = Omit<Task, "subtaskCount" | "subtaskDoneCount" | "parent" | "assignee"> & {
   parentId: string | null;
   assigneeId: string | null;
 };

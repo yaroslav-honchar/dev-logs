@@ -17,6 +17,8 @@ export const taskSchema = z.object({
   parent: taskParentSchema.nullable(),
   assignee: taskAssigneeSchema.nullable(),
   subtaskCount: z.number().int().min(0),
+  // Direct subtasks with status `done`; 0 for a task without subtasks and for a subtask.
+  subtaskDoneCount: z.number().int().min(0),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
