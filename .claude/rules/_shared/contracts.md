@@ -22,7 +22,7 @@ paths:
 - Types come from `z.infer` — never hand-written duplicates on either side. Names follow "Entity first in names" (`code-style.md`).
 - Server: the oRPC OpenAPI handler (REST routes) validates input from the contract; output validation is on.
 - Apps depend on the package with `workspace:*`, so it never resolves from the npm registry.
-- Entry points of `@packages/contract`: `.` — schemas, types, `contract` (both sides); `./server` — the server side of oRPC (`implement`, the OpenAPI handler), imported only by `apps/api`; `./client` — the typed client and the OpenAPI link, imported only by `apps/web` (added in 0003). Apps never import `@orpc/*` directly; `apps/web` must not import `./server` (ESLint `no-restricted-imports`).
+- Entry points of `@packages/contract`: `.` — schemas, types, `contract` (both sides); `./server` — the server side of oRPC (`implement`, the OpenAPI handler), imported only by `apps/api`; `./client` — the typed client and the OpenAPI link, imported only by the web server's API layer in `apps/web` (never by browser code) and by `apps/api` tests that call the composed app through it. Apps never import `@orpc/*` directly; `apps/web` must not import `./server` (ESLint `no-restricted-imports`).
 - Use only the oRPC parts we need: OpenAPI handler and link, typed errors. Not without the engineer's approval: the RPC protocol/serializer, the CORS plugin, the OpenAPI reference UI plugin, zod smart coercion — all had past advisories (fixed, but not needed here).
 - Errors: oRPC typed errors declared in the contract (`.errors({ NOT_FOUND: … })`); `code` is a stable machine-readable string. No other error shape.
 - Dates are ISO strings (`z.iso.datetime()`), never `Date`.

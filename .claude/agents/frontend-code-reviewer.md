@@ -2,7 +2,7 @@
 name: frontend-code-reviewer
 description: Reviews a frontend diff (apps/web) for correctness against AC, FSD boundaries, React re-render and effect hygiene, state placement, UI states and tests. Read-only; writes its findings to .work/. Also reviews the consumer side of contract changes when asked.
 tools: Read, Grep, Glob, Bash, Write
-model: opus
+model: sonnet
 color: yellow
 ---
 

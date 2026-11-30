@@ -7,6 +7,15 @@ description: Entry point for any development task in DevLog — validate the tas
 
 The main session runs this skill. It orchestrates and never writes code. Every subagent gets a 5-block brief (role · input files · prohibitions · output format · size limit) and starts with a clean context, so all state lives in files: the committed task file `tasks/<task>.md` (goal, AC, phases, decisions) and working material in `.work/<task>/` (gate output, reviews, triage, QA runs).
 
+## Cost rules (apply to every flow)
+- **One session per phase.** State lives in files, so after a phase is committed the engineer starts a new session ("task <id>, phase <N>; state in `tasks/<task>.md` and `.work/<task>/`"). A long main-session context is the largest cost.
+- **Briefs name AC IDs and files**, not "read the whole task file"; reports ≤ 30 lines unless the brief says otherwise.
+- **One implementer brief per phase** when the phase is small (≤ ~3 steps, one side); otherwise one brief per step, as below.
+- **Risk-based review**: the side's code reviewer always; a security reviewer only when the diff touches inputs, routes, queries, config or rendering of user/AI content; the other side's reviewer only when the contract changes; `finding-verifier` only for `critical` findings.
+- **Triage of a small review** (≤ ~8 findings, no critical) is done by the main session from the reports, not by a separate agent; the engineer still decides every invalid / needs-decision item.
+- **Gate once per phase**, not after every step (implementers run their own checks).
+- **QA once per task** with a compact checklist; a retest covers only the changed AC (`qa-run` §7).
+
 ## 0. Intake
 1. Take the next free number and create `tasks/<task>.md` (`<task>` = `NNNN-short-slug`) in the format of `tasks/README.md`: Goal, Why, Scope / Out of scope.
 2. Validate: is the goal clear, consistent with the plan and earlier decisions, feasible? Missing context or a contradiction → ask the engineer (escalation). Record answers in the Decisions section.
@@ -35,7 +44,7 @@ Any Full signal → propose Full.
    - the side's code reviewer;
    - + `backend-security-reviewer` / `frontend-security-reviewer` when the diff touches inputs, routes, queries, config, rendering of user/AI content;
    - + `llm-security-reviewer` when the diff touches `modules/ai/**` or `features/ai-*`;
-   - + `finding-verifier`, one spawn per `critical`/`high` finding.
+   - + `finding-verifier`, one spawn per `critical` finding (a `high` one only when the engineer asks).
 7. **Triage** — the implementer triages every finding with `review-triage`. `valid` → fixed. `invalid` / `needs-decision` → shown to the engineer: the finding in one line + the reason in one line; the engineer decides. After each fix round, **ask the engineer whether to run another review** — no automatic review→fix loops.
 8. **Engineer review** of the phase (can overlap with 7). Present: `git diff --stat`, the AC IDs delivered, the gate result, open triage items (invalid / needs-decision). If an implementer reported a new or changed module doc, update its row in the "Module docs" table of the root `CLAUDE.md`. Then draft the commit message (with the attribution trailer), get the engineer's approval, save it to `.work/<task>/commit-msg.txt` → `pr-manager` commits it.
 9. **AGENT_LOG** — run `agent-log-entry` while it is fresh (prompts that mattered, agent mistakes, manual fixes).

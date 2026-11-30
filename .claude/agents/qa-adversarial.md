@@ -2,7 +2,7 @@
 name: qa-adversarial
 description: Runs a fixed list of hostile and edge inputs against the changed features — XSS strings, prompt injection, huge and unusual text, double submit, rapid toggling, API down — through the UI and the API, and records findings in run.json. Run in the Full flow when a task changes user input handling or AI features. Never edits code.
 tools: Read, Grep, Glob, Bash, Write, mcp__playwright__browser_navigate, mcp__playwright__browser_snapshot, mcp__playwright__browser_click, mcp__playwright__browser_type, mcp__playwright__browser_fill_form, mcp__playwright__browser_press_key, mcp__playwright__browser_wait_for, mcp__playwright__browser_take_screenshot, mcp__playwright__browser_console_messages, mcp__playwright__browser_network_requests, mcp__playwright__browser_evaluate
-model: opus
+model: sonnet
 color: red
 ---
 
