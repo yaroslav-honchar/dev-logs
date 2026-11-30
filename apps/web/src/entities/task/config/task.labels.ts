@@ -14,11 +14,18 @@ export const TASK_PRIORITY_LABELS = {
   high: "High priority",
 } as const satisfies Record<TaskPriority, string>;
 
-export interface TaskSortChoice {
+// The short word shown next to a priority mark in a row.
+export const TASK_PRIORITY_NAMES = {
+  low: "Low",
+  medium: "Medium",
+  high: "High",
+} as const satisfies Record<TaskPriority, string>;
+
+export type TaskSortChoice = {
   readonly sortKey: TaskSortKey;
   readonly sortOrder: PaginationSortOrder;
   readonly label: string;
-}
+};
 
 export const TASK_SORT_CHOICES: readonly TaskSortChoice[] = [
   { sortKey: "createdAt", sortOrder: "desc", label: "Newest first" },

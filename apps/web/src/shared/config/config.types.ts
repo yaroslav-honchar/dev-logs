@@ -1,5 +1,5 @@
 export type ConfigSource = Readonly<Record<string, string | undefined>>;
 
-export interface WebConfig {
+export type WebConfig = {
   readonly apiUrl: string;
-}
+};

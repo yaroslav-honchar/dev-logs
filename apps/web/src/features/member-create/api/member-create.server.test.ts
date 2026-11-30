@@ -17,16 +17,18 @@ describe("MemberCreateReplies.request", () => {
     server = undefined;
   });
 
-  async function clientAnswering(status: number, body: unknown) {
+  const clientAnswering = async (status: number, body: unknown) => {
     const stubApi = createServer((_request, response) => {
       response.statusCode = status;
       response.setHeader("content-type", "application/json").end(JSON.stringify(body));
     });
+
     server = stubApi;
     await new Promise<void>((resolve) => stubApi.listen(0, "127.0.0.1", resolve));
     const address = stubApi.address();
+
     return createApiClient({ url: typeof address === "object" && address !== null ? `http://127.0.0.1:${address.port}` : "" });
-  }
+  };
 
   it("replies with the created member", async () => {
     const client = await clientAnswering(201, ANNA);

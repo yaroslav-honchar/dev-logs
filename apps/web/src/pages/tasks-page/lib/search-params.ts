@@ -4,10 +4,13 @@ type RawSearchParams = Record<string, string | string[] | undefined>;
 export class TasksPageSearchParams {
   static toUrlSearchParams(raw: RawSearchParams): URLSearchParams {
     const params = new URLSearchParams();
+
     for (const [name, value] of Object.entries(raw)) {
       const first = Array.isArray(value) ? value[0] : value;
+
       if (first !== undefined) params.set(name, first);
     }
+
     return params;
   }
 }

@@ -14,6 +14,7 @@ const TASK: Task = {
   parent: null,
   assignee: { id: "0190f0a0-0000-7000-8000-000000000001", name: "Anna" },
   subtaskCount: 0,
+  subtaskDoneCount: 0,
   createdAt: "2026-11-30T10:00:00.000Z",
   updatedAt: "2026-11-30T10:00:00.000Z",
 };
@@ -22,6 +23,17 @@ describe("TaskDrafts", () => {
   it("keeps only the id of the assignee, not the name", () => {
     expect(TaskDrafts.from(TASK).assigneeId).toBe(TASK.assignee?.id);
     expect(TaskDrafts.from({ ...TASK, assignee: null }).assigneeId).toBeNull();
+  });
+
+  it("presets the status of the column it was started from, the rest stays default", () => {
+    expect(TaskDrafts.empty("in-progress")).toEqual({
+      title: "",
+      description: "",
+      status: "in-progress",
+      priority: "medium",
+      assigneeId: null,
+    });
+    expect(TaskDrafts.empty(undefined).status).toBe("todo");
   });
 
   it("starts empty as todo, medium and unassigned", () => {

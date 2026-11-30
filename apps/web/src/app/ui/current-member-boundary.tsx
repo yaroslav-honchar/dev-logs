@@ -8,8 +8,13 @@ import { CurrentMemberPrefetch } from "../lib/current-member-prefetch";
 import { AppShell } from "./app-shell";
 import { CurrentMemberGate } from "./current-member-gate";
 
-export async function CurrentMemberBoundary({ children }: { children: ReactNode }) {
+type CurrentMemberBoundaryProps = {
+  children: ReactNode;
+};
+
+export const CurrentMemberBoundary = async ({ children }: CurrentMemberBoundaryProps) => {
   const { memberId, state } = await CurrentMemberPrefetch.run(CurrentMemberCookie.read(await cookies()));
+
   return (
     <HydrationBoundary state={state}>
       <CurrentMemberGate memberId={memberId}>
@@ -17,4 +22,4 @@ export async function CurrentMemberBoundary({ children }: { children: ReactNode 
       </CurrentMemberGate>
     </HydrationBoundary>
   );
-}
+};

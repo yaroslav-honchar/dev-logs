@@ -14,12 +14,12 @@ import { TASK_PRIORITY_LABELS, TASK_STATUS_LABELS } from "../config";
 import { type TaskDraft, TaskFieldHints, type TaskFieldHintSet } from "../lib";
 import { taskPrioritySchema, taskStatusSchema } from "../model";
 
-export interface TaskFormAssigneeProps {
+export type TaskFormAssigneeProps = {
   value: string | null;
   onChange: (assigneeId: string | null) => void;
-}
+};
 
-interface TaskFormProps {
+type TaskFormProps = {
   initial: TaskDraft;
   submitLabel: string;
   pendingLabel: string;
@@ -29,34 +29,43 @@ interface TaskFormProps {
   onCancel: () => void;
   // The assignee picker comes from the member entity; a task entity cannot import it, so the feature hands it in.
   renderAssignee: (props: TaskFormAssigneeProps) => ReactNode;
-}
+};
 
 // The fields of the create and edit forms. The typed input stays in this component's state until the form is closed,
 // whatever the save answers.
-export function TaskForm(props: TaskFormProps) {
-  const { initial, submitLabel, pendingLabel, isPending, error, onSubmit, onCancel, renderAssignee } = props;
+export const TaskForm = ({
+  initial,
+  submitLabel,
+  pendingLabel,
+  isPending,
+  error,
+  onSubmit,
+  onCancel,
+  renderAssignee,
+}: TaskFormProps) => {
   const fieldId = useId();
   const titleRef = useRef<HTMLInputElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState(initial);
   const [hints, setHints] = useState<TaskFieldHintSet>({});
 
-  function change(patch: Partial<TaskDraft>, hintField?: keyof TaskFieldHintSet) {
+  const change = (patch: Partial<TaskDraft>, hintField?: keyof TaskFieldHintSet) => {
     setDraft((current) => ({ ...current, ...patch }));
     if (hintField !== undefined) setHints((current) => ({ ...current, [hintField]: undefined }));
-  }
+  };
 
-  function submit() {
+  const submit = () => {
     const found = TaskFieldHints.check(draft);
+
     setHints(found);
     if (found.title !== undefined) return titleRef.current?.focus();
     if (found.description !== undefined) return descriptionRef.current?.focus();
     onSubmit(draft);
-  }
+  };
 
   return (
     <form
-      className="flex flex-col gap-4"
+      className="flex min-w-0 flex-col gap-4 *:min-w-0"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -89,7 +98,7 @@ export function TaskForm(props: TaskFormProps) {
         />
         <FieldHint id={`${fieldId}-description-hint`} text={hints.description} />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 *:min-w-0">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${fieldId}-status`}>Status</Label>
           <Select value={draft.status} onValueChange={(status) => change({ status: taskStatusSchema.parse(status) })}>
@@ -119,13 +128,13 @@ export function TaskForm(props: TaskFormProps) {
       {renderAssignee({ value: draft.assigneeId, onChange: (assigneeId) => change({ assigneeId }) })}
       {error !== undefined && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
-        <Button type="submit" disabled={isPending}>{isPending ? pendingLabel : submitLabel}</Button>
+        <Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button>
+        <Button type="submit" variant="default" disabled={isPending}>{isPending ? pendingLabel : submitLabel}</Button>
       </div>
     </form>
   );
-}
+};
 
-function FieldHint({ id, text }: { id: string; text?: string }) {
-  return <p id={id} aria-live="polite" className="text-destructive text-sm empty:hidden">{text}</p>;
-}
+const FieldHint = ({ id, text }: { id: string; text?: string }) => {
+  return <p id={id} aria-live="polite" className="text-destructive type-body empty:hidden">{text}</p>;
+};

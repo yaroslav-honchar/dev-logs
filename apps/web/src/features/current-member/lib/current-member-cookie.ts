@@ -2,10 +2,10 @@ import { memberIdSchema } from "@packages/contract";
 
 import { CURRENT_MEMBER_COOKIE_MAX_AGE_SECONDS, CURRENT_MEMBER_COOKIE_NAME } from "../config/current-member.constants";
 
-interface CookieJar {
+type CookieJar = {
   get: (name: string) => { value: string } | undefined;
   set: (name: string, value: string, options: ReturnType<typeof CurrentMemberCookie.options>) => unknown;
-}
+};
 
 // A view preference, not a security boundary: the cookie holds the member id and only the web server reads it.
 export class CurrentMemberCookie {

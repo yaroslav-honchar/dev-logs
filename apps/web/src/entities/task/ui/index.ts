@@ -1,6 +1,13 @@
+export { TaskCard } from "./task-card";
+export { TaskCardSkeleton } from "./task-card-skeleton";
+export { TaskColumnHead } from "./task-column-head";
+export { TaskEmptyState } from "./task-empty-state";
+export { TaskListSkeleton } from "./task-list-skeleton";
 export { TaskNotFound } from "./task-not-found";
 export { TaskDate } from "./task-date";
 export { TaskPriorityBadge } from "./task-priority";
 export { TaskRow } from "./task-row";
 export { TaskStatusBadge } from "./task-status";
+export { TaskStatusCircle } from "./task-status-circle";
 export { TaskForm, type TaskFormAssigneeProps } from "./task-form";
+export { TaskLink } from "./task-link";

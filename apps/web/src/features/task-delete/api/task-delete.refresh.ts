@@ -11,6 +11,7 @@ export class TaskDeleteRefresh {
   static async after(queryClient: QueryClient, result: BffResult<unknown>, deletedId: string): Promise<void> {
     if (!result.ok) return;
     const deletedSubtasks = hashKey(TaskSubtasksQuery.key(deletedId));
+
     void queryClient.invalidateQueries({ queryKey: taskKeys.details(), refetchType: "none" });
     await queryClient.invalidateQueries({
       queryKey: taskKeys.lists(),

@@ -1,1 +1,1 @@
-export { TaskDeleteButton } from "./ui/task-delete-button";
+export { TaskDeleteDialog } from "./ui/task-delete-dialog";

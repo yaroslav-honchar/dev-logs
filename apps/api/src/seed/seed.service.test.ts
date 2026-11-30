@@ -13,7 +13,7 @@ import { MembersService } from "../modules/members";
 import { MemberNameMatcher } from "../modules/members/member-name.matcher";
 import { TasksService } from "../modules/tasks";
 import { CLOCK_TOKEN } from "../shared/clock/clock.tokens";
-import { SEED_CLOCK_STEP_MS, SEED_MEMBER_NAMES, SEED_TASKS } from "./seed.constants";
+import { SEED_CLOCK_STEP_MS, SEED_MEMBER_NAMES, SEED_TASKS, seedClockStart } from "./seed.constants";
 import { seedModule } from "./seed.module";
 import { SeedService } from "./seed.service";
 import { SteppingClock } from "./stepping-clock";
@@ -55,6 +55,31 @@ describe("SeedService", () => {
     expect(page.meta.itemCount).toBe(SEED_TASKS.length);
     expect(new Set(page.data.map((task) => task.createdAt)).size).toBe(SEED_TASKS.length);
     expect(page.data.filter((task) => task.subtaskCount > 0).length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("ends the seeded history at the moment of the run, within the last 10 days, in write order", async () => {
+    const now = new Date("2026-06-15T12:00:00.000Z");
+    container.rebind(CLOCK_TOKEN).toConstantValue(new SteppingClock(seedClockStart(now), SEED_CLOCK_STEP_MS));
+
+    await container.get(SeedService).run();
+
+    const tasksService = container.get(TasksService);
+    const listInput = { page: 1, perPage: 100, sortKey: "createdAt", sortOrder: "asc" } as const;
+    const members = await container.get(MembersService).list({ ...listInput, sortKey: "name" });
+    const tasks = await tasksService.list(listInput);
+    const subtaskPages = await Promise.all(
+      tasks.data
+        .filter((task) => task.subtaskCount > 0)
+        .map((task) => tasksService.list({ ...listInput, parentId: task.id })),
+    );
+    const subtasks = subtaskPages.flatMap((page) => page.data);
+    const all = [...members.data, ...tasks.data, ...subtasks];
+    const times = all.map(({ createdAt }) => new Date(createdAt).getTime());
+
+    expect(Math.max(...times)).toBeLessThanOrEqual(now.getTime());
+    expect(Math.min(...times)).toBeGreaterThanOrEqual(now.getTime() - 10 * 24 * 60 * 60 * 1000);
+    expect(new Set(times).size).toBe(times.length);
+    expect(tasks.data.map(({ createdAt }) => createdAt)).toEqual(tasks.data.map(({ createdAt }) => createdAt).sort());
   });
 
   it("writes nothing when a member already exists", async () => {

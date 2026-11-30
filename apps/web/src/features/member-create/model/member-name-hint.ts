@@ -6,6 +6,7 @@ import { MEMBER_CREATE_HINT_EMPTY, MEMBER_CREATE_HINT_TOO_LONG } from "../config
 export class MemberNameHint {
   static check(name: string): string | undefined {
     const result = memberCreateInputSchema.safeParse({ name });
+
     if (result.success) return undefined;
     return result.error.issues.some((issue) => issue.code === "too_big") ? MEMBER_CREATE_HINT_TOO_LONG : MEMBER_CREATE_HINT_EMPTY;
   }

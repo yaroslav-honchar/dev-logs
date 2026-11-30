@@ -17,10 +17,24 @@ export interface ApiClientContext {
 
 export type ApiClient = ContractRouterClient<typeof contract, ApiClientContext>;
 
+// The API refuses chunked bodies (411). oRPC hands over a `Request` whose body is a stream, and the patched `fetch` of
+// the production Next server sends a stream chunked; reading it into bytes makes `fetch` send a `Content-Length`.
+async function fetchBuffered(request: Request, init: RequestInit | undefined): Promise<Response> {
+  const body = request.body === null ? undefined : await request.arrayBuffer();
+  return fetch(request.url, {
+    ...init,
+    method: request.method,
+    headers: request.headers,
+    body,
+    signal: request.signal,
+  });
+}
+
 export function createApiClient(options: { url: string }): ApiClient {
   const link = new OpenAPILink<ApiClientContext>(contract, {
     url: options.url,
     headers: (request: { context: ApiClientContext }) => request.context.headers ?? {},
+    fetch: fetchBuffered,
   });
   return createORPCClient(link);
 }

@@ -1,13 +1,22 @@
-import Link from "next/link";
+import type { ReactNode } from "react";
 
-import { Button } from "../../../shared/ui/button";
+import { FileQuestionIcon } from "lucide-react";
 
-export function TaskNotFound() {
+import { EmptyState } from "../../../shared/ui/empty-state";
+
+type TaskNotFoundProps = {
+  children?: ReactNode;
+};
+
+// The way out (close the modal, go to the list) is the caller's.
+export const TaskNotFound = ({ children }: TaskNotFoundProps) => {
   return (
-    <div className="flex flex-col items-start gap-3">
-      <h1 className="text-xl font-semibold">Task not found</h1>
-      <p className="text-muted-foreground">This task does not exist. It may have been deleted, or the address is not right.</p>
-      <Button asChild variant="outline"><Link href="/">Back to the task list</Link></Button>
-    </div>
+    <EmptyState
+      icon={<FileQuestionIcon />}
+      title="Task not found"
+      description="This task does not exist. It may have been deleted, or the address is not right."
+    >
+      {children}
+    </EmptyState>
   );
-}
+};

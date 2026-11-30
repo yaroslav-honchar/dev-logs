@@ -6,15 +6,17 @@ import { type MemberListOptions, MemberListOptionsCodec } from "../../../entitie
 import { MEMBERS_PAGE_PATH } from "../config/members-page.constants";
 
 // The list options live in the address, so a reload, a shared link and the back button keep them.
-export function useMemberListOptions() {
+export const useMemberListOptions = () => {
   const params = useSearchParams();
   const router = useRouter();
+
   const options = MemberListOptionsCodec.read(new URLSearchParams(params?.toString()));
 
-  function setOptions(next: MemberListOptions) {
+  const setOptions = (next: MemberListOptions) => {
     const query = MemberListOptionsCodec.write(next).toString();
+
     router.push(query === "" ? MEMBERS_PAGE_PATH : `${MEMBERS_PAGE_PATH}?${query}`);
-  }
+  };
 
   return [options, setOptions] as const;
-}
+};

@@ -40,11 +40,27 @@ describe("TaskFormat", () => {
     expect(TaskFormat.dateTime("2026-11-30T10:00:00.000Z")).not.toBe(TaskFormat.dateTime("2026-11-30T10:01:00.000Z"));
   });
 
+  it("writes the progress as done of all and says it in words", () => {
+    expect(TaskFormat.subtaskProgress({ subtaskCount: 3, subtaskDoneCount: 2 })).toEqual({
+      text: "2/3",
+      spoken: "2 of 3 subtasks done",
+    });
+    expect(TaskFormat.subtaskProgress({ subtaskCount: 1, subtaskDoneCount: 0 })).toEqual({
+      text: "0/1",
+      spoken: "0 of 1 subtasks done",
+    });
+  });
+
+  it("has no progress for a task without subtasks, not even 0/0", () => {
+    expect(TaskFormat.subtaskProgress({ subtaskCount: 0, subtaskDoneCount: 0 })).toBeUndefined();
+  });
+
   it.each([
-    [0, "No subtasks"],
-    [1, "1 subtask"],
-    [2, "2 subtasks"],
-  ])("says %i subtasks as %j", (count, text) => {
-    expect(TaskFormat.subtasks(count)).toBe(text);
+    ["", ""],
+    ["One line", "One line"],
+    ["\n  \nSecond is first \nthird", "Second is first"],
+    ["  padded  \nnext", "padded"],
+  ])("takes the first line of %j as %j", (description, line) => {
+    expect(TaskFormat.descriptionLine(description)).toBe(line);
   });
 });

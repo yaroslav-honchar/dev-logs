@@ -5,10 +5,10 @@ import { memberPageSchema, memberSchema } from "@packages/contract";
 import { BFF_BASE_PATH, fetchBff } from "../../../shared/bff";
 import { buildMemberListQuery } from "../lib";
 
-export function fetchMemberPage(input: MemberListInput, signal?: AbortSignal): Promise<MemberPage> {
+export const fetchMemberPage = (input: MemberListInput, signal?: AbortSignal): Promise<MemberPage> => {
   return fetchBff(`${BFF_BASE_PATH}/members?${buildMemberListQuery(input)}`, (data) => memberPageSchema.parse(data), signal);
-}
+};
 
-export function fetchMember(id: string, signal?: AbortSignal): Promise<Member> {
+export const fetchMember = (id: string, signal?: AbortSignal): Promise<Member> => {
   return fetchBff(`${BFF_BASE_PATH}/members/${encodeURIComponent(id)}`, (data) => memberSchema.parse(data), signal);
-}
+};

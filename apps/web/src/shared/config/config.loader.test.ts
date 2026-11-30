@@ -24,6 +24,7 @@ describe("loadConfig", () => {
 
   it("loads the value from the env file", () => {
     const file = join(directory, ".env");
+
     writeFileSync(file, "API_URL=http://127.0.0.1:4100\n");
 
     expect(loadConfig(file).get("apiUrl")).toBe("http://127.0.0.1:4100");
@@ -31,6 +32,7 @@ describe("loadConfig", () => {
 
   it("keeps a value already set in the shell over the file", () => {
     const file = join(directory, ".env");
+
     writeFileSync(file, "API_URL=http://127.0.0.1:4100\n");
     process.env.API_URL = "http://127.0.0.1:4200";
 

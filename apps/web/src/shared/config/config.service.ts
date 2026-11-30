@@ -18,6 +18,7 @@ export class ConfigService {
   constructor(source: ConfigSource) {
     const problems: string[] = [];
     const apiUrl = ConfigService.readApiUrl(source[CONFIG_API_URL_VARIABLE], problems);
+
     if (problems.length > 0 || apiUrl === undefined) throw new ConfigValidationError(problems);
     this.config = { apiUrl };
   }
@@ -32,12 +33,15 @@ export class ConfigService {
       problems.push(`${CONFIG_API_URL_VARIABLE} ${CONFIG_REQUIRED_MESSAGE}`);
       return undefined;
     }
+
     const url = URL.parse(value);
     const reason = ConfigService.apiUrlProblem(url);
+
     if (reason !== undefined || url === null) {
       problems.push(`${CONFIG_API_URL_VARIABLE} ${reason ?? CONFIG_API_URL_MESSAGE}`);
       return undefined;
     }
+
     return url.origin;
   }
 

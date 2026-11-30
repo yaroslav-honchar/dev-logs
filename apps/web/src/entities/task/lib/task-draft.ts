@@ -3,21 +3,23 @@ import type { Task, TaskCreateRequest, TaskPriority, TaskStatus, TaskUpdateReque
 import { TASK_DEFAULT_PRIORITY, TASK_DEFAULT_STATUS } from "@packages/contract";
 
 // What the create and edit forms hold while the user types. A new task has no assignee unless one is chosen.
-export interface TaskDraft {
+export type TaskDraft = {
   readonly title: string;
   readonly description: string;
   readonly status: TaskStatus;
   readonly priority: TaskPriority;
   readonly assigneeId: string | null;
-}
+};
 
 export class TaskDrafts {
-  static empty(): TaskDraft {
-    return { title: "", description: "", status: TASK_DEFAULT_STATUS, priority: TASK_DEFAULT_PRIORITY, assigneeId: null };
+  // `status` presets the status (the "Add task" of a board column); the user can still change it.
+  static empty(status: TaskStatus = TASK_DEFAULT_STATUS): TaskDraft {
+    return { title: "", description: "", status, priority: TASK_DEFAULT_PRIORITY, assigneeId: null };
   }
 
   static from(task: Task): TaskDraft {
     const { title, description, status, priority, assignee } = task;
+
     return { title, description, status, priority, assigneeId: assignee?.id ?? null };
   }
 
@@ -42,6 +44,7 @@ export class TaskDrafts {
       ...(draft.priority === task.priority ? {} : { priority: draft.priority }),
       ...(draft.assigneeId === (task.assignee?.id ?? null) ? {} : { assigneeId: draft.assigneeId }),
     };
+
     return Object.keys(body).length === 0 ? undefined : body;
   }
 }

@@ -7,12 +7,18 @@ import { createContext, use } from "react";
 
 const CurrentMemberContext = createContext<Member | undefined>(undefined);
 
-export function CurrentMemberProvider({ member, children }: { member: Member; children: ReactNode }) {
-  return <CurrentMemberContext value={member}>{children}</CurrentMemberContext>;
-}
+type CurrentMemberProviderProps = {
+  member: Member;
+  children: ReactNode;
+};
 
-export function useCurrentMember(): Member {
+export const CurrentMemberProvider = ({ member, children }: CurrentMemberProviderProps) => {
+  return <CurrentMemberContext value={member}>{children}</CurrentMemberContext>;
+};
+
+export const useCurrentMember = (): Member => {
   const member = use(CurrentMemberContext);
+
   if (member === undefined) throw new Error("useCurrentMember is used outside the current member gate");
   return member;
-}
+};

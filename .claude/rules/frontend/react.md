@@ -25,3 +25,16 @@ paths:
 ## Components
 - Small, single-purpose; logic in hooks or `model/`. Props typed explicitly; no `any`.
 - Every async UI handles loading, empty, error and success states.
+
+## Code shape (engineer, 2026-11-30; reference: `apps/web/src/features/member-create/ui/member-create-form.tsx`)
+- **Arrow functions:** components, hooks and helpers are `const` arrow functions — `export const TaskRow = ({ task }: TaskRowProps) => { … }`, `export const useTasks = (options: TaskListOptions) => …`. A function declaration only where it is really needed (a Next file convention that requires it, a generator, hoisting a recursive helper). Classes stay classes.
+- **Props:** `type <Component>Props = { … }` above the component, never `interface`; a file-private helper component may type its props inline. Destructure props in the signature.
+- **One file:** the exported component first, file-private helper components below it.
+- **Blocks in a component body, separated by one blank line, in this order:**
+  1. data — queries / mutations and values read straight from them (`const mutation = useCreateMember(); const outcome = mutation.data;`);
+  2. local state, refs, ids (`useState`, `useRef`, `useId`, values built from them like `hintId`);
+  3. derived values (`const trimmedName = name.trim();`);
+  4. handlers — each its own block; inside a handler, steps are separated too: compute → set state → guard with an early `return` → the side effect;
+  5. the `return` with JSX. No blank lines inside JSX.
+- Hooks follow the same order (data, state, derived, handlers, return); helpers and class methods separate their steps the same way.
+- The order may differ only when a value depends on another block (state initialised from a derived value, a mutation that uses a transition) or needs data narrowed by an early `return`; never move a hook below an early return or change which hooks run.

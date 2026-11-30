@@ -1,15 +1,21 @@
-import { Skeleton } from "../../../shared/ui/skeleton";
+"use client";
 
-const SKELETON_ROWS = 5;
+import { useSearchParams } from "next/navigation";
 
-// Shown while the server waits for the API on the way to the task list, so a slow API never looks like a dead click.
-export function TasksPageLoading() {
+import { TASK_VIEW_DEFAULT, TaskListSkeleton, TaskViews } from "../../../entities/task";
+import { PageContent, PageHeader } from "../../../shared/ui/page-header";
+import { TaskBoardSkeleton } from "../../../widgets/task-board";
+
+// Shown while the server waits for the API on the way to the tasks, so a slow API never looks like a dead click.
+export const TasksPageLoading = () => {
+  const params = useSearchParams();
+
+  const view = TaskViews.read(new URLSearchParams(params?.toString()));
+
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
-      <h1 className="text-xl font-semibold">Tasks</h1>
-      <div role="status" aria-label="Loading tasks" className="flex flex-col gap-2">
-        {Array.from({ length: SKELETON_ROWS }, (_, index) => <Skeleton key={index} className="h-16 w-full" />)}
-      </div>
-    </main>
+    <PageContent>
+      <PageHeader title="Tasks" />
+      {view === TASK_VIEW_DEFAULT ? <TaskBoardSkeleton /> : <TaskListSkeleton />}
+    </PageContent>
   );
-}
+};

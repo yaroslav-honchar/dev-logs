@@ -14,37 +14,49 @@ import { useCreateMember } from "../api/member-create.mutation";
 import { MEMBER_CREATE_SAVE_ERROR } from "../config/member-create.constants";
 import { MemberNameHint } from "../model/member-name-hint";
 
-interface MemberCreateFormProps {
+type MemberCreateFormProps = {
   label: string;
   onCreated?: (member: Member) => void;
   renderPick?: (member: Member) => ReactNode;
-}
+};
 
-export function MemberCreateForm({ label, onCreated, renderPick }: MemberCreateFormProps) {
+export const MemberCreateForm = ({
+  label,
+  onCreated,
+  renderPick,
+}: MemberCreateFormProps) => {
+  const mutation = useCreateMember();
+  const outcome = mutation.data;
+
+  const [name, setName] = useState("");
+  const [hint, setHint] = useState<string>();
   const fieldId = useId();
   const hintId = `${fieldId}-hint`;
   const inputRef = useRef<HTMLInputElement>(null);
-  const [name, setName] = useState("");
-  const [hint, setHint] = useState<string>();
-  const mutation = useCreateMember();
-  const outcome = mutation.data;
+
   const trimmedName = name.trim();
 
-  function submit(confirmSimilar: boolean) {
+  const submit = (confirmSimilar: boolean) => {
     const found = MemberNameHint.check(name);
+
     setHint(found);
+
     if (found !== undefined) {
       inputRef.current?.focus();
       return;
     }
-    mutation.mutate({ name, confirmSimilar }, {
-      onSuccess: (result) => {
-        if (result.kind !== "created") return;
-        setName("");
-        onCreated?.(result.member);
+
+    mutation.mutate(
+      { name, confirmSimilar },
+      {
+        onSuccess: (result) => {
+          if (result.kind !== "created") return;
+          setName("");
+          onCreated?.(result.member);
+        },
       },
-    });
-  }
+    );
+  };
 
   return (
     <form
@@ -56,7 +68,9 @@ export function MemberCreateForm({ label, onCreated, renderPick }: MemberCreateF
       }}
     >
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={fieldId}>{label}</Label>
+        <Label htmlFor={fieldId} className="type-callout font-semibold">
+          {label}
+        </Label>
         <div className="flex gap-2">
           <Input
             id={fieldId}
@@ -71,15 +85,22 @@ export function MemberCreateForm({ label, onCreated, renderPick }: MemberCreateF
               mutation.reset();
             }}
           />
-          <Button type="submit" disabled={mutation.isPending}>{mutation.isPending ? "Adding…" : "Add member"}</Button>
+          <Button type="submit" variant="default" disabled={mutation.isPending}>
+            {mutation.isPending ? "Adding…" : "Add member"}
+          </Button>
         </div>
-        <p id={hintId} aria-live="polite" className="text-destructive min-h-5 text-sm">{hint}</p>
+        <p
+          id={hintId}
+          aria-live="polite"
+          className="text-destructive type-callout empty:hidden"
+        >
+          {hint}
+        </p>
       </div>
       {outcome?.kind === "created" && (
-        <p role="status" className="text-sm">
+        <p role="status" className="type-body">
           {"Added "}
-          <MemberName member={outcome.member} />
-          .
+          <MemberName member={outcome.member} />.
         </p>
       )}
       {outcome?.kind === "taken" && (
@@ -97,19 +118,39 @@ export function MemberCreateForm({ label, onCreated, renderPick }: MemberCreateF
               {`Similar members already exist. Pick one, or add “${trimmedName}” anyway:`}
             </p>
             <PickList members={outcome.suggestions} renderPick={renderPick} />
-            <Button type="button" variant="outline" size="sm" disabled={mutation.isPending} onClick={() => submit(true)}>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={mutation.isPending}
+              onClick={() => submit(true)}
+            >
               {`Add “${trimmedName}” anyway`}
             </Button>
           </AlertDescription>
         </Alert>
       )}
-      {outcome?.kind === "failed" && <Alert variant="destructive"><AlertDescription>{outcome.message}</AlertDescription></Alert>}
-      {mutation.isError && <Alert variant="destructive"><AlertDescription>{MEMBER_CREATE_SAVE_ERROR}</AlertDescription></Alert>}
+      {outcome?.kind === "failed" && (
+        <Alert variant="destructive">
+          <AlertDescription>{outcome.message}</AlertDescription>
+        </Alert>
+      )}
+      {mutation.isError && (
+        <Alert variant="destructive">
+          <AlertDescription>{MEMBER_CREATE_SAVE_ERROR}</AlertDescription>
+        </Alert>
+      )}
     </form>
   );
-}
+};
 
-function PickList({ members, renderPick }: { members: readonly Member[]; renderPick?: (member: Member) => ReactNode }) {
+const PickList = ({
+  members,
+  renderPick,
+}: {
+  members: readonly Member[];
+  renderPick?: (member: Member) => ReactNode;
+}) => {
   return (
     <ul className="my-2 flex flex-col gap-1">
       {members.map((member) => (
@@ -120,4 +161,4 @@ function PickList({ members, renderPick }: { members: readonly Member[]; renderP
       ))}
     </ul>
   );
-}
+};

@@ -122,6 +122,7 @@ describe("TasksRepository", () => {
         parent: null,
         assignee: { id: "anna", name: "Anna" },
         subtaskCount: 2,
+        subtaskDoneCount: 0,
         createdAt: TIMESTAMP,
         updatedAt: UPDATED,
       });
@@ -561,6 +562,161 @@ describe("TasksRepository", () => {
         expect(await listIds({ assigneeId: "boris" })).toEqual(["sub-boris"]);
         expect(await listIds({ assigneeId: "unassigned" })).toContain("boris-todo");
       });
+    });
+  });
+
+  describe("subtask progress", () => {
+    beforeEach(async () => {
+      await repository.create(newTask("parent", { createdAt: createdAt(1) }));
+      await repository.create(newTask("done-1", { parentId: "parent", status: "done", createdAt: createdAt(2) }));
+      await repository.create(newTask("done-2", { parentId: "parent", status: "done", createdAt: createdAt(3) }));
+      await repository.create(newTask("open", { parentId: "parent", status: "in-progress", createdAt: createdAt(4) }));
+      await repository.create(newTask("loner", { createdAt: createdAt(5) }));
+    });
+
+    async function progress(id: string): Promise<[number, number]> {
+      const task = await repository.findById(id);
+      return [task?.subtaskDoneCount ?? -1, task?.subtaskCount ?? -1];
+    }
+
+    async function listedProgress(
+      id: string,
+      query: Partial<TasksListQuery> = {},
+    ): Promise<[number, number] | undefined> {
+      const task = (await repository.list({ ...defaultQuery, ...query })).items.find((item) => item.id === id);
+      return task && [task.subtaskDoneCount, task.subtaskCount];
+    }
+
+    it("carries the done count and the total in the list and in a single task, 0 and 0 without subtasks", async () => {
+      expect(await listedProgress("parent")).toEqual([2, 3]);
+      expect(await progress("parent")).toEqual([2, 3]);
+      expect(await listedProgress("loner")).toEqual([0, 0]);
+      expect(await progress("loner")).toEqual([0, 0]);
+    });
+
+    it("counts 0 done out of 0 for a subtask", async () => {
+      expect(await progress("done-1")).toEqual([0, 0]);
+    });
+
+    it("counts all subtasks whatever the status, the assignee, the search or the date of the list", async () => {
+      await database.client.insert(members).values({
+        id: "anna",
+        name: "Anna",
+        nameNormalized: "anna",
+        nameLength: 4,
+        createdAt: TIMESTAMP,
+      });
+      await repository.update("open", { assigneeId: "anna", updatedAt: TIMESTAMP });
+      await repository.update("parent", { title: "Findable parent", updatedAt: TIMESTAMP });
+
+      expect(await listedProgress("parent", { status: "todo" })).toEqual([2, 3]);
+      expect(await listedProgress("parent", { search: "Findable" })).toEqual([2, 3]);
+      expect(await listedProgress("parent", { createdFrom: createdAt(1) })).toEqual([2, 3]);
+      expect(await listedProgress("parent", { createdFrom: createdAt(4) })).toBeUndefined();
+      expect(await listedProgress("open", { assigneeId: "anna" })).toEqual([0, 0]);
+      expect(await listedProgress("parent", { sortKey: "priority", sortOrder: "asc" })).toEqual([2, 3]);
+    });
+
+    it("follows a status change of a subtask", async () => {
+      await repository.update("open", { status: "done", updatedAt: TIMESTAMP });
+      expect(await progress("parent")).toEqual([3, 3]);
+      expect(await listedProgress("parent")).toEqual([3, 3]);
+
+      await repository.update("done-1", { status: "in-progress", updatedAt: TIMESTAMP });
+      expect(await progress("parent")).toEqual([2, 3]);
+      expect(await listedProgress("parent")).toEqual([2, 3]);
+    });
+
+    it("follows a deleted and an added subtask", async () => {
+      await repository.delete("done-1");
+      expect(await progress("parent")).toEqual([1, 2]);
+      expect(await listedProgress("parent")).toEqual([1, 2]);
+
+      await repository.create(newTask("added", { parentId: "parent", createdAt: createdAt(6) }));
+      expect(await progress("parent")).toEqual([1, 3]);
+      expect(await listedProgress("parent")).toEqual([1, 3]);
+    });
+
+    it("answers a page of tasks with subtasks in the same two statements, one task read in one", async () => {
+      const prepare = vi.spyOn(DatabaseSync.prototype, "prepare");
+      try {
+        await repository.list({ ...defaultQuery, perPage: 10 });
+        expect(prepare.mock.calls).toHaveLength(2);
+        prepare.mockClear();
+        await repository.findById("parent");
+        expect(prepare.mock.calls).toHaveLength(1);
+      } finally {
+        prepare.mockRestore();
+      }
+    });
+  });
+
+  describe("created from", () => {
+    const BOUNDARY = "2026-01-01T10:30:00.000Z";
+
+    beforeEach(async () => {
+      await database.client.insert(members).values({
+        id: "anna",
+        name: "Anna",
+        nameNormalized: "anna",
+        nameLength: 4,
+        createdAt: TIMESTAMP,
+      });
+      await repository.create(newTask("old", { title: "report old", createdAt: createdAt(10), assigneeId: "anna" }));
+      await repository.create(newTask("edge", { title: "report edge", createdAt: BOUNDARY, status: "done", priority: "high" }));
+      await repository.create(newTask("new", { title: "other new", createdAt: createdAt(40), assigneeId: "anna", priority: "low" }));
+      await repository.create(
+        newTask("sub-old", { parentId: "new", createdAt: createdAt(20), assigneeId: "anna", title: "report sub" }),
+      );
+      await repository.create(newTask("sub-new", { parentId: "new", createdAt: createdAt(50), assigneeId: "anna" }));
+      await repository.create(newTask("sub-free", { parentId: "new", createdAt: createdAt(55) }));
+    });
+
+    it("includes a task created exactly at the date and leaves it out one second later", async () => {
+      expect(await listIds({ createdFrom: BOUNDARY })).toEqual(["new", "edge"]);
+      expect(await listIds({ createdFrom: "2026-01-01T10:30:01.000Z" })).toEqual(["new"]);
+      expect(await listIds({ createdFrom: "2026-01-01T10:29:59.999Z" })).toEqual(["new", "edge"]);
+    });
+
+    it("compares an offset date as the same moment in UTC", async () => {
+      expect(await listIds({ createdFrom: "2026-01-01T12:30:00.000+02:00" })).toEqual(["new", "edge"]);
+      expect(await listIds({ createdFrom: "2026-01-01T12:30:01+02:00" })).toEqual(["new"]);
+      expect(await listIds({ createdFrom: "2026-01-01T05:30:00-05:00" })).toEqual(["new", "edge"]);
+    });
+
+    it("lists nothing, with a zero total, for a future date and everything top-level without the option", async () => {
+      const future = await repository.list({ ...defaultQuery, createdFrom: "2999-01-01T00:00:00.000Z" });
+      expect(future).toEqual({ items: [], itemCount: 0 });
+      expect(await listIds()).toEqual(["new", "edge", "old"]);
+    });
+
+    it("counts only the filtered rows in the page information", async () => {
+      expect((await repository.list({ ...defaultQuery, createdFrom: BOUNDARY, perPage: 1, page: 2 }))).toMatchObject({
+        items: [{ id: "edge" }],
+        itemCount: 2,
+      });
+    });
+
+    it("combines with the status, the parent, the search and the paging", async () => {
+      expect(await listIds({ createdFrom: BOUNDARY, status: "done" })).toEqual(["edge"]);
+      expect(await listIds({ createdFrom: BOUNDARY, status: "in-progress" })).toEqual([]);
+      expect(await listIds({ createdFrom: createdAt(30), parentId: "new" })).toEqual(["sub-free", "sub-new"]);
+      expect(await listIds({ createdFrom: createdAt(55), parentId: "new" })).toEqual(["sub-free"]);
+      expect(await listIds({ createdFrom: BOUNDARY, search: "report" })).toEqual(["edge"]);
+      expect(await listIds({ createdFrom: createdAt(0), search: "report" })).toEqual(["edge", "old"]);
+      expect(await listIds({ createdFrom: createdAt(0), search: "report", perPage: 1, page: 2 })).toEqual(["old"]);
+    });
+
+    it("keeps or drops a subtask under an assignee option by its own creation time", async () => {
+      expect(await listIds({ createdFrom: createdAt(30), assigneeId: "anna" })).toEqual(["sub-new", "new"]);
+      expect(await listIds({ createdFrom: createdAt(0), assigneeId: "anna" })).toEqual(["sub-new", "new", "sub-old", "old"]);
+      expect(await listIds({ createdFrom: createdAt(30), assigneeId: "unassigned" })).toEqual(["sub-free", "edge"]);
+    });
+
+    it("combines with both sorts and both directions", async () => {
+      expect(await listIds({ createdFrom: createdAt(0), sortKey: "createdAt", sortOrder: "asc" })).toEqual(["old", "edge", "new"]);
+      expect(await listIds({ createdFrom: BOUNDARY, sortKey: "priority", sortOrder: "desc" })).toEqual(["edge", "new"]);
+      expect(await listIds({ createdFrom: BOUNDARY, sortKey: "priority", sortOrder: "asc" })).toEqual(["new", "edge"]);
     });
   });
 });

@@ -6,13 +6,19 @@ import { toBffFailure } from "../../../shared/bff";
 import { Button } from "../../../shared/ui/button";
 import { useChooseMember } from "../api/choose-member.mutation";
 
-export function ChooseMemberButton({ member }: { member: Member }) {
+type ChooseMemberButtonProps = {
+  member: Member;
+};
+
+export const ChooseMemberButton = ({ member }: ChooseMemberButtonProps) => {
   const { choose, isPending, isError, error } = useChooseMember();
+
   return (
     <span className="flex items-center gap-2">
-      {isError && <span role="alert" className="text-destructive text-sm">{toBffFailure(error).message}</span>}
+      {isError && <span role="alert" className="text-destructive type-body">{toBffFailure(error).message}</span>}
       <Button
         type="button"
+        variant="secondary"
         size="sm"
         disabled={isPending}
         aria-label={`That is me, ${member.name}`}
@@ -22,4 +28,4 @@ export function ChooseMemberButton({ member }: { member: Member }) {
       </Button>
     </span>
   );
-}
+};
