@@ -14,6 +14,7 @@ const TASK = {
   priority: "medium",
   assignee: null,
   parent: null,
+  estimateMinutes: null,
   subtaskCount: 0,
   subtaskDoneCount: 0,
   createdAt: "2026-11-30T10:00:00.000Z",

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { cn } from "../../../shared/lib";
 import { TaskFormat } from "../lib";
 import { TaskLink } from "./task-link";
-import { TaskMetaAssignee, TaskMetaParent, TaskMetaPriority, TaskMetaProgress } from "./task-meta";
+import { TaskMetaAssignee, TaskMetaEstimate, TaskMetaParent, TaskMetaPriority, TaskMetaProgress } from "./task-meta";
 import { TaskStatusCircle } from "./task-status-circle";
 
 type TaskCardProps = {
@@ -48,6 +48,7 @@ export const TaskCard = ({ task, menu, isPending = false, notice }: TaskCardProp
       <div className="text-muted-foreground type-callout flex flex-wrap items-center gap-x-3 gap-y-1">
         <TaskMetaProgress task={task} />
         <TaskMetaPriority task={task} />
+        <TaskMetaEstimate task={task} />
         <TaskMetaAssignee task={task} />
         <TaskMetaParent task={task} />
       </div>

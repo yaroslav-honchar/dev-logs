@@ -12,6 +12,7 @@ const taskOf = (id: string): Task => ({
   priority: "medium",
   parent: null,
   assignee: null,
+  estimateMinutes: null,
   subtaskCount: 0,
   subtaskDoneCount: 0,
   createdAt: "2026-11-30T10:00:00.000Z",

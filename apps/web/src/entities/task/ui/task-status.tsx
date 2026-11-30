@@ -1,12 +1,13 @@
 import type { TaskStatus } from "@packages/contract";
 
-import { CircleCheckIcon, CircleDashedIcon, CircleDotIcon } from "lucide-react";
+import { BanIcon, CircleCheckIcon, CircleDashedIcon, CircleDotIcon } from "lucide-react";
 
 import { cn } from "../../../shared/lib";
 import { Badge } from "../../../shared/ui/badge";
 import { TASK_STATUS_ACCENTS, TASK_STATUS_LABELS } from "../config";
 
 const STATUS_ICONS = {
+  "blocked": BanIcon,
   "todo": CircleDashedIcon,
   "in-progress": CircleDotIcon,
   "done": CircleCheckIcon,

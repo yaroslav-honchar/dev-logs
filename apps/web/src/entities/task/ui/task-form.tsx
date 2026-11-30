@@ -10,7 +10,7 @@ import { Input } from "../../../shared/ui/input";
 import { Label } from "../../../shared/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../shared/ui/select";
 import { Textarea } from "../../../shared/ui/textarea";
-import { TASK_PRIORITY_LABELS, TASK_STATUS_LABELS } from "../config";
+import { TASK_PRIORITY_LABELS, TASK_STATUS_LABELS, TASK_STATUS_ORDER } from "../config";
 import { type TaskDraft, TaskFieldHints, type TaskFieldHintSet } from "../lib";
 import { taskPrioritySchema, taskStatusSchema } from "../model";
 
@@ -46,12 +46,16 @@ export const TaskForm = ({
   const fieldId = useId();
   const titleRef = useRef<HTMLInputElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const estimateRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState(initial);
   const [hints, setHints] = useState<TaskFieldHintSet>({});
 
   const change = (patch: Partial<TaskDraft>, hintField?: keyof TaskFieldHintSet) => {
     setDraft((current) => ({ ...current, ...patch }));
-    if (hintField !== undefined) setHints((current) => ({ ...current, [hintField]: undefined }));
+
+    if (hintField !== undefined) {
+      setHints((current) => TaskFieldHints.afterEdit(current, hintField, patch[hintField] ?? ""));
+    }
   };
 
   const submit = () => {
@@ -60,6 +64,7 @@ export const TaskForm = ({
     setHints(found);
     if (found.title !== undefined) return titleRef.current?.focus();
     if (found.description !== undefined) return descriptionRef.current?.focus();
+    if (found.estimate !== undefined) return estimateRef.current?.focus();
     onSubmit(draft);
   };
 
@@ -104,7 +109,7 @@ export const TaskForm = ({
           <Select value={draft.status} onValueChange={(status) => change({ status: taskStatusSchema.parse(status) })}>
             <SelectTrigger id={`${fieldId}-status`} className="w-full"><SelectValue /></SelectTrigger>
             <SelectContent>
-              {taskStatusSchema.options.map((status) => (
+              {TASK_STATUS_ORDER.map((status) => (
                 <SelectItem key={status} value={status}>{TASK_STATUS_LABELS[status]}</SelectItem>
               ))}
             </SelectContent>
@@ -124,6 +129,20 @@ export const TaskForm = ({
             </SelectContent>
           </Select>
         </div>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`${fieldId}-estimate`}>Estimate</Label>
+        <Input
+          id={`${fieldId}-estimate`}
+          ref={estimateRef}
+          value={draft.estimate}
+          placeholder="1d 4h"
+          autoComplete="off"
+          aria-invalid={hints.estimate !== undefined}
+          aria-describedby={hints.estimate === undefined ? undefined : `${fieldId}-estimate-hint`}
+          onChange={(event) => change({ estimate: event.target.value }, "estimate")}
+        />
+        <FieldHint id={`${fieldId}-estimate-hint`} text={hints.estimate} />
       </div>
       {renderAssignee({ value: draft.assigneeId, onChange: (assigneeId) => change({ assigneeId }) })}
       {error !== undefined && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}

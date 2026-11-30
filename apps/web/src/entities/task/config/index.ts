@@ -16,4 +16,5 @@ export {
   TASK_WRITE_FAILURE_MESSAGES,
   type TaskSortChoice,
 } from "./task.labels";
+export { TASK_STATUS_ORDER } from "./task.statuses";
 export { TASK_VIEW_DEFAULT, TASK_VIEW_LABELS, TASK_VIEWS, type TaskView } from "./task.views";

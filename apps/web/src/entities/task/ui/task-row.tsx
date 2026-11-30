@@ -7,7 +7,14 @@ import { TASK_STATUS_ACCENTS, TASK_STATUS_LABELS } from "../config";
 import { TaskFormat } from "../lib";
 import { TaskDate } from "./task-date";
 import { TaskLink } from "./task-link";
-import { TaskMetaAssignee, TaskMetaItem, TaskMetaParent, TaskMetaPriority, TaskMetaProgress } from "./task-meta";
+import {
+  TaskMetaAssignee,
+  TaskMetaEstimate,
+  TaskMetaItem,
+  TaskMetaParent,
+  TaskMetaPriority,
+  TaskMetaProgress,
+} from "./task-meta";
 import { TaskStatusCircle } from "./task-status-circle";
 
 type TaskRowProps = {
@@ -52,6 +59,7 @@ const TaskRowMeta = ({ task, showParent }: { task: Task; showParent: boolean }) 
         {TASK_STATUS_LABELS[task.status]}
       </TaskMetaItem>
       <TaskMetaAssignee task={task} />
+      <TaskMetaEstimate task={task} />
       <TaskMetaItem icon={<CalendarIcon />}>
         <span className="sr-only">Created </span>
         <TaskDate iso={task.createdAt} />

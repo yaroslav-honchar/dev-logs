@@ -187,6 +187,7 @@ Delivers: AC-FE-01 … AC-FE-14.
 - 2026-11-30 — Analyst's proposals accepted: estimate 1 … 124 800 minutes, zero rejected; any order, capital letters and parts written together (`1d4h`) accepted; decimals and repeated units rejected; the hours total shown only with a week or day part, at most two decimals (engineer).
 - 2026-11-30 — Contract and backend in one phase (Phase 1), frontend in Phase 2 (engineer).
 - 2026-11-30 — Subtask estimates are not summed into the parent, and decomposition does not set estimates: a person does it (engineer; may revisit after manual testing).
+- 2026-11-30 — The list row shows the estimate too (review phase 2, finding 2; option a) (engineer).
 
 ## Open questions
 _None._

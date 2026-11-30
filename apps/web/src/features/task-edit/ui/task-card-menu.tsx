@@ -9,6 +9,7 @@ import { MemberAssigneeChoices } from "../../../entities/member";
 import {
   TASK_PRIORITY_NAMES,
   TASK_STATUS_LABELS,
+  TASK_STATUS_ORDER,
   type TaskChange,
   taskPrioritySchema,
   taskStatusSchema,
@@ -71,7 +72,7 @@ export const TaskCardMenu = ({ task, onChange }: TaskCardMenuProps) => {
             value={task.status}
             onValueChange={(value) => onChange({ field: "status", value: taskStatusSchema.parse(value) })}
           >
-            {taskStatusSchema.options.map((status) => (
+            {TASK_STATUS_ORDER.map((status) => (
               <DropdownMenuRadioItem key={status} value={status}>{TASK_STATUS_LABELS[status]}</DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>

@@ -13,6 +13,7 @@ const TASK: Task = {
   priority: "high",
   parent: null,
   assignee: { id: "0190f0a0-0000-7000-8000-000000000001", name: "Anna" },
+  estimateMinutes: null,
   subtaskCount: 0,
   subtaskDoneCount: 0,
   createdAt: "2026-11-30T10:00:00.000Z",
@@ -32,19 +33,20 @@ describe("TaskDrafts", () => {
       status: "in-progress",
       priority: "medium",
       assigneeId: null,
+      estimate: "",
     });
     expect(TaskDrafts.empty(undefined).status).toBe("todo");
   });
 
   it("starts empty as todo, medium and unassigned", () => {
-    expect(TaskDrafts.empty()).toEqual({ title: "", description: "", status: "todo", priority: "medium", assigneeId: null });
+    expect(TaskDrafts.empty()).toEqual({ title: "", description: "", status: "todo", priority: "medium", assigneeId: null, estimate: "" });
   });
 
   it("makes a create request with null for no assignee, accepted by the contract", () => {
     const request = TaskDrafts.toCreateRequest({ ...TaskDrafts.empty(), title: "Only a title" });
 
     expect(request.assigneeId).toBeNull();
-    expect(taskCreateInputSchema.parse(request)).toMatchObject({ title: "Only a title", status: "todo", priority: "medium", assigneeId: null });
+    expect(taskCreateInputSchema.parse(request)).toMatchObject({ title: "Only a title", status: "todo", priority: "medium", assigneeId: null, estimateMinutes: null });
   });
 
   it("puts the chosen assignee's id and a parent into the create request", () => {
@@ -70,5 +72,27 @@ describe("TaskDrafts", () => {
     const body = TaskDrafts.toUpdateBody({ ...TaskDrafts.from(TASK), assigneeId: otherId }, TASK);
 
     expect(body).toEqual({ assigneeId: otherId });
+  });
+
+  describe("estimate", () => {
+    const task = { ...TASK, estimateMinutes: 720 };
+
+    it("shows a stored estimate without the hours total, and nothing when there is none", () => {
+      expect(TaskDrafts.from(task).estimate).toBe("1d 4h");
+      expect(TaskDrafts.from(TASK).estimate).toBe("");
+    });
+
+    it("sends the typed estimate in minutes, and null when empty", () => {
+      expect(TaskDrafts.toCreateRequest({ ...TaskDrafts.empty(), title: "T", estimate: "1d 4h" }).estimateMinutes).toBe(720);
+      expect(TaskDrafts.toCreateRequest({ ...TaskDrafts.empty(), title: "T", estimate: "  " }).estimateMinutes).toBeNull();
+    });
+
+    it("sends only a changed estimate, and null (not an omitted field) when it is emptied", () => {
+      expect(TaskDrafts.toUpdateBody(TaskDrafts.from(task), task)).toBeUndefined();
+      expect(TaskDrafts.toUpdateBody({ ...TaskDrafts.from(task), estimate: "1D4H" }, task)).toBeUndefined();
+      expect(TaskDrafts.toUpdateBody({ ...TaskDrafts.from(task), estimate: "2h" }, task)).toEqual({ estimateMinutes: 120 });
+      expect(TaskDrafts.toUpdateBody({ ...TaskDrafts.from(task), estimate: "" }, task)).toEqual({ estimateMinutes: null });
+      expect(TaskDrafts.toUpdateBody({ ...TaskDrafts.from(TASK), estimate: "" }, TASK)).toBeUndefined();
+    });
   });
 });

@@ -1,14 +1,18 @@
-import { type TaskListOptions, taskStatusSchema, useTaskColumn } from "../../../entities/task";
+import { TASK_STATUS_ORDER, type TaskListOptions, useTaskColumn } from "../../../entities/task";
 
-// The three columns in their order, one request each: the board never asks per card.
+// The four columns in the order of `TASK_STATUS_ORDER`, one request each: the board never asks per card. Written out
+// because hooks cannot run in a loop; `task.statuses.test.ts` pins the order's length to these four.
 export const useTaskBoard = (options: TaskListOptions, viewerId: string) => {
-  const todo = useTaskColumn(options, taskStatusSchema.enum.todo, viewerId);
-  const inProgress = useTaskColumn(options, taskStatusSchema.enum["in-progress"], viewerId);
-  const done = useTaskColumn(options, taskStatusSchema.enum.done, viewerId);
+  const [first, second, third, fourth] = TASK_STATUS_ORDER;
+  const firstColumn = useTaskColumn(options, first, viewerId);
+  const secondColumn = useTaskColumn(options, second, viewerId);
+  const thirdColumn = useTaskColumn(options, third, viewerId);
+  const fourthColumn = useTaskColumn(options, fourth, viewerId);
 
   return [
-    { status: taskStatusSchema.enum.todo, query: todo },
-    { status: taskStatusSchema.enum["in-progress"], query: inProgress },
-    { status: taskStatusSchema.enum.done, query: done },
+    { status: first, query: firstColumn },
+    { status: second, query: secondColumn },
+    { status: third, query: thirdColumn },
+    { status: fourth, query: fourthColumn },
   ] as const;
 };

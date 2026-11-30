@@ -1,11 +1,11 @@
 import type { Task } from "@packages/contract";
 import type { ReactNode } from "react";
 
-import { CornerDownRightIcon, FlagIcon, ListChecksIcon, UserXIcon } from "lucide-react";
+import { ClockIcon, CornerDownRightIcon, FlagIcon, ListChecksIcon, UserXIcon } from "lucide-react";
 
 import { Avatar } from "../../../shared/ui/avatar";
 import { TASK_PRIORITY_ACCENTS, TASK_PRIORITY_NAMES } from "../config";
-import { TaskFormat } from "../lib";
+import { TaskEstimate, TaskFormat } from "../lib";
 import { TaskLink } from "./task-link";
 
 type TaskMetaItemProps = {
@@ -64,6 +64,18 @@ export const TaskMetaParent = ({ task }: { task: Task }) => {
       <TaskLink id={task.parent.id} isSubtask={false} className="relative z-10 wrap-anywhere underline-offset-2 hover:underline">
         {task.parent.title}
       </TaskLink>
+    </TaskMetaItem>
+  );
+};
+
+// Nothing at all for a task without an estimate. "Est." is the visible label, spoken as "Estimate".
+export const TaskMetaEstimate = ({ task }: { task: Task }) => {
+  if (task.estimateMinutes === null) return null;
+  return (
+    <TaskMetaItem icon={<ClockIcon />}>
+      <span aria-hidden="true">Est.</span>
+      <span className="sr-only">Estimate </span>
+      {TaskEstimate.format(task.estimateMinutes)}
     </TaskMetaItem>
   );
 };
