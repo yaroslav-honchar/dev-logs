@@ -2,38 +2,37 @@
 
 import type { Task } from "@packages/contract";
 
-import { useState } from "react";
-
 import { MemberAssigneePicker } from "../../../entities/member";
 import { type TaskDraft, TaskDrafts, TaskForm, TaskWriteFailures } from "../../../entities/task";
-import { Button } from "../../../shared/ui/button";
+import { useSingleFlight } from "../../../shared/lib";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "../../../shared/ui/dialog";
 import { useEditTask } from "../api/task-edit.mutation";
 import { TASK_EDIT_NOT_FOUND } from "../config/task-edit.constants";
 
-type TaskEditButtonProps = {
+type TaskEditDialogProps = {
   task: Task;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  // Where focus goes when the dialog closes: it has no trigger of its own, the menu item that opened it is gone.
+  onCloseAutoFocus?: (event: Event) => void;
 };
 
-export const TaskEditButton = ({ task }: TaskEditButtonProps) => {
-  const [isOpen, setIsOpen] = useState(false);
-
+// Controlled: the opener (a menu) owns `open`, and keys it to the task, so a dialog never edits another task.
+export const TaskEditDialog = ({ task, open, onOpenChange, onCloseAutoFocus }: TaskEditDialogProps) => {
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild><Button type="button" variant="ghost">Edit</Button></DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto" onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>Edit task</DialogTitle>
           <DialogDescription>Change the fields and save. A task cannot be moved under another task.</DialogDescription>
         </DialogHeader>
-        <TaskEditForm task={task} onClose={() => setIsOpen(false)} />
+        <TaskEditForm task={task} onClose={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
   );
@@ -42,12 +41,17 @@ export const TaskEditButton = ({ task }: TaskEditButtonProps) => {
 // Mounted only while the dialog is open, so it starts from the task as shown and a failed save keeps what was typed.
 const TaskEditForm = ({ task, onClose }: { task: Task; onClose: () => void }) => {
   const mutation = useEditTask();
+  const flight = useSingleFlight();
 
   const save = (draft: TaskDraft) => {
     const body = TaskDrafts.toUpdateBody(draft, task);
 
     if (body === undefined) return onClose();
-    mutation.mutate({ params: { id: task.id }, body }, { onSuccess: (result) => result.ok && onClose() });
+    if (!flight.start()) return;
+    mutation.mutate(
+      { params: { id: task.id }, body },
+      { onSuccess: (result) => result.ok && onClose(), onSettled: () => flight.finish() },
+    );
   };
 
   return (

@@ -55,7 +55,8 @@ export const TaskModal = () => {
     <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
       <DialogContent
         aria-describedby={undefined}
-        className="max-h-[90vh] gap-0 overflow-y-auto p-0 sm:max-w-[640px]"
+        showCloseButton={false}
+        className="gap-0 p-0 sm:max-w-[640px]"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           TaskModalFocus.target(opener.current, document.getElementById(PAGE_HEADING_ID))?.focus();

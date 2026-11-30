@@ -29,7 +29,7 @@ export const TaskRow = ({ task, showParent = true }: TaskRowProps) => {
             id={task.id}
             isSubtask={task.parent !== null}
             className={cn(
-              "type-body break-words after:absolute after:inset-0 after:rounded-lg",
+              "type-body wrap-anywhere after:absolute after:inset-0 after:rounded-lg",
               task.status === "done" && "text-muted-foreground",
             )}
           >

@@ -19,7 +19,7 @@ const EmptyState = ({ icon, title, description, children, className, as: Heading
     <div data-slot="empty-state" className={cn("flex flex-col items-center gap-2 px-4 py-16 text-center", className)}>
       <span aria-hidden="true" className="text-muted-foreground mb-1 [&_svg]:size-8">{icon}</span>
       <Heading className="type-heading">{title}</Heading>
-      {description !== undefined && <p className="text-muted-foreground type-body max-w-sm break-words">{description}</p>}
+      {description !== undefined && <p className="text-muted-foreground type-body max-w-sm wrap-anywhere">{description}</p>}
       {children !== undefined && <div className="mt-2">{children}</div>}
     </div>
   );

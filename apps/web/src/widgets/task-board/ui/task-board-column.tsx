@@ -63,7 +63,7 @@ type TaskBoardColumnTasksProps = TaskBoardColumnProps & {
 const TaskBoardColumnTasks = ({ status, pages, query, headingId }: TaskBoardColumnTasksProps) => {
   const tasks = TaskColumn.tasks(pages);
   const remaining = TaskColumn.remaining(pages);
-  const moreLabel = TaskColumn.moreLabel(remaining, query);
+  const moreLabel = TaskColumn.moreLabel(remaining, TASK_STATUS_LABELS[status], query);
 
   return (
     <>

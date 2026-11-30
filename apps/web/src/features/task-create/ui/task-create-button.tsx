@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { MemberAssigneePicker } from "../../../entities/member";
 import { TASK_STATUS_LABELS, TaskDrafts, TaskForm, type TaskStatus } from "../../../entities/task";
+import { useSingleFlight } from "../../../shared/lib";
 import { Button } from "../../../shared/ui/button";
 import {
   Dialog,
@@ -52,7 +53,7 @@ export const TaskCreateButton = ({ label, icon, variant = "ghost", className, pa
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{parent === undefined ? "Create a task" : "Add a subtask"}</DialogTitle>
-          <DialogDescription className="break-words">
+          <DialogDescription className="wrap-anywhere">
             {parent === undefined ? "" : `Subtask of “${parent.title}”. `}
             {`Only the title is required. A new task is ${TASK_STATUS_LABELS[status ?? TASK_DEFAULT_STATUS].toLowerCase()}, medium priority and unassigned.`}
           </DialogDescription>
@@ -72,6 +73,7 @@ type TaskCreateFormProps = {
 
 const TaskCreateForm = ({ parentId, status, onClose }: TaskCreateFormProps) => {
   const mutation = useCreateTask();
+  const flight = useSingleFlight();
   const announce = useTaskCreatedStore((state) => state.announce);
 
   const notFound = parentId === undefined ? TASK_CREATE_NOT_FOUND : TASK_CREATE_SUBTASK_NOT_FOUND;
@@ -85,7 +87,9 @@ const TaskCreateForm = ({ parentId, status, onClose }: TaskCreateFormProps) => {
       error={TaskCreateOutcome.error(mutation, notFound)}
       onCancel={onClose}
       onSubmit={(draft) => {
+        if (!flight.start()) return;
         mutation.mutate(TaskDrafts.toCreateRequest(draft, parentId), {
+          onSettled: () => flight.finish(),
           onSuccess: (result) => {
             if (!TaskCreateOutcome.isCreated(result)) return;
             if (result.ok && result.data.kind === "created") announce(result.data.task);

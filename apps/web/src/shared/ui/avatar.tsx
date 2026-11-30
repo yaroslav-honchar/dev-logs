@@ -18,7 +18,7 @@ const Avatar = ({ name, seed, className }: AvatarProps) => {
       aria-hidden="true"
       data-slot="avatar"
       className={cn(
-        "text-foreground type-caption inline-flex shrink-0 items-center justify-center rounded-full leading-none",
+        "text-foreground type-caption inline-flex shrink-0 items-center justify-center rounded-full",
         "size-6",
         AVATAR_TINTS[AvatarLook.colorIndex(seed, AVATAR_TINTS.length)],
         className,

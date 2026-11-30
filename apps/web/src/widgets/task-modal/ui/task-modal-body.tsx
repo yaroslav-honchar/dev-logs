@@ -21,14 +21,14 @@ import {
   useTaskLevelHintStore,
 } from "../../../entities/task";
 import { TaskCreateButton } from "../../../features/task-create";
-import { TaskDeleteButton } from "../../../features/task-delete";
-import { TaskEditButton } from "../../../features/task-edit";
 import { toBffFailure } from "../../../shared/bff";
 import { Avatar } from "../../../shared/ui/avatar";
 import { DialogTitle } from "../../../shared/ui/dialog";
 import { RetryAlert } from "../../../shared/ui/retry-alert";
 import { Skeleton } from "../../../shared/ui/skeleton";
 import { TaskModalProgress } from "../lib/task-modal-progress";
+import { TaskModalActions } from "./task-modal-actions";
+import { TaskModalBar } from "./task-modal-bar";
 
 type TaskModalBodyProps = {
   state: Exclude<TaskModalState, { kind: "closed" }>;
@@ -45,6 +45,7 @@ export const TaskModalBody = ({ state, onDeleted, notFoundAction }: TaskModalBod
 const ModalNotFound = ({ action }: { action: ReactNode }) => {
   return (
     <>
+      <TaskModalBar />
       <DialogTitle className="sr-only">Task not found</DialogTitle>
       <TaskNotFound>{action}</TaskNotFound>
     </>
@@ -70,6 +71,7 @@ const TaskModalTask = ({ id, onDeleted, notFoundAction }: TaskModalTaskProps) =>
     if (failure.code === "NOT_FOUND") return <ModalNotFound action={notFoundAction} />;
     return (
       <>
+        <TaskModalBar />
         <DialogTitle className="sr-only">Task</DialogTitle>
         <div className="p-6">
           <RetryAlert message={failure.message} isRetrying={query.isFetching} onRetry={() => void query.refetch()} />
@@ -90,48 +92,48 @@ type TaskViewProps = {
 
 const TaskView = ({ task, subtasks, onDeleted }: TaskViewProps) => {
   return (
-    <div className="flex flex-col gap-5 p-6">
-      <header className="flex flex-col gap-2 pr-8">
-        {task.parent !== null && (
-          <p className="text-muted-foreground type-callout break-words">
+    <>
+      <TaskModalBar
+        start={task.parent !== null && (
+          <span className="wrap-anywhere">
             {"Subtask of "}
             <TaskLink id={task.parent.id} isSubtask={false} className="text-foreground underline underline-offset-2">{task.parent.title}</TaskLink>
-          </p>
+          </span>
         )}
-        <DialogTitle className="type-title-2 font-semibold break-words">{task.title}</DialogTitle>
-        <div className="-ml-2 flex gap-1">
-          <TaskEditButton task={task} />
-          <TaskDeleteButton task={task} onDeleted={() => onDeleted(task.parent?.id ?? null)} />
-        </div>
-      </header>
-      <dl className="grid grid-cols-[7.5rem_1fr] items-center gap-x-4 gap-y-2.5 type-body">
-        <dt className="text-muted-foreground">Status</dt>
-        <dd><TaskStatusBadge status={task.status} /></dd>
-        <dt className="text-muted-foreground">Priority</dt>
-        <dd><TaskPriorityBadge priority={task.priority} /></dd>
-        <dt className="text-muted-foreground">Assignee</dt>
-        <dd className="flex min-w-0 items-center gap-2 break-words">
-          {task.assignee === null
-            ? "Unassigned"
-            : (
-                <>
-                  <Avatar name={task.assignee.name} seed={task.assignee.id} />
-                  {task.assignee.name}
-                </>
-              )}
-        </dd>
-        <dt className="text-muted-foreground">Created</dt>
-        <dd><TaskDate iso={task.createdAt} /></dd>
-        <dt className="text-muted-foreground">Last updated</dt>
-        <dd><TaskDate iso={task.updatedAt} withTime /></dd>
-      </dl>
-      <section aria-label="Description">
-        {task.description === ""
-          ? <p className="text-muted-foreground type-body">No description.</p>
-          : <p className="type-body break-words whitespace-pre-wrap">{task.description}</p>}
-      </section>
-      {task.parent === null && <Subtasks parent={task} query={subtasks} />}
-    </div>
+      >
+        <TaskModalActions task={task} onDeleted={() => onDeleted(task.parent?.id ?? null)} />
+      </TaskModalBar>
+      <div className="flex min-w-0 flex-col gap-5 p-6 pt-3">
+        <DialogTitle className="type-title-2 font-semibold wrap-anywhere">{task.title}</DialogTitle>
+        <dl className="grid grid-cols-[7.5rem_1fr] items-center gap-x-4 gap-y-2.5 type-body">
+          <dt className="text-muted-foreground">Status</dt>
+          <dd><TaskStatusBadge status={task.status} /></dd>
+          <dt className="text-muted-foreground">Priority</dt>
+          <dd><TaskPriorityBadge priority={task.priority} /></dd>
+          <dt className="text-muted-foreground">Assignee</dt>
+          <dd className="flex min-w-0 items-center gap-2 wrap-anywhere">
+            {task.assignee === null
+              ? "Unassigned"
+              : (
+                  <>
+                    <Avatar name={task.assignee.name} seed={task.assignee.id} />
+                    {task.assignee.name}
+                  </>
+                )}
+          </dd>
+          <dt className="text-muted-foreground">Created</dt>
+          <dd><TaskDate iso={task.createdAt} /></dd>
+          <dt className="text-muted-foreground">Last updated</dt>
+          <dd><TaskDate iso={task.updatedAt} withTime /></dd>
+        </dl>
+        <section aria-label="Description">
+          {task.description === ""
+            ? <p className="text-muted-foreground type-body">No description.</p>
+            : <p className="type-body wrap-anywhere whitespace-pre-wrap">{task.description}</p>}
+        </section>
+        {task.parent === null && <Subtasks parent={task} query={subtasks} />}
+      </div>
+    </>
   );
 };
 
@@ -198,13 +200,16 @@ const Subtasks = ({ parent, query }: { parent: Task; query: SubtasksQuery }) => 
 
 const ModalSkeleton = () => {
   return (
-    <div className="p-6">
-      <DialogTitle className="sr-only">Loading task</DialogTitle>
-      <div role="status" aria-label="Loading task" className="flex flex-col gap-3">
-        <Skeleton className="h-6 w-2/3" />
-        <Skeleton className="h-20 w-full" />
-        <Skeleton className="h-16 w-full" />
+    <>
+      <TaskModalBar />
+      <div className="p-6 pt-3">
+        <DialogTitle className="sr-only">Loading task</DialogTitle>
+        <div role="status" aria-label="Loading task" className="flex flex-col gap-3">
+          <Skeleton className="h-6 w-2/3" />
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-16 w-full" />
+        </div>
       </div>
-    </div>
+    </>
   );
 };

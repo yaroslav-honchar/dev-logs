@@ -65,7 +65,7 @@ export const TaskForm = ({
 
   return (
     <form
-      className="flex flex-col gap-4"
+      className="flex min-w-0 flex-col gap-4 *:min-w-0"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -98,7 +98,7 @@ export const TaskForm = ({
         />
         <FieldHint id={`${fieldId}-description-hint`} text={hints.description} />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 *:min-w-0">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${fieldId}-status`}>Status</Label>
           <Select value={draft.status} onValueChange={(status) => change({ status: taskStatusSchema.parse(status) })}>

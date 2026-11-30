@@ -37,7 +37,7 @@ export const TaskCard = ({ task, menu, isPending = false, notice }: TaskCardProp
           id={task.id}
           isSubtask={task.parent !== null}
           className={cn(
-            "type-body line-clamp-2 min-w-0 break-words after:absolute after:inset-0 after:rounded-[10px]",
+            "type-body line-clamp-2 min-w-0 wrap-anywhere after:absolute after:inset-0 after:rounded-[10px]",
             task.status === "done" && "text-muted-foreground",
           )}
         >

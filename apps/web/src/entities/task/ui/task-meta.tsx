@@ -50,7 +50,7 @@ export const TaskMetaAssignee = ({ task }: { task: Task }) => {
   return (
     <TaskMetaItem icon={<Avatar name={task.assignee.name} seed={task.assignee.id} />}>
       <span className="sr-only">Assignee </span>
-      <span className="break-words">{task.assignee.name}</span>
+      <span className="wrap-anywhere">{task.assignee.name}</span>
     </TaskMetaItem>
   );
 };
@@ -61,7 +61,7 @@ export const TaskMetaParent = ({ task }: { task: Task }) => {
   return (
     <TaskMetaItem icon={<CornerDownRightIcon />}>
       <span className="sr-only">Subtask of </span>
-      <TaskLink id={task.parent.id} isSubtask={false} className="relative z-10 break-words underline-offset-2 hover:underline">
+      <TaskLink id={task.parent.id} isSubtask={false} className="relative z-10 wrap-anywhere underline-offset-2 hover:underline">
         {task.parent.title}
       </TaskLink>
     </TaskMetaItem>

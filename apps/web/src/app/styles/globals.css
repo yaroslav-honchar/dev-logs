@@ -68,7 +68,7 @@
     --muted-foreground: rgba(255, 255, 255, 0.55);
     --accent: rgba(255, 255, 255, 0.08);
     --accent-foreground: rgba(255, 255, 255, 0.85);
-    --destructive: #ff453a;
+    --destructive: #ff8f86;
     --border: rgba(255, 255, 255, 0.1);
     --input: rgba(255, 255, 255, 0.45);
     --ring: #0a84ff;
@@ -76,7 +76,7 @@
     --mac-gray: #98989d;
     --mac-gray-ink: #98989d;
     --mac-blue: #0a84ff;
-    --mac-blue-ink: #0a84ff;
+    --mac-blue-ink: #5eb0ff;
     --mac-green: #32d74b;
     --mac-green-ink: #32d74b;
     --mac-mint: #66d4cf;
@@ -87,7 +87,7 @@
     --mac-red-ink: #ff453a;
     --mac-red-text: #ff6961;
     --mac-purple: #bf5af2;
-    --mac-purple-ink: #bf5af2;
+    --mac-purple-ink: #d17ff7;
   }
 }
 

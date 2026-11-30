@@ -68,18 +68,24 @@ describe("TaskColumn", () => {
 });
 
 describe("TaskColumn.moreLabel", () => {
-  it("names the number still hidden", () => {
-    expect(TaskColumn.moreLabel(7, { isFetchingNextPage: false, isFetchNextPageError: false })).toBe("Show 7 more");
+  const idle = { isFetchingNextPage: false, isFetchNextPageError: false };
+
+  it("names the number still hidden and the column", () => {
+    expect(TaskColumn.moreLabel(7, "To do", idle)).toBe("Show 7 more in To do");
   });
 
   it("says it is loading, also when retrying after a failure", () => {
-    expect(TaskColumn.moreLabel(7, { isFetchingNextPage: true, isFetchNextPageError: false })).toBe("Loading…");
-    expect(TaskColumn.moreLabel(7, { isFetchingNextPage: true, isFetchNextPageError: true })).toBe("Loading…");
+    expect(TaskColumn.moreLabel(7, "Done", { isFetchingNextPage: true, isFetchNextPageError: false })).toBe(
+      "Loading more in Done…",
+    );
+    expect(TaskColumn.moreLabel(7, "Done", { isFetchingNextPage: true, isFetchNextPageError: true })).toBe(
+      "Loading more in Done…",
+    );
   });
 
   it("says the load failed", () => {
-    expect(TaskColumn.moreLabel(7, { isFetchingNextPage: false, isFetchNextPageError: true })).toBe(
-      "Could not load more — try again",
+    expect(TaskColumn.moreLabel(7, "In progress", { isFetchingNextPage: false, isFetchNextPageError: true })).toBe(
+      "Could not load more in In progress — try again",
     );
   });
 });

@@ -30,7 +30,7 @@ const PageHeader = ({ title, actions, children }: PageHeaderProps) => {
   return (
     <header data-slot="page-header" className="flex flex-col gap-3">
       <div className="flex min-h-[68px] flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2">
-        <h1 id={PAGE_HEADING_ID} tabIndex={-1} className="type-page-title break-words outline-none">{title}</h1>
+        <h1 id={PAGE_HEADING_ID} tabIndex={-1} className="type-page-title wrap-anywhere outline-none">{title}</h1>
         {actions !== undefined && <div className="flex flex-wrap items-center justify-end gap-2">{actions}</div>}
       </div>
       {children}
