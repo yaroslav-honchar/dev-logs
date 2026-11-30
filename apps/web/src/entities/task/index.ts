@@ -20,6 +20,7 @@ export {
 export {
   TASK_LIST_DEFAULT_OPTIONS,
   TaskBoardQuery,
+  TaskChanges,
   TaskColumn,
   TaskDrafts,
   TaskFieldHints,
@@ -36,6 +37,7 @@ export {
   TaskViews,
   TaskWriteFailures,
   type TaskAssigneeFilter,
+  type TaskChange,
   type TaskDraft,
   type TaskListOptions,
   type TaskListRequest,

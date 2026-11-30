@@ -15,7 +15,7 @@ type TaskColumnHeadProps = {
 export const TaskColumnHead = ({ status, count, headingId }: TaskColumnHeadProps) => {
   return (
     <div className="flex flex-col">
-      <h2 id={headingId} className="type-heading flex h-10 items-center gap-2">
+      <h2 id={headingId} tabIndex={-1} className="type-heading flex h-10 items-center gap-2">
         <TaskStatusCircle status={status} />
         {TASK_STATUS_LABELS[status]}
         {count !== undefined && (

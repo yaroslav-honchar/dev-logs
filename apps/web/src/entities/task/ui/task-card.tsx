@@ -1,4 +1,5 @@
 import type { Task } from "@packages/contract";
+import type { ReactNode } from "react";
 
 import { cn } from "../../../shared/lib";
 import { TaskFormat } from "../lib";
@@ -8,16 +9,29 @@ import { TaskStatusCircle } from "./task-status-circle";
 
 type TaskCardProps = {
   task: Task;
+  // The card's "⋯" button, drawn top right: visible on hover and on focus.
+  menu?: ReactNode;
+  // A change is being saved: the card still shows the saved values and is dimmed.
+  isPending?: boolean;
+  // Below the meta row: the saving / failure message of a change.
+  notice?: ReactNode;
 };
 
 // A card of the board: user text as text (the title at most two lines, one line of the description), the title link
-// covers the card and the parent link sits above it.
-export const TaskCard = ({ task }: TaskCardProps) => {
+// covers the card and the parent link, the menu and the notice sit above it.
+export const TaskCard = ({ task, menu, isPending = false, notice }: TaskCardProps) => {
   const description = TaskFormat.descriptionLine(task.description);
 
   return (
-    <li className="bg-background hover:shadow-card relative flex flex-col gap-1.5 rounded-[10px] border p-3 transition-shadow">
-      <div className="flex items-start gap-2">
+    <li
+      aria-busy={isPending}
+      className={cn(
+        "bg-background hover:shadow-card group relative flex flex-col gap-1.5 rounded-[10px] border p-3 transition-shadow",
+        isPending && "opacity-60",
+      )}
+    >
+      {menu}
+      <div className="flex items-start gap-2 pr-6">
         <TaskStatusCircle status={task.status} className="mt-px" />
         <TaskLink
           id={task.id}
@@ -37,6 +51,7 @@ export const TaskCard = ({ task }: TaskCardProps) => {
         <TaskMetaAssignee task={task} />
         <TaskMetaParent task={task} />
       </div>
+      {notice}
     </li>
   );
 };

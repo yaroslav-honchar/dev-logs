@@ -5,8 +5,9 @@ import type { TaskPage } from "@packages/contract";
 import { PlusIcon } from "lucide-react";
 import { useId } from "react";
 
-import { TASK_STATUS_LABELS, TaskCard, TaskColumn, TaskColumnHead, type TaskColumnQuery, type TaskStatus } from "../../../entities/task";
+import { TASK_STATUS_LABELS, TaskColumn, TaskColumnHead, type TaskColumnQuery, type TaskStatus } from "../../../entities/task";
 import { TaskCreateButton } from "../../../features/task-create";
+import { TaskEditableCard } from "../../../features/task-edit";
 import { toBffFailure } from "../../../shared/bff";
 import { Button } from "../../../shared/ui/button";
 import { RetryAlert } from "../../../shared/ui/retry-alert";
@@ -34,7 +35,7 @@ export const TaskBoardColumn = ({ status, query }: TaskBoardColumnProps) => {
       />
       {pages === undefined
         ? <TaskBoardColumnPending status={status} query={query} />
-        : <TaskBoardColumnTasks status={status} pages={pages} query={query} />}
+        : <TaskBoardColumnTasks status={status} pages={pages} query={query} headingId={headingId} />}
     </section>
   );
 };
@@ -56,27 +57,28 @@ const TaskBoardColumnPending = ({ status, query }: TaskBoardColumnProps) => {
 
 type TaskBoardColumnTasksProps = TaskBoardColumnProps & {
   pages: readonly TaskPage[];
+  headingId: string;
 };
 
-const TaskBoardColumnTasks = ({ status, pages, query }: TaskBoardColumnTasksProps) => {
+const TaskBoardColumnTasks = ({ status, pages, query, headingId }: TaskBoardColumnTasksProps) => {
   const tasks = TaskColumn.tasks(pages);
   const remaining = TaskColumn.remaining(pages);
+  const moreLabel = TaskColumn.moreLabel(remaining, query);
 
   return (
     <>
       {tasks.length === 0
         ? <p className="text-muted-foreground type-body px-2 py-3 text-center">No tasks</p>
-        : <ul className="flex flex-col gap-2">{tasks.map((task) => <TaskCard key={task.id} task={task} />)}</ul>}
+        : <ul className="flex flex-col gap-2">{tasks.map((task) => <TaskEditableCard key={task.id} task={task} headingId={headingId} />)}</ul>}
       {remaining > 0 && (
         <Button
           type="button"
           variant="ghost"
           disabled={query.isFetchingNextPage}
-          aria-label={`Show ${remaining} more tasks in ${TASK_STATUS_LABELS[status]}`}
           className="text-muted-foreground h-8 w-full font-normal"
           onClick={() => void query.fetchNextPage()}
         >
-          {query.isFetchNextPageError ? "Could not load more. Try again" : query.isFetchingNextPage ? "Loading…" : `Show ${remaining} more`}
+          {moreLabel}
         </Button>
       )}
       <TaskCreateButton

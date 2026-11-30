@@ -15,4 +15,11 @@ export class TaskColumn {
   static remaining(pages: readonly TaskPage[]): number {
     return Math.max(TaskColumn.count(pages) - TaskColumn.tasks(pages).length, 0);
   }
+
+  // The visible text of the "show more" button, which is also its name: it says what is happening or what failed.
+  static moreLabel(remaining: number, state: { isFetchingNextPage: boolean; isFetchNextPageError: boolean }): string {
+    if (state.isFetchingNextPage) return "Loading…";
+    if (state.isFetchNextPageError) return "Could not load more — try again";
+    return `Show ${remaining} more`;
+  }
 }

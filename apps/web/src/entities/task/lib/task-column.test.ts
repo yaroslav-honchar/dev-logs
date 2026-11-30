@@ -66,3 +66,20 @@ describe("TaskColumn", () => {
     expect(TaskColumn.remaining([pageOf(1, ["a", "b"], 1)])).toBe(0);
   });
 });
+
+describe("TaskColumn.moreLabel", () => {
+  it("names the number still hidden", () => {
+    expect(TaskColumn.moreLabel(7, { isFetchingNextPage: false, isFetchNextPageError: false })).toBe("Show 7 more");
+  });
+
+  it("says it is loading, also when retrying after a failure", () => {
+    expect(TaskColumn.moreLabel(7, { isFetchingNextPage: true, isFetchNextPageError: false })).toBe("Loading…");
+    expect(TaskColumn.moreLabel(7, { isFetchingNextPage: true, isFetchNextPageError: true })).toBe("Loading…");
+  });
+
+  it("says the load failed", () => {
+    expect(TaskColumn.moreLabel(7, { isFetchingNextPage: false, isFetchNextPageError: true })).toBe(
+      "Could not load more — try again",
+    );
+  });
+});

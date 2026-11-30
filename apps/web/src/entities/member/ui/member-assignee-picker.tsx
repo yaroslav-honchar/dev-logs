@@ -1,14 +1,12 @@
 "use client";
 
-import { ChevronDownIcon, UserXIcon } from "lucide-react";
+import { ChevronDownIcon } from "lucide-react";
 import { useId, useState } from "react";
 
-import { Avatar } from "../../../shared/ui/avatar";
 import { Button } from "../../../shared/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "../../../shared/ui/popover";
 import { useMember } from "../api";
-import { MemberChoiceButton } from "./member-choice-button";
-import { MemberFinder } from "./member-finder";
+import { MemberAssigneeChoices } from "./member-assignee-choices";
 import { MemberName } from "./member-name";
 
 type MemberAssigneePickerProps = {
@@ -37,25 +35,7 @@ export const MemberAssigneePicker = ({ value, onChange }: MemberAssigneePickerPr
           </Button>
         </PopoverTrigger>
         <PopoverContent align="start" className="flex w-80 flex-col gap-3">
-          <MemberChoiceButton
-            isChosen={value === null}
-            onChoose={() => choose(null)}
-            leading={<UserXIcon aria-hidden="true" className="text-muted-foreground size-5" />}
-          >
-            No assignee
-          </MemberChoiceButton>
-          <MemberFinder
-            renderChoice={(member) => (
-              <MemberChoiceButton
-                isChosen={value === member.id}
-                onChoose={() => choose(member.id)}
-                leading={<Avatar name={member.name} seed={member.id} />}
-                isWrapping
-              >
-                <MemberName member={member} />
-              </MemberChoiceButton>
-            )}
-          />
+          <MemberAssigneeChoices value={value} onChoose={choose} />
         </PopoverContent>
       </Popover>
     </div>

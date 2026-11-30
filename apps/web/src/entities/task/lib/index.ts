@@ -20,3 +20,4 @@ export { TaskModalFocus } from "./task-modal-focus";
 export { TASK_MODAL_DEPTH_KEY, TaskModalHistory } from "./task-modal-history";
 export { TaskModalLevel } from "./task-modal-level";
 export { TaskModalNavigation } from "./task-modal-navigation";
+export { type TaskChange, TaskChanges } from "./task-change";
