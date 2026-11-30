@@ -16,6 +16,7 @@ apps/api/src/
   shared/         errors, middleware, logger
   modules/<name>/ <name>.module.ts → <name>.router.ts → <name>.service.ts → <name>.repository.ts, tests, CLAUDE.md
   modules/ai/     llm/ (LlmClient), runtime/ (agent loop), agents/<agent>/, ai.router.ts, ai.module.ts
+  seed/           demo data command (`db:seed`): writes only through module services, only into an empty database
 ```
 
 Every file lives in this layout. Nothing else directly in `src/`, no `misc` / `utils` / `temp` / `common` folders. A module or folder that does not exist yet is created when the first code needs it — never place code elsewhere because it is missing.
