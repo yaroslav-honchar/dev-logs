@@ -19,6 +19,7 @@ export class ConfigService {
         parsed.error.issues.map((issue) => `${String(issue.path[0])}: ${issue.message}`),
       );
     }
+
     this.values = Object.freeze({
       ...parsed.data,
       DATABASE_PATH: resolve(CONFIG_REPO_ROOT, parsed.data.DATABASE_PATH),

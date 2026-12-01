@@ -37,6 +37,7 @@ describe("contract client against the composed app", () => {
     await client.tasks.create({ title: TEXT });
 
     const headers = seenRequests[0]?.headers;
+
     expect(headers?.["content-type"]).toBe("application/json");
     expect(headers?.["content-length"]).toBeDefined();
     expect(headers?.["transfer-encoding"]).toBeUndefined();
@@ -50,6 +51,7 @@ describe("contract client against the composed app", () => {
     await client.tasks.create({ title: TEXT });
 
     const body = spy.mock.calls[0]?.[1]?.body;
+
     expect(body).toBeInstanceOf(ArrayBuffer);
     spy.mockRestore();
   });

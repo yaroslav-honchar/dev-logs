@@ -23,8 +23,10 @@ export const taskImprovementOutputSchema = aiTaskImprovementSchema.shape.proposa
     if (titleProblem) {
       context.addIssue({ code: "custom", path: ["title"], message: TASK_IMPROVEMENT_TITLE_MESSAGES[titleProblem] });
     }
+
     const check = template.check(description);
     if (check.isValid) return;
+
     context.addIssue({ code: "custom", path: ["description"], message: TASK_IMPROVEMENT_TEMPLATE_MESSAGES[check.problem] });
   },
 );

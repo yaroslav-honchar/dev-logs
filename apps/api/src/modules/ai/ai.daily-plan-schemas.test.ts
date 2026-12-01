@@ -51,6 +51,7 @@ describe("aiDailyPlanResultSchema", () => {
   it("accepts a planned plan with the trace and keeps the saved task fields", () => {
     const subtask = task({ id: TASK_ID, title: "Parent" });
     const result = parse(plan({ order: [{ task: subtask, reason: "Subtask" }] }));
+
     expect(result.success && result.data.plan.order[0]?.task).toEqual(subtask);
   });
 
@@ -118,6 +119,7 @@ describe("aiDailyPlanResultSchema", () => {
     const input: AiDailyPlanInput = { memberId: MEMBER_ID };
     const value: AiDailyPlan = { status, order: [], blocked: [], openCount: 0, consideredCount: 0 };
     const result: AiDailyPlanResult = { plan: value, trace: { status: "completed", steps: [] } };
+
     expect(aiDailyPlanResultSchema.parse(result)).toEqual(result);
     expect(input.memberId).toBe(MEMBER_ID);
   });

@@ -22,7 +22,8 @@ You review; you never fix. Your job is to find real problems with evidence, not 
 6. **Tests** — the services / runtime changes are covered; tests assert behaviour, not implementation.
 7. **Naming and file roles** — entity-first names (`code-style.md`), one role per file, contract folders as in `contracts.md`, no duplicated literals or field lists, no library names in file or class names.
 8. **Abstractions and scale** — no direct import of a library outside its layer (`@orpc/*` only via `@packages/contract/server`, `node:sqlite` only in `DbAdapter`, `pino` only in the logger); no interface or token with a single implementation; logic with domain meaning in classes, not free functions; no unbounded read on a request path (`findAll`, a loop over all rows, a list without a cap) — say what happens at 10 000+ rows.
-9. **Module docs** — `CLAUDE.md` matches the change.
+9. **Code shape** — blocks of a method separated as in `architecture.md` "Code shape" (data with its guard, derived values, side effect, return; arrange / act / assert in tests); report as `low`.
+10. **Module docs** — `CLAUDE.md` matches the change.
 Security belongs to the security reviewers — note an obvious hole briefly, but do not audit it.
 
 ## Rules

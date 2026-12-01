@@ -17,6 +17,7 @@ function fakeSocket(state: { writable: boolean; destroyed?: boolean }) {
     end: vi.fn((_data: string, callback?: () => void) => callback?.()),
     destroy: vi.fn(),
   };
+
   return socket;
 }
 
@@ -30,6 +31,7 @@ describe("ClientErrorHandler.handle", () => {
 
     const written = socket.end.mock.calls[0]?.[0] ?? "";
     const [head, body] = written.split("\r\n\r\n");
+
     expect(head).toMatch(/^HTTP\/1\.1 400 /);
     expect(head).toContain("Content-Type: application/json");
     expect(head).toContain("X-Content-Type-Options: nosniff");
@@ -74,6 +76,7 @@ describe("ClientErrorHandler on a real server", () => {
     return new Promise((resolve, reject) => {
       const chunks: Buffer[] = [];
       const socket = connect(port, "127.0.0.1", () => socket.write(raw));
+
       socket.on("data", (chunk: Buffer) => chunks.push(chunk));
       socket.on("error", reject);
       socket.on("close", () => resolve(Buffer.concat(chunks).toString()));

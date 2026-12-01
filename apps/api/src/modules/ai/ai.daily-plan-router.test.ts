@@ -43,9 +43,11 @@ describe("ai.planDay over HTTP", () => {
 
   async function start(script: ConstructorParameters<typeof FakeLlmClient>[0]) {
     const fake = new FakeLlmClient(script);
+
     app = await TestApp.start("127.0.0.1", (container) => {
       container.rebind(LLM_CLIENT_TOKEN).toConstantValue(fake);
     });
+
     return { fake, baseUrl: app.baseUrl };
   }
 
@@ -64,6 +66,7 @@ describe("ai.planDay over HTTP", () => {
   async function seed(baseUrl: string) {
     const anna = await create(baseUrl, "/members", { name: "Anna" });
     const boris = await create(baseUrl, "/members", { name: "Boris" });
+
     const task = (body: object) => create(baseUrl, "/tasks", { assigneeId: anna.id, ...body });
     const high = await task({ title: "Fix login", priority: "high" });
     const low = await task({ title: "Tidy docs", priority: "low", status: "in-progress" });
@@ -71,6 +74,7 @@ describe("ai.planDay over HTTP", () => {
     const done = await task({ title: "Done work", status: "done" });
     const other = await create(baseUrl, "/tasks", { title: "Boris task", assigneeId: boris.id });
     await create(baseUrl, "/tasks", { title: "Nobody's task" });
+
     return { anna, boris, high, low, blocked, done, other };
   }
 
@@ -98,7 +102,9 @@ describe("ai.planDay over HTTP", () => {
         "model-call",
       ]);
       expect(fake.calls[0]).toMatchObject({ model: DAILY_PLAN_MODEL });
+
       const listed = JSON.stringify(fake.calls[1]?.input);
+
       expect(listed).toContain("Fix login");
       expect(listed).not.toContain("Done work");
       expect(listed).not.toContain("Boris task");

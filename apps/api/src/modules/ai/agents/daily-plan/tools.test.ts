@@ -59,7 +59,9 @@ describe("list_tasks (AC-BE-07, AC-BE-08)", () => {
 
     expect(pages.map((page) => page.tasks.length)).toEqual([20, 20, 5, 0]);
     expect(pages.map((page) => page.hasMore)).toEqual([true, true, false, false]);
+
     const listedIds = pages.flatMap((page) => page.tasks.map((entry) => entry.id));
+
     expect(listedIds).toEqual(tasks.map((entry) => entry.id));
   });
 

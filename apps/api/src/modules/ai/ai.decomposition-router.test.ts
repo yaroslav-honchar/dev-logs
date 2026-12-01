@@ -27,9 +27,11 @@ describe("ai.decomposeTask over HTTP", () => {
 
   async function start(script: ConstructorParameters<typeof FakeLlmClient>[0]) {
     const fake = new FakeLlmClient(script);
+
     app = await TestApp.start("127.0.0.1", (container) => {
       container.rebind(LLM_CLIENT_TOKEN).toConstantValue(fake);
     });
+
     return { fake, baseUrl: app.baseUrl };
   }
 

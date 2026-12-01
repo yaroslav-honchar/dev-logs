@@ -23,6 +23,7 @@ export class ErrorLogSerializer {
   serialize(error: unknown): SerializedError {
     const own = this.describe(error);
     const causes: SerializedErrorCause[] = [];
+
     for (
       let cause = error instanceof Error ? error.cause : undefined;
       cause !== undefined && causes.length < ERROR_LOG_MAX_CAUSES;
@@ -30,13 +31,17 @@ export class ErrorLogSerializer {
     ) {
       causes.push(this.describe(cause));
     }
+
     const stack = error instanceof Error ? this.framesOf(error) : undefined;
+
     return { ...own, ...(causes.length > 0 && { causes }), ...(stack && { stack }) };
   }
 
   private describe(error: unknown): SerializedErrorCause {
     if (!(error instanceof Error)) return { name: `Non-error thrown (${typeof error})` };
+
     const { code, errcode } = error as { code?: unknown; errcode?: unknown };
+
     return {
       // The class name: query errors carry the generic name "Error" but are their own class.
       name: error.constructor.name || error.name,
@@ -47,9 +52,11 @@ export class ErrorLogSerializer {
 
   private framesOf(error: Error): string | undefined {
     if (!error.stack) return undefined;
+
     // The message may span several lines, so it is removed as a whole before the frames are picked.
     const withoutMessage = error.message ? error.stack.replace(error.message, "") : error.stack;
     const frames = withoutMessage.split("\n").filter((line) => STACK_FRAME.test(line));
+
     return frames.length > 0 ? frames.join("\n") : undefined;
   }
 }

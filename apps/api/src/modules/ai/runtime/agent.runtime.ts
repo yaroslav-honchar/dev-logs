@@ -74,6 +74,7 @@ export class AgentRuntime {
       toolCalls: 0,
       hasRepaired: false,
     };
+
     for (;;) {
       const limit = this.limitReached(request, state);
       if (limit) return this.stopOnLimit(request, state, limit);
@@ -88,10 +89,12 @@ export class AgentRuntime {
         if (toolsOutcome === "time-limit") return this.stopOnLimit(request, state, "time-limit");
         continue;
       }
+
       const answer = this.checkAnswer(request, response);
       if (answer.isValid) {
         this.recordModelCall(request, state, response, durationMs, "valid");
         this.logRun(request, state, "completed");
+
         return { status: "completed", output: answer.output, trace: this.traceOf(state, "completed") };
       }
       this.recordModelCall(request, state, response, durationMs, "invalid", answer.note);
@@ -99,6 +102,7 @@ export class AgentRuntime {
         this.logRun(request, state, "invalid-output");
         throw new InvalidAgentOutputError();
       }
+
       state.hasRepaired = true;
       state.history.push(this.assistantTurn(response), { type: "message", text: answer.feedback });
     }
@@ -116,6 +120,7 @@ export class AgentRuntime {
   private limitReached(request: AgentRunRequest<unknown>, state: AgentRunState): AgentRunLimitStatus | undefined {
     if (state.modelCalls >= request.limits.maxSteps) return "step-limit";
     if (this.remainingMs(request, state) <= 0) return "time-limit";
+
     return undefined;
   }
 
@@ -131,21 +136,28 @@ export class AgentRuntime {
   ): Promise<{ response: LlmResponse; durationMs: number } | "time-limit"> {
     const remainingMs = this.remainingMs(request, state);
     const startedAtMs = this.clock.now().getTime();
+
     state.modelCalls += 1;
+
     try {
       const response = await this.generateWithin(request, state, Math.min(AGENT_CALL_TIMEOUT_MS, remainingMs));
+
       return { response, durationMs: this.clock.now().getTime() - startedAtMs };
     } catch (error) {
       const isDeadline = error instanceof CallDeadlineError;
       if (!isDeadline && !(error instanceof LlmProviderError)) throw error;
+
       const durationMs = this.clock.now().getTime() - startedAtMs;
       if (isDeadline && remainingMs < AGENT_CALL_TIMEOUT_MS) {
         this.recordFailedCall(request, state, durationMs, AGENT_NOTE_LIMIT_TIME);
         return "time-limit";
       }
+
       const failure = isDeadline ? new LlmProviderError("timeout") : error;
+
       this.recordFailedCall(request, state, durationMs, `${AGENT_NOTE_PROVIDER_PREFIX}${failure.code}`);
       this.logRun(request, state, `provider-${failure.code}`);
+
       throw new AiUnavailableError(failure);
     }
   }
@@ -163,6 +175,7 @@ export class AgentRuntime {
         reject(new CallDeadlineError());
       }, timeoutMs);
     });
+
     try {
       const call = this.llmClient.generate(
         {
@@ -176,6 +189,7 @@ export class AgentRuntime {
         },
         { signal: controller.signal },
       );
+
       return await Promise.race([call, deadline]);
     } finally {
       clearTimeout(timer);
@@ -186,15 +200,19 @@ export class AgentRuntime {
     if (response.truncated) {
       return { isValid: false, note: AGENT_NOTE_OUTPUT_TRUNCATED, feedback: AGENT_FEEDBACK_TRUNCATED };
     }
+
     if (response.text === null || response.text.trim() === "") {
       return { isValid: false, note: AGENT_NOTE_OUTPUT_EMPTY, feedback: AGENT_FEEDBACK_EMPTY };
     }
+
     const json = this.parseJson(response.text);
     if (json === undefined) {
       return { isValid: false, note: AGENT_NOTE_OUTPUT_INVALID_JSON, feedback: AGENT_FEEDBACK_INVALID_JSON };
     }
+
     const parsed = request.output.schema.safeParse(json.value);
     if (parsed.success) return { isValid: true, output: parsed.data };
+
     return {
       isValid: false,
       note: this.issues.note(parsed.error),
@@ -210,37 +228,47 @@ export class AgentRuntime {
     response: LlmResponse,
   ): Promise<"done" | "time-limit"> {
     state.history.push(this.assistantTurn(response));
+
     for (const [index, call] of response.toolCalls.entries()) {
       const startedAtMs = this.clock.now().getTime();
+
       state.toolCalls += 1;
+
       const check = this.checkToolCall(request.tools ?? [], call);
       const isOverCap = index >= AGENT_MAX_TOOL_CALLS_PER_RESPONSE || state.toolCalls > AGENT_MAX_TOOL_CALLS_PER_RUN;
       if (isOverCap) {
         const tool = check.isValid ? check.tool.name : check.tool;
+
         this.recordTool(request, state, tool, "rejected", startedAtMs, AGENT_NOTE_TOOL_LIMIT);
         state.history.push({ type: "tool-result", callId: call.callId, output: AGENT_FEEDBACK_TOOL_LIMIT });
         continue;
       }
+
       if (!check.isValid) {
         this.recordTool(request, state, check.tool, "rejected", startedAtMs, check.note);
         state.history.push({ type: "tool-result", callId: call.callId, output: check.feedback });
         continue;
       }
+
       const remainingMs = this.remainingMs(request, state);
       if (remainingMs <= 0) return this.recordToolTimeLimit(request, state, check.tool.name, startedAtMs);
+
       try {
         const result = await this.runToolWithin(check.tool, check.args, remainingMs);
+
         this.recordTool(request, state, check.tool.name, "valid", startedAtMs);
         state.history.push({ type: "tool-result", callId: call.callId, output: JSON.stringify(result) ?? "null" });
       } catch (error) {
         if (error instanceof CallDeadlineError) {
           return this.recordToolTimeLimit(request, state, check.tool.name, startedAtMs);
         }
+
         // The tool's own failure: the model is told it failed, the error text goes nowhere.
         this.recordTool(request, state, check.tool.name, "failed", startedAtMs, AGENT_NOTE_TOOL_FAILED);
         state.history.push({ type: "tool-result", callId: call.callId, output: AGENT_FEEDBACK_TOOL_FAILED });
       }
     }
+
     return "done";
   }
 
@@ -265,6 +293,7 @@ export class AgentRuntime {
         reject(new CallDeadlineError());
       }, timeoutMs);
     });
+
     try {
       return await Promise.race([tool.run(args, controller.signal), deadline]);
     } finally {
@@ -276,6 +305,7 @@ export class AgentRuntime {
     const tool = tools.find(({ name }) => name === call.name);
     if (!tool) {
       const available = tools.map(({ name }) => name).join(", ");
+
       return {
         isValid: false,
         tool: AGENT_TRACE_UNKNOWN_TOOL,
@@ -283,6 +313,7 @@ export class AgentRuntime {
         feedback: `${AGENT_FEEDBACK_TOOL_UNKNOWN_PREFIX}${available}. Requested: ${call.name.slice(0, AGENT_FEEDBACK_TOOL_NAME_MAX_LENGTH)}`,
       };
     }
+
     const json = this.parseJson(call.arguments);
     if (json === undefined) {
       return {
@@ -292,8 +323,10 @@ export class AgentRuntime {
         feedback: AGENT_FEEDBACK_TOOL_ARGUMENTS_INVALID_JSON,
       };
     }
+
     const parsed = tool.parameters.safeParse(json.value);
     if (parsed.success) return { isValid: true, tool, args: parsed.data };
+
     return {
       isValid: false,
       tool: tool.name,
@@ -361,6 +394,7 @@ export class AgentRuntime {
   // Every step is kept for the trace and logged: tool, duration, outcome, tokens and the note, never any text.
   private record<Output>(request: AgentRunRequest<Output>, state: AgentRunState, step: AiTraceStep): void {
     const recorded = step.note === undefined ? step : { ...step, note: step.note.slice(0, AI_TRACE_MAX_NOTE_LENGTH) };
+
     this.logger.info({ agent: request.agent, step: state.steps.length, ...recorded }, AGENT_LOG_STEP_MESSAGE);
     state.steps.push(recorded);
   }

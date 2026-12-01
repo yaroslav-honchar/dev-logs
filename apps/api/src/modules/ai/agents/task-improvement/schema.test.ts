@@ -38,7 +38,9 @@ describe("taskImprovementOutputSchema", () => {
 
     expect(failedPaths({ title: "a".repeat(TASK_MAX_TITLE_LENGTH + 1), description: DESCRIPTION })).toEqual(["title"]);
     expect(failedPaths({ title: "   ", description: DESCRIPTION })).toEqual(["title"]);
+
     const longest = `${DESCRIPTION}\n${"a".repeat(TASK_MAX_DESCRIPTION_LENGTH - DESCRIPTION.length - 1)}`;
+
     expect(parse({ title: TITLE, description: longest }).success).toBe(true);
     expect(failedPaths({ title: TITLE, description: `${longest}a` })).toContain("description");
   });
@@ -109,7 +111,9 @@ describe("taskImprovementOutputSchema in the runtime (AC-BE-07, AC-BE-08)", () =
   function run(script: FakeLlmScript) {
     const client = new FakeLlmClient(script);
     const runtime = new AgentRuntime(client, new SystemClock(), new SilentLogger(), new AgentIssueFormatter());
+
     const { instructions, input } = prompt.build({ title: "login broken with space", description: "login fails when the password has a space" });
+
     const result = runtime.run({
       agent: TASK_IMPROVEMENT_AGENT_NAME,
       model: "test-model",
@@ -118,6 +122,7 @@ describe("taskImprovementOutputSchema in the runtime (AC-BE-07, AC-BE-08)", () =
       output: { name: TASK_IMPROVEMENT_OUTPUT_NAME, schema: taskImprovementOutputSchema },
       limits: { maxSteps: 2, overallTimeoutMs: 60_000, maxOutputTokens: 4000 },
     });
+
     return { client, result };
   }
 
@@ -129,9 +134,12 @@ describe("taskImprovementOutputSchema in the runtime (AC-BE-07, AC-BE-08)", () =
 
     await expect(result).resolves.toMatchObject({ status: "completed", output: { title: TITLE, description: DESCRIPTION } });
     const repair = client.calls[1]?.input.at(-1);
+
     expect(repair).toMatchObject({ type: "message" });
     expect(JSON.stringify(repair)).toContain(TASK_IMPROVEMENT_TEMPLATE_MESSAGES["missing-or-reordered"]);
+
     const trace = (await result).trace.steps;
+
     expect(trace.map((step) => step.outcome)).toEqual(["invalid", "valid"]);
     expect(trace[0]?.note).toBe("description:custom");
   });

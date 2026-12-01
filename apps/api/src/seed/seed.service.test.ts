@@ -51,7 +51,9 @@ describe("SeedService", () => {
       taskCount: SEED_TASKS.length,
       subtaskCount: SEED_TASKS.flatMap(({ subtasks = [] }) => subtasks).length,
     });
+
     const page = await container.get(TasksService).list({ page: 1, perPage: 100, sortKey: "createdAt", sortOrder: "asc" });
+
     expect(page.meta.itemCount).toBe(SEED_TASKS.length);
     expect(new Set(page.data.map((task) => task.createdAt)).size).toBe(SEED_TASKS.length);
     expect(page.data.filter((task) => task.subtaskCount > 0).length).toBeGreaterThanOrEqual(3);
@@ -91,6 +93,7 @@ describe("SeedService", () => {
     expect(await container.get(SeedService).run()).toBeUndefined();
 
     const members = await container.get(MembersService).list({ page: 1, perPage: 100, sortKey: "name", sortOrder: "asc" });
+
     expect(members.meta.itemCount).toBe(1);
   });
 
@@ -100,6 +103,7 @@ describe("SeedService", () => {
     expect(await container.get(SeedService).run()).toBeUndefined();
 
     const page = await container.get(TasksService).list({ page: 1, perPage: 100, sortKey: "createdAt", sortOrder: "desc" });
+
     expect(page.meta.itemCount).toBe(1);
   });
 
@@ -117,6 +121,7 @@ describe("seed data", () => {
 
     names.forEach((name, index) => {
       const others = names.filter((_, otherIndex) => otherIndex !== index);
+
       expect(matcher.findSimilar(name, others.map((other) => ({ id: other, name: other, createdAt: "" })))).toEqual([]);
     });
   });

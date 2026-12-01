@@ -19,18 +19,24 @@ export class FakeLlmClient implements LlmClient {
 
   async generate(request: LlmRequest, { signal }: LlmCallOptions): Promise<LlmResponse> {
     const callIndex = this.calls.length;
+
     this.calls.push(request);
+
     const reply = typeof this.script === "function" ? this.script(callIndex) : this.script[callIndex];
     if (!reply) throw new Error(`FakeLlmClient has no reply for call ${callIndex}`);
+
     const { failure, delayMs, ...response } = reply;
+
     if (delayMs !== undefined) await this.wait(delayMs, signal);
     if (failure) throw new LlmProviderError(failure);
+
     return { text: null, toolCalls: [], truncated: false, usage: null, ...response };
   }
 
   private wait(delayMs: number, signal: AbortSignal): Promise<void> {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(resolve, delayMs);
+
       signal.addEventListener(
         "abort",
         () => {

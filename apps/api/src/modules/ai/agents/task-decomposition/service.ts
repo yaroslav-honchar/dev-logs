@@ -26,6 +26,7 @@ export class TaskDecompositionService {
     const task = await this.tasks.getTopLevel(taskId);
     // Read once: the duplicate check and the tool use this list, bound here and not chosen by the model.
     const subtasks = await this.tasks.listSubtasks(task.id);
+
     const result = await this.runtime.run({
       agent: TASK_DECOMPOSITION_AGENT_NAME,
       model: TASK_DECOMPOSITION_MODEL,

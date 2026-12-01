@@ -37,6 +37,7 @@ describe("POST /tasks/{id}/subtasks", () => {
 
     expect(response.status).toBe(201);
     const created = (await response.json()) as Record<string, unknown>[];
+
     expect(created.map((task) => task.title)).toEqual(["Second", "A first by name"]);
     expect(created.map((task) => task.description)).toEqual(["two", ""]);
     for (const task of created) {
@@ -74,6 +75,7 @@ describe("POST /tasks/{id}/subtasks", () => {
 
     expect(response.status).toBe(201);
     const [subtask] = (await response.json()) as object[];
+
     expect(subtask).toMatchObject({
       status: "todo",
       priority: "low",

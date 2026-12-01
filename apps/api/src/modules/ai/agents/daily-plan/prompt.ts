@@ -126,6 +126,7 @@ export interface DailyPlanPromptFacts {
 export class DailyPlanPrompt {
   build({ consideredCount, workableCount, blockedCount, orderLength }: DailyPlanPromptFacts): DailyPlanPromptMessages {
     const pageCount = Math.max(1, Math.ceil(consideredCount / LIST_TASKS_PAGE_SIZE));
+
     return {
       instructions: DAILY_PLAN_INSTRUCTIONS,
       input: [

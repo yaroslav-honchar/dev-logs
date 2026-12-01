@@ -13,9 +13,11 @@ export class AlphabetSortKey {
 
   keyOf(name: string): string {
     let key = "";
+
     for (const character of name.toLowerCase()) {
       key += this.keyByCharacter.get(character) ?? AlphabetSortKey.OTHER_MARKER + character;
     }
+
     return key;
   }
 }

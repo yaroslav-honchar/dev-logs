@@ -53,6 +53,7 @@ describe("AgentRuntime", () => {
   function setup(script: ConstructorParameters<typeof FakeLlmClient>[0]) {
     const client = new FakeLlmClient(script);
     const runtime = new AgentRuntime(client, new SystemClock(), logger, new AgentIssueFormatter());
+
     return { client, runtime };
   }
 
@@ -111,6 +112,7 @@ describe("AgentRuntime", () => {
       const outcome = runtime.run(request()).catch((caught: unknown) => caught).finally(() => (settled = true));
 
       await vi.advanceTimersByTimeAsync(AGENT_CALL_TIMEOUT_MS - 1);
+
       expect(settled).toBe(false);
       await vi.advanceTimersByTimeAsync(1);
 
@@ -141,7 +143,9 @@ describe("AgentRuntime", () => {
         ["model-call", "valid"],
       ]);
       expect(client.calls).toHaveLength(2);
+
       const secondInput = client.calls[1]?.input ?? [];
+
       expect(secondInput).toHaveLength(3);
       expect(secondInput[1]).toMatchObject({ type: "assistant-turn", text: tooLongAnswer });
       expect(secondInput[2]).toMatchObject({ type: "message" });
@@ -195,6 +199,7 @@ describe("AgentRuntime", () => {
         { kind: "model-call", outcome: "invalid", durationMs: 0, inputTokens: 100, outputTokens: 30, note: "title:too_big" },
         { kind: "model-call", outcome: "valid", durationMs: 0, inputTokens: 140, outputTokens: 8 },
       ]);
+
       const text = JSON.stringify(result.trace) + JSON.stringify(logger.entries);
       for (const secret of ["SECRET-INSTRUCTIONS", "SECRET-USER-TEXT", "SECRET-MODEL-TEXT"]) {
         expect(text).not.toContain(secret);
@@ -213,6 +218,7 @@ describe("AgentRuntime", () => {
       const failure = await runtime
         .run({ ...request(), output: { name: "wide", schema: wide } })
         .catch((caught: unknown) => caught);
+
       expect(failure).toBeInstanceOf(InvalidAgentOutputError);
 
       const notes = logger.entries
@@ -239,7 +245,9 @@ describe("AgentRuntime", () => {
         ["model-call", "valid"],
       ]);
       expect(result.trace.steps[1]).toMatchObject({ tool: "count" });
+
       const secondInput = client.calls[1]?.input ?? [];
+
       expect(secondInput[1]).toMatchObject({ type: "assistant-turn", toolCalls: [{ callId: "c1", name: "count" }] });
       expect(secondInput[2]).toEqual({ type: "tool-result", callId: "c1", output: '{"total":3}' });
       expect(client.calls[0]?.tools.map(({ name }) => name)).toEqual(["count"]);
@@ -253,7 +261,9 @@ describe("AgentRuntime", () => {
 
       expect(run).not.toHaveBeenCalled();
       expect(result.trace.steps[1]).toMatchObject({ kind: "tool-call", tool: "count", outcome: "rejected", note: "count:too_small" });
+
       const answer = client.calls[1]?.input.at(-1);
+
       expect(answer).toMatchObject({ type: "tool-result", callId: "c1" });
       expect(JSON.stringify(answer)).toContain("count");
       expect(JSON.stringify(answer)).toContain("nothing was run");
@@ -387,10 +397,14 @@ describe("AgentRuntime", () => {
 
       expect(result.status).toBe("completed");
       expect(run).toHaveBeenCalledTimes(AGENT_MAX_TOOL_CALLS_PER_RESPONSE);
+
       const refused = result.trace.steps.filter((step) => step.kind === "tool-call" && step.outcome === "rejected");
+
       expect(refused).toHaveLength(3);
       expect(refused[0]).toMatchObject({ tool: "count", note: "tool:limit" });
+
       const answers = (client.calls[1]?.input ?? []).filter((item) => item.type === "tool-result");
+
       expect(answers).toHaveLength(AGENT_MAX_TOOL_CALLS_PER_RESPONSE + 3);
       expect(answers.at(-1)).toMatchObject({ output: AGENT_FEEDBACK_TOOL_LIMIT });
     });

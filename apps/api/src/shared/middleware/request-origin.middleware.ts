@@ -17,6 +17,7 @@ export class RequestOriginMiddleware {
   ) {
     const authority = this.authority(config.get("API_HOST"), config.get("API_PORT"));
     const origin = `${REQUEST_ORIGIN_SCHEME}://${authority}`;
+
     this.handler = (request, response, next) => {
       const isOwnHost = request.headers.host?.toLowerCase() === authority;
       const requestOrigin = request.headers.origin;
@@ -26,6 +27,7 @@ export class RequestOriginMiddleware {
         next();
         return;
       }
+
       response.status(ERROR_FORBIDDEN.status).json(builder.build(ERROR_FORBIDDEN));
     };
   }
@@ -33,6 +35,7 @@ export class RequestOriginMiddleware {
   // As written in `Host`: lower case, an IPv6 address in brackets.
   private authority(host: string, port: number): string {
     const name = host.toLowerCase();
+
     return `${name.includes(":") ? `[${name}]` : name}:${port}`;
   }
 }

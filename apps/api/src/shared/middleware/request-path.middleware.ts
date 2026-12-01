@@ -20,12 +20,14 @@ export class RequestPathMiddleware {
         next();
         return;
       }
+
       response.status(ERROR_ROUTE_NOT_FOUND.status).json(builder.build(ERROR_ROUTE_NOT_FOUND));
     };
   }
 
   private isCanonical(originalUrl: string): boolean {
     const rawPath = originalUrl.split("?")[0] ?? "";
+
     try {
       return new URL(`${PATH_PROBE_ORIGIN}${originalUrl}`).pathname === rawPath;
     } catch {

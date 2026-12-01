@@ -33,18 +33,23 @@ export class MemberNameMatcher {
     const a = Array.from(first);
     const b = Array.from(second);
     let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+
     for (let row = 1; row <= a.length; row += 1) {
       const current = [row];
+
       for (let column = 1; column <= b.length; column += 1) {
         const replaceCost = a[row - 1] === b[column - 1] ? 0 : 1;
+
         current[column] = Math.min(
           (previous[column] ?? 0) + 1,
           (current[column - 1] ?? 0) + 1,
           (previous[column - 1] ?? 0) + replaceCost,
         );
       }
+
       previous = current;
     }
+
     return previous[b.length] ?? 0;
   }
 

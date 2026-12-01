@@ -25,6 +25,7 @@ interface SubtaskEntry {
 // Cuts by code points, so a character made of two UTF-16 units is never split.
 function preview(text: string): string {
   const characters = Array.from(text);
+
   return characters.length <= LIST_SUBTASKS_DESCRIPTION_PREVIEW_LENGTH
     ? text
     : characters.slice(0, LIST_SUBTASKS_DESCRIPTION_PREVIEW_LENGTH).join("");
@@ -40,12 +41,15 @@ function buildResult(subtasks: readonly Pick<Task, "title" | "description" | "st
     description: preview(description),
     status,
   }));
+
   const wasCut = subtasks.some(({ description }, index) => previews[index]?.description !== description);
   if (!wasCut && fits({ subtasks: previews })) return { subtasks: previews };
   if (fits({ subtasks: previews, truncated: true })) return { subtasks: previews, truncated: true };
 
   const titlesOnly: SubtaskEntry[] = subtasks.map(({ title, status }) => ({ title, status }));
+
   while (titlesOnly.length > 0 && !fits({ subtasks: titlesOnly, truncated: true })) titlesOnly.pop();
+
   return { subtasks: titlesOnly, truncated: true };
 }
 
@@ -56,13 +60,16 @@ function buildResult(subtasks: readonly Pick<Task, "title" | "description" | "st
 // uses the full titles, not this result.
 export function createListSubtasksTool(subtasks: readonly Pick<Task, "title" | "description" | "status">[]): AgentTool<typeof parameters> {
   let returned = false;
+
   return {
     name: LIST_SUBTASKS_TOOL_NAME,
     description: LIST_SUBTASKS_TOOL_DESCRIPTION,
     parameters,
     run: () => {
       if (returned) return Promise.resolve(LIST_SUBTASKS_REPEAT_MESSAGE);
+
       returned = true;
+
       return Promise.resolve(buildResult(subtasks));
     },
   };

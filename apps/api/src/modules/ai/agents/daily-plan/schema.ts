@@ -41,18 +41,22 @@ export const createDailyPlanOutputSchema = (considered: readonly Pick<Task, "id"
     })
     .superRefine(({ order, blocked }, context) => {
       const seen = new Set<string>();
+
       const check = (section: "order" | "blocked", entries: readonly { taskId: string }[]) => {
         for (const [index, { taskId }] of entries.entries()) {
           const issue = (message: string) =>
             context.addIssue({ code: "custom", path: [section, index, "taskId"], message });
+
           const task = consideredById.get(taskId);
           if (task === undefined) issue(DAILY_PLAN_UNKNOWN_TASK_MESSAGE);
           else if (seen.has(taskId)) issue(DAILY_PLAN_REPEATED_TASK_MESSAGE);
           else if (section === "order" && isBlocked(task)) issue(DAILY_PLAN_BLOCKED_IN_ORDER_MESSAGE);
           else if (section === "blocked" && !isBlocked(task)) issue(DAILY_PLAN_WORKABLE_IN_BLOCKED_MESSAGE);
+
           seen.add(taskId);
         }
       };
+
       check("order", order);
       check("blocked", blocked);
 
@@ -60,6 +64,7 @@ export const createDailyPlanOutputSchema = (considered: readonly Pick<Task, "id"
       if (blockedIds.some((id) => !listedBlocked.has(id))) {
         context.addIssue({ code: "custom", path: ["blocked"], message: DAILY_PLAN_MISSING_BLOCKED_MESSAGE });
       }
+
       const expectedLength = expectedOrderLength(considered);
       if (order.length !== expectedLength) {
         context.addIssue({ code: "custom", path: ["order"], message: dailyPlanOrderLengthMessage(expectedLength) });

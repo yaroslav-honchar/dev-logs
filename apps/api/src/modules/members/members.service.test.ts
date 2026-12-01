@@ -35,6 +35,7 @@ class FakeMembersRepository implements Pick<MembersRepository, keyof MembersRepo
     const found = [...this.members.values()]
       .filter((member) => member.nameLength >= range.min && member.nameLength <= range.max)
       .sort((first, second) => first.nameNormalized.localeCompare(second.nameNormalized));
+
     return Promise.resolve(found.map((member) => this.toMember(member) as Member));
   }
 
@@ -114,6 +115,7 @@ describe("MembersService", () => {
 
       for (const name of ["Ana", " anya ", "Annaaa"]) {
         const failure = await create(name).catch((error: unknown) => error);
+
         expect(failure).toBeInstanceOf(SimilarMembersError);
         expect((failure as SimilarMembersError).data).toEqual({ suggestions: [anna] });
       }
@@ -152,6 +154,7 @@ describe("MembersService", () => {
       const anna = await create("Anna");
 
       const failure = await create("Anxy").catch((error: unknown) => error);
+
       expect((failure as SimilarMembersError).data).toEqual({ suggestions: [anna] });
 
       expect((await create("Axyz")).name).toBe("Axyz");

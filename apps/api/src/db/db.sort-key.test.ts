@@ -7,6 +7,7 @@ const sortKey = new AlphabetSortKey();
 // Compares the way SQLite does: the UTF-8 bytes of the keys.
 function sortNames(names: string[]): string[] {
   const bytes = (name: string) => Buffer.from(sortKey.keyOf(name));
+
   return [...names].sort((a, b) => Buffer.compare(bytes(a), bytes(b)));
 }
 

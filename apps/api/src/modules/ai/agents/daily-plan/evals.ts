@@ -195,17 +195,22 @@ export const DAILY_PLAN_EVAL_CASES: readonly DailyPlanEvalCase[] = [
 // / working weeks, digit sequences of the task texts, and positions in the order.
 export function dailyPlanEvalAllowedNumbers(evalCase: DailyPlanEvalCase): ReadonlySet<string> {
   const numbers = new Set<string>();
+
   for (const task of evalCase.tasks) {
     numbers.add(String(task.ageDays));
     numbers.add(String(task.daysSinceUpdate));
+
     if (task.estimateMinutes !== null) {
       numbers.add(String(task.estimateMinutes));
       for (const minutesPerUnit of Object.values(DAILY_PLAN_PROMPT_MINUTES_PER_UNIT)) {
         if (task.estimateMinutes % minutesPerUnit === 0) numbers.add(String(task.estimateMinutes / minutesPerUnit));
       }
     }
+
     for (const digits of `${task.title} ${task.description}`.match(/\d+/g) ?? []) numbers.add(digits);
   }
+
   for (let position = 1; position <= evalCase.expected.orderLength; position += 1) numbers.add(String(position));
+
   return numbers;
 }

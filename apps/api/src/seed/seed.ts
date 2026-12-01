@@ -15,13 +15,17 @@ import { SteppingClock } from "./stepping-clock";
 async function main(): Promise<void> {
   const container = createContainer();
   container.load(seedModule);
+
   const clockStart = seedClockStart(new Date());
   container.rebind(CLOCK_TOKEN).toConstantValue(new SteppingClock(clockStart, SEED_CLOCK_STEP_MS));
+
   try {
     const database = container.get(DbAdapter);
+
     await database.migrate();
     const result = await container.get(SeedService).run();
     database.close();
+
     process.stdout.write(
       result === undefined
         ? `${SEED_NOT_EMPTY_MESSAGE}\n`
@@ -39,6 +43,7 @@ async function main(): Promise<void> {
         SEED_FAILED_MESSAGE,
       );
     }
+
     process.exit(1);
   }
 }

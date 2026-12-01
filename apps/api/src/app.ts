@@ -48,6 +48,7 @@ export class AppFactory {
       },
     );
     const app = express();
+
     app.set("trust proxy", FORWARDED_ADDRESS_TRUST);
     // The logger stays first so that every response, including 403 and 429, is logged; helmet comes right after it.
     // The host and cross-site check sits before the rate limit: a page on another site must not use up the limit
@@ -65,12 +66,14 @@ export class AppFactory {
     // oRPC reads and validates the body itself, so there is no express.json() in front of it.
     app.use(async (request, response, next) => {
       const context: ApiContext = { requestId: request.id };
+
       const { matched } = await apiHandler.handle(request, response, { context });
       if (!matched) next();
     });
     // After the routes: anything unmatched is a JSON 404, anything thrown outside oRPC is a logged JSON 500.
     app.use(this.notFound.handler);
     app.use(this.errorHandler.handler);
+
     return app;
   }
 }

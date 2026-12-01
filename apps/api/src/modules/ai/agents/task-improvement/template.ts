@@ -40,6 +40,7 @@ export class TaskImprovementTemplate {
       return { isValid: false, problem: "text-before-first-heading" };
     }
     if (this.hasEmptySection(lines, headings)) return { isValid: false, problem: "empty-section" };
+
     return { isValid: true, language: first.language };
   }
 
@@ -47,6 +48,7 @@ export class TaskImprovementTemplate {
     return lines.flatMap((line, index) => {
       const language = LANGUAGES.find((candidate) =>
         (TASK_IMPROVEMENT_HEADINGS[candidate] as readonly string[]).includes(line));
+
       return language ? [{ index, line, language }] : [];
     });
   }

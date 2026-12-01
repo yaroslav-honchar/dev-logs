@@ -77,6 +77,7 @@ describe("DailyPlanService", () => {
   function setup(script: FakeLlmScript) {
     const client = new FakeLlmClient(script);
     const runtime = new AgentRuntime(client, { now: () => new Date() }, new SilentLogger(), new AgentIssueFormatter());
+
     const service = new DailyPlanService(
       runtime,
       new DailyPlanPrompt(),
@@ -84,6 +85,7 @@ describe("DailyPlanService", () => {
       { get: getMember } as unknown as MembersService,
       { now: () => NOW },
     );
+
     return { client, service };
   }
 
@@ -134,6 +136,7 @@ describe("DailyPlanService", () => {
       await service.plan({ memberId: MEMBER_ID });
 
       const text = JSON.stringify(client.calls[0]);
+
       expect(text).not.toContain("Saved title");
       expect(text).not.toContain("Saved description");
       expect(JSON.stringify(client.calls[0]?.input)).toContain("exactly 2 tasks");
@@ -175,6 +178,7 @@ describe("DailyPlanService", () => {
 
       const [output] = toolOutputs(client, 1);
       const parsed = JSON.parse(output ?? "null") as { tasks: { id: string }[]; hasMore: boolean };
+
       expect(parsed.tasks.map(({ id: taskId }) => taskId)).toEqual([id(1), id(2), id(3)]);
       expect(parsed.hasMore).toBe(false);
       expect(listOpenAssigned).toHaveBeenCalledTimes(1);
@@ -192,6 +196,7 @@ describe("DailyPlanService", () => {
       await service.plan({ memberId: MEMBER_ID });
 
       const [detail, unavailable] = toolOutputs(client, 1);
+
       expect(JSON.parse(detail ?? "null")).toEqual({
         task: { id: id(1), title: "First", description: "Saved description 1", parentTitle: null, ...computeSignals(considered[0] as Task, NOW) },
       });
@@ -213,6 +218,7 @@ describe("DailyPlanService", () => {
       const listed = (JSON.parse(listedOutput ?? "null") as { tasks: object[] }).tasks[0];
       const detail = (JSON.parse(detailOutput ?? "null") as { task: object }).task;
       const expected = computeSignals(considered[0] as Task, NOW);
+
       expect(listed).toMatchObject(expected);
       expect(detail).toMatchObject(expected);
     });
@@ -303,8 +309,10 @@ describe("DailyPlanService", () => {
       await vi.advanceTimersByTimeAsync(120_000);
 
       expect(await outcome).toBeInstanceOf(AiUnavailableError);
+
       const callsAtLimit = client.calls.length;
       await vi.advanceTimersByTimeAsync(120_000);
+
       expect(client.calls).toHaveLength(callsAtLimit);
       expect(callsAtLimit).toBeLessThan(6);
     });

@@ -16,15 +16,18 @@ async function start(...handlers: express.RequestHandler[]): Promise<string> {
   const app = express();
   app.use(...handlers);
   app.get("/ok", (_request, response) => void response.json({ ok: true }));
+
   const listening = app.listen(0, "127.0.0.1");
   server = listening;
   await new Promise((resolve) => listening.once("listening", resolve));
+
   return `http://127.0.0.1:${(listening.address() as AddressInfo).port}`;
 }
 
 afterEach(async () => {
   const closing = server;
   server = undefined;
+
   if (closing) {
     closing.closeAllConnections();
     await new Promise((resolve) => closing.close(resolve));

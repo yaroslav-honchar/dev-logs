@@ -55,6 +55,7 @@ type TaskRow = {
 function toTask({ parentId, parentTitle, assigneeId, assigneeName, ...task }: TaskRow): Task {
   if (parentId !== null && parentTitle === null) throw new Error(`Task ${task.id}: parent title is missing`);
   if (assigneeId !== null && assigneeName === null) throw new Error(`Task ${task.id}: assignee name is missing`);
+
   return {
     ...task,
     parent: parentId === null ? null : { id: parentId, title: parentTitle as string },
@@ -82,6 +83,7 @@ function buildCreatedFromCondition({ createdFrom }: TasksListQuery) {
 function buildWhere(query: TasksListQuery) {
   const { status, search } = query;
   const pattern = search === undefined ? undefined : new LikePattern(search);
+
   return and(
     buildParentCondition(query),
     buildAssigneeCondition(query),
@@ -95,6 +97,7 @@ function buildWhere(query: TasksListQuery) {
 
 function buildOrderBy({ sortKey, sortOrder }: TasksListQuery) {
   const direction = sortOrder === paginationSortOrderSchema.enum.asc ? asc : desc;
+
   return sortKey === taskSortKeySchema.enum.priority
     ? [direction(priorityRank), desc(tasks.createdAt), desc(tasks.id)]
     : [direction(tasks.createdAt), direction(tasks.id)];
@@ -106,6 +109,7 @@ export class TasksRepository {
 
   async list(query: TasksListQuery): Promise<TasksListResult> {
     const where = buildWhere(query);
+
     const [items, [total]] = await Promise.all([
       this.database.client
         .select(taskColumns)
@@ -118,6 +122,7 @@ export class TasksRepository {
         .offset((query.page - 1) * query.perPage),
       this.database.client.select({ total: count() }).from(tasks).where(where),
     ]);
+
     return { items: items.map(toTask), itemCount: total?.total ?? 0 };
   }
 
@@ -125,6 +130,7 @@ export class TasksRepository {
   // priority first, then the longest time since the last update, then id; `itemCount` is all of them.
   async listOpenByAssignee(assigneeId: string, limit: number): Promise<TasksListResult> {
     const where = and(eq(tasks.assigneeId, assigneeId), ne(tasks.status, taskStatusSchema.enum.done));
+
     const [items, [total]] = await Promise.all([
       this.database.client
         .select(taskColumns)
@@ -136,13 +142,16 @@ export class TasksRepository {
         .limit(limit),
       this.database.client.select({ total: count() }).from(tasks).where(where),
     ]);
+
     return { items: items.map(toTask), itemCount: total?.total ?? 0 };
   }
 
   async create(task: NewTask): Promise<Task> {
     await this.database.client.insert(tasks).values(task);
+
     const created = await this.findById(task.id);
     if (created === undefined) throw new Error(`Task ${task.id}: not found after insert`);
+
     return created;
   }
 
@@ -150,6 +159,7 @@ export class TasksRepository {
   // so nothing can fail after COMMIT and make a stored write look like an error.
   async createMany(newTasks: NewTask[]): Promise<Task[]> {
     if (newTasks.length === 0) return [];
+
     const inserts = newTasks.map((task) => this.database.client.insert(tasks).values(task));
     const read = this.database.client
       .select(taskColumns)
@@ -157,8 +167,11 @@ export class TasksRepository {
       .leftJoin(parents, eq(tasks.parentId, parents.id))
       .leftJoin(members, eq(tasks.assigneeId, members.id))
       .where(inArray(tasks.id, newTasks.map(({ id }) => id)));
+
     const results = await this.database.client.batch([...inserts, read] as unknown as [typeof read]);
+
     const rows = new Map((results[results.length - 1] as unknown as TaskRow[]).map((row) => [row.id, row]));
+
     return newTasks.map(({ id }) => {
       const row = rows.get(id);
       if (row === undefined) throw new Error(`Task ${id}: not found after insert`);
@@ -173,6 +186,7 @@ export class TasksRepository {
       .leftJoin(parents, eq(tasks.parentId, parents.id))
       .leftJoin(members, eq(tasks.assigneeId, members.id))
       .where(eq(tasks.id, id));
+
     return row && toTask(row);
   }
 
@@ -182,6 +196,7 @@ export class TasksRepository {
       .set(changes)
       .where(eq(tasks.id, id))
       .returning({ id: tasks.id });
+
     return updated.length === 0 ? undefined : this.findById(id);
   }
 

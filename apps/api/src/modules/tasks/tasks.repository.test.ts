@@ -84,6 +84,7 @@ describe("TasksRepository", () => {
       await repository.create(newTask("first", { parentId: "parent" }));
       await repository.create(newTask("second", { parentId: "parent" }));
       await repository.create(newTask("unrelated"));
+
       expect((await repository.list(defaultQuery)).itemCount).toBe(2);
 
       expect(await repository.delete("parent")).toBe(true);
@@ -114,9 +115,11 @@ describe("TasksRepository", () => {
 
     it("moves a task to blocked and back to in-progress", async () => {
       await repository.update("todo", { status: "blocked", updatedAt: TIMESTAMP });
+
       expect((await repository.findById("todo"))?.status).toBe("blocked");
 
       await repository.update("todo", { status: "in-progress", updatedAt: TIMESTAMP });
+
       expect((await repository.findById("todo"))?.status).toBe("in-progress");
     });
 
@@ -126,7 +129,9 @@ describe("TasksRepository", () => {
       await repository.create(newTask("sub-todo", { parentId: "todo", status: "todo" }));
 
       expect(await repository.findById("todo")).toMatchObject({ subtaskCount: 3, subtaskDoneCount: 1 });
+
       const { items } = await repository.list(defaultQuery);
+
       expect(items.find((task) => task.id === "todo")).toMatchObject({ subtaskCount: 3, subtaskDoneCount: 1 });
     });
 
@@ -145,10 +150,14 @@ describe("TasksRepository", () => {
       expect((await repository.findById("with"))?.estimateMinutes).toBe(720);
       expect((await repository.findById("sub"))?.estimateMinutes).toBe(30);
       expect((await repository.findById("without"))?.estimateMinutes).toBeNull();
+
       const { items } = await repository.list(defaultQuery);
       const estimates = Object.fromEntries(items.map((task) => [task.id, task.estimateMinutes]));
+
       expect(estimates).toEqual({ with: 720, without: null });
+
       const subtasks = await repository.list({ ...defaultQuery, parentId: "with" });
+
       expect(subtasks.items.map((task) => task.estimateMinutes)).toEqual([30]);
     });
 
@@ -157,6 +166,7 @@ describe("TasksRepository", () => {
 
       for (const [estimateMinutes, expected] of [[90, 90], [2400, 2400], [null, null]] as const) {
         await repository.update("task", { estimateMinutes, updatedAt: TIMESTAMP });
+
         expect((await repository.findById("task"))?.estimateMinutes).toBe(expected);
         expect((await repository.list(defaultQuery)).items[0]?.estimateMinutes).toBe(expected);
       }
@@ -252,16 +262,19 @@ describe("TasksRepository", () => {
 
     it("carries them in the list of subtasks, in the list of a member and in the plain list", async () => {
       const subtasks = (await repository.list({ ...defaultQuery, parentId: "parent", sortOrder: "asc" })).items;
+
       expect(subtasks.map((task) => [task.id, task.assignee?.name ?? null, task.parent?.title])).toEqual([
         ["sub-boris", "Boris", "Old title"],
         ["sub-free", null, "Old title"],
       ]);
 
       const borisTasks = (await repository.list({ ...defaultQuery, assigneeId: "boris" })).items;
+
       expect(borisTasks).toHaveLength(1);
       expect(borisTasks[0]).toMatchObject({ assignee: { id: "boris", name: "Boris" }, parent: { id: "parent", title: "Old title" } });
 
       const plain = (await repository.list(defaultQuery)).items;
+
       expect(plain.map((task) => [task.id, task.assignee?.name ?? null, task.parent])).toEqual([
         ["loner", null, null],
         ["parent", "Anna", null],
@@ -277,11 +290,14 @@ describe("TasksRepository", () => {
         assignee: { id: "anna", name: "Anna Maria" },
         parent: { id: "parent", title: "New title" },
       });
+
       const listed = (await repository.list({ ...defaultQuery, parentId: "parent" })).items;
+
       expect(listed.map((task) => task.parent?.title)).toEqual(["New title", "New title"]);
       expect((await repository.findById("parent"))?.assignee?.name).toBe("Anna Maria");
 
       await repository.update("sub-boris", { assigneeId: null, updatedAt: TIMESTAMP });
+
       expect((await repository.findById("sub-boris"))?.assignee).toBeNull();
     });
 
@@ -293,6 +309,7 @@ describe("TasksRepository", () => {
         prepare.mockClear();
         await repository.list({ ...defaultQuery, parentId: "parent" });
         await repository.list({ ...defaultQuery, perPage: 100 });
+
         expect(prepare.mock.calls).toHaveLength(4);
       } finally {
         prepare.mockRestore();
@@ -315,6 +332,7 @@ describe("TasksRepository", () => {
 
     it("fails loudly, naming the task, when the assignee row is missing", async () => {
       insertRaw("assignee_id", ["ghost"]);
+
       await expect(repository.findById("broken")).rejects.toThrow("Task broken: assignee name is missing");
       await expect(repository.list({ ...defaultQuery, assigneeId: "ghost" })).rejects.toThrow("Task broken");
     });
@@ -486,6 +504,7 @@ describe("TasksRepository", () => {
 
         expect(await listIds({ search: "login", status: "done" })).toEqual(["docs"]);
         const secondPage = await repository.list({ ...defaultQuery, search: "login", page: 2, perPage: 1 });
+
         expect(secondPage.items.map((task) => task.id)).toEqual(["login"]);
         expect(secondPage.itemCount).toBe(2);
       });
@@ -571,6 +590,7 @@ describe("TasksRepository", () => {
         expect(await listIds({ assigneeId: "boris" })).toEqual(["boris-todo", "sub-boris"]);
         expect(await listIds({ assigneeId: "anna" })).toEqual(["anna-done", "parent"]);
         const { items } = await repository.list({ ...defaultQuery, assigneeId: "boris" });
+
         expect(items.find((task) => task.id === "sub-boris")?.parent?.id).toBe("parent");
       });
 
@@ -601,12 +621,14 @@ describe("TasksRepository", () => {
         await repository.create(newTask("anna-docs", { title: "Docs", assigneeId: "anna", createdAt: createdAt(7) }));
 
         const search = await repository.list({ ...defaultQuery, assigneeId: "anna", search: "DOCS" });
+
         expect(search.items.map((task) => task.id)).toEqual(["anna-docs"]);
         expect(search.itemCount).toBe(1);
 
         const byPriority = { ...defaultQuery, assigneeId: "anna", sortKey: "priority", sortOrder: "desc" } as const;
         const first = await repository.list({ ...byPriority, perPage: 2, page: 1 });
         const second = await repository.list({ ...byPriority, perPage: 2, page: 2 });
+
         expect(first.items.map((task) => task.id)).toEqual(["anna-done", "anna-docs"]);
         expect(second.items.map((task) => task.id)).toEqual(["parent"]);
         expect([first.itemCount, second.itemCount]).toEqual([3, 3]);
@@ -701,6 +723,7 @@ describe("TasksRepository", () => {
       expect(await listedProgress("parent")).toEqual([3, 3]);
 
       await repository.update("done-1", { status: "in-progress", updatedAt: TIMESTAMP });
+
       expect(await progress("parent")).toEqual([2, 3]);
       expect(await listedProgress("parent")).toEqual([2, 3]);
     });
@@ -711,6 +734,7 @@ describe("TasksRepository", () => {
       expect(await listedProgress("parent")).toEqual([1, 2]);
 
       await repository.create(newTask("added", { parentId: "parent", createdAt: createdAt(6) }));
+
       expect(await progress("parent")).toEqual([1, 3]);
       expect(await listedProgress("parent")).toEqual([1, 3]);
     });
@@ -722,6 +746,7 @@ describe("TasksRepository", () => {
         expect(prepare.mock.calls).toHaveLength(2);
         prepare.mockClear();
         await repository.findById("parent");
+
         expect(prepare.mock.calls).toHaveLength(1);
       } finally {
         prepare.mockRestore();

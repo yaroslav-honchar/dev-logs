@@ -23,11 +23,14 @@ describe("rate limit and the forwarded address", () => {
 
   async function sendMany(baseUrl: string, count: number, forwardedFor: (index: number) => string | undefined) {
     const statuses: number[] = [];
+
     for (let index = 0; index < count; index += 1) {
       const forwarded = forwardedFor(index);
       const response = await fetch(`${baseUrl}/tasks`, { headers: forwarded ? { [FORWARDED_HEADER]: forwarded } : {} });
+
       statuses.push(response.status);
     }
+
     return statuses;
   }
 

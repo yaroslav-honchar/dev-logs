@@ -29,6 +29,7 @@ export class MembersService {
   async get(id: string): Promise<Member> {
     const member = await this.repository.findById(id);
     if (!member) throw new NotFoundError(MEMBER_SUBJECT);
+
     return member;
   }
 

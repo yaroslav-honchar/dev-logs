@@ -31,6 +31,7 @@ class FakeTasksRepository implements Pick<TasksRepository, keyof TasksRepository
   createMany(newTasks: NewTask[]): Promise<Task[]> {
     const ids = newTasks.map((task) => task.id);
     if (new Set(ids).size !== ids.length) return Promise.reject(new Error("storage failure"));
+
     return Promise.all(newTasks.map((task) => this.create(task)));
   }
 
@@ -42,9 +43,12 @@ class FakeTasksRepository implements Pick<TasksRepository, keyof TasksRepository
   update(id: string, changes: TaskChanges): Promise<Task | undefined> {
     const task = this.tasks.get(id);
     if (!task) return Promise.resolve(undefined);
+
     const definedChanges = Object.fromEntries(Object.entries(changes).filter(([, value]) => value !== undefined));
     const updated = { ...task, ...definedChanges };
+
     this.tasks.set(id, updated);
+
     return Promise.resolve(this.read(updated));
   }
 
@@ -60,12 +64,14 @@ class FakeTasksRepository implements Pick<TasksRepository, keyof TasksRepository
     for (const task of this.tasks.values()) {
       if (task.parentId === id) this.tasks.delete(task.id);
     }
+
     return Promise.resolve(this.tasks.delete(id));
   }
 
   // The join of the real repository: the parent's title and the member's name are looked up, never stored.
   private read({ parentId, assigneeId, ...task }: NewTask): Task {
     const parent = parentId === null ? undefined : this.tasks.get(parentId);
+
     return {
       ...task,
       parent: parent ? { id: parent.id, title: parent.title } : null,
@@ -188,6 +194,7 @@ describe("TasksService", () => {
       const without = await service.create(createInput);
 
       const estimates = [task, subtask, withNull, without].map((created) => created.estimateMinutes);
+
       expect(estimates).toEqual([720, 30, null, null]);
       expect((await service.get(task.id)).estimateMinutes).toBe(720);
     });
