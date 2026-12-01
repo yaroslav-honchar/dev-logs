@@ -46,4 +46,4 @@ export {
   type TaskModalState,
 } from "./lib";
 export { type TaskLevelHint, type TaskColumnKeyInput, taskKeys, useTaskLevelHintStore, taskPrioritySchema, taskStatusSchema, type TaskPriority, type TaskStatus, useTaskModalOpenerStore } from "./model";
-export { TaskCard, TaskCardSkeleton, TaskColumnHead, TaskDate, TaskEmptyState, TaskForm, type TaskFormAssigneeProps, TaskLink, TaskListSkeleton, TaskNotFound, TaskPriorityBadge, TaskRow, TaskStatusBadge, TaskStatusCircle } from "./ui";
+export { TaskCard, TaskCardSkeleton, TaskColumnHead, TaskDate, TaskEmptyState, TaskForm, type TaskFormAssigneeProps, type TaskImproveFillerProps, TaskImproveSlotProvider, type TaskImproveSlotProps, TaskLink, TaskListSkeleton, TaskNotFound, TaskPriorityBadge, TaskRow, TaskStatusBadge, TaskStatusCircle } from "./ui";

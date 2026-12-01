@@ -25,6 +25,11 @@ Lite flow: only `ui` and/or `api`. Show the chosen runners to the engineer befor
 Spawn `qa-planner` with `tasks/<task>.md`, the diff scope, the run folder and the chosen runners. `BLOCKED` (AC missing or untestable) → ask the engineer; never let QA invent scenarios.
 Before execution, the main session checks the checklist against its coverage table: literal commands, migration baselines, invented expectations, `covers` breadth.
 
+**Paid model calls are budgeted before any run** (engineer, 2026-12-01: the OpenAI balance is small and generated case lists carry extras). For every step or eval set that calls the real model (`ai`, `adversarial`, real-API `api` / `ui` steps), the main session:
+- keeps only cases that map to an AC the task has and are not covered by another case — duplicates (several injections testing the same rule), "nice to have" variants and cases already proven by unit tests with the fake model are cut;
+- aims at ≤ 10 eval cases per AI feature × 3 runs, and a handful of real calls for `ui` / `api` / `adversarial`;
+- counts the real model calls of the whole run (cases × runs × passes, incl. a model comparison) and the expected cost from the model's price, and shows the count to the engineer before starting; a second pass (another model, a retest) is counted again.
+
 ## 4. Execute
 Spawn one agent per chosen runner with the run folder and `mode: fresh`. They may run in parallel; each writes only `results-<runner>.json`, and the main session merges them into `run.json`:
 ```bash

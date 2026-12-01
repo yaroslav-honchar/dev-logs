@@ -11,8 +11,9 @@ import { Label } from "../../../shared/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../shared/ui/select";
 import { Textarea } from "../../../shared/ui/textarea";
 import { TASK_PRIORITY_LABELS, TASK_STATUS_LABELS, TASK_STATUS_ORDER } from "../config";
-import { type TaskDraft, TaskFieldHints, type TaskFieldHintSet } from "../lib";
+import { type TaskDraft, TaskDrafts, TaskFieldHints, type TaskFieldHintSet } from "../lib";
 import { taskPrioritySchema, taskStatusSchema } from "../model";
+import { TaskImproveSlot } from "./task-improve-slot";
 
 export type TaskFormAssigneeProps = {
   value: string | null;
@@ -58,6 +59,12 @@ export const TaskForm = ({
     }
   };
 
+  // Accept of a proposal: the person's typing is replaced only here, and the two fields' hints no longer apply.
+  const applyProposal = (proposal: { title: string; description: string }) => {
+    setDraft((current) => TaskDrafts.withProposal(current, proposal));
+    setHints((current) => ({ ...current, title: undefined, description: undefined }));
+  };
+
   const submit = () => {
     const found = TaskFieldHints.check(draft);
 
@@ -77,32 +84,42 @@ export const TaskForm = ({
         submit();
       }}
     >
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${fieldId}-title`}>Title</Label>
-        <Input
-          id={`${fieldId}-title`}
-          ref={titleRef}
-          value={draft.title}
-          autoComplete="off"
-          aria-invalid={hints.title !== undefined}
-          aria-describedby={hints.title === undefined ? undefined : `${fieldId}-title-hint`}
-          onChange={(event) => change({ title: event.target.value }, "title")}
-        />
-        <FieldHint id={`${fieldId}-title-hint`} text={hints.title} />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${fieldId}-description`}>Description</Label>
-        <Textarea
-          id={`${fieldId}-description`}
-          ref={descriptionRef}
-          value={draft.description}
-          rows={5}
-          aria-invalid={hints.description !== undefined}
-          aria-describedby={hints.description === undefined ? undefined : `${fieldId}-description-hint`}
-          onChange={(event) => change({ description: event.target.value }, "description")}
-        />
-        <FieldHint id={`${fieldId}-description-hint`} text={hints.description} />
-      </div>
+      <TaskImproveSlot title={draft.title} description={draft.description} apply={applyProposal}>
+        {({ action, proposal }) => (
+          <>
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor={`${fieldId}-title`}>Title</Label>
+                {action}
+              </div>
+              <Input
+                id={`${fieldId}-title`}
+                ref={titleRef}
+                value={draft.title}
+                autoComplete="off"
+                aria-invalid={hints.title !== undefined}
+                aria-describedby={hints.title === undefined ? undefined : `${fieldId}-title-hint`}
+                onChange={(event) => change({ title: event.target.value }, "title")}
+              />
+              <FieldHint id={`${fieldId}-title-hint`} text={hints.title} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor={`${fieldId}-description`}>Description</Label>
+              <Textarea
+                id={`${fieldId}-description`}
+                ref={descriptionRef}
+                value={draft.description}
+                rows={5}
+                aria-invalid={hints.description !== undefined}
+                aria-describedby={hints.description === undefined ? undefined : `${fieldId}-description-hint`}
+                onChange={(event) => change({ description: event.target.value }, "description")}
+              />
+              <FieldHint id={`${fieldId}-description-hint`} text={hints.description} />
+              {proposal}
+            </div>
+          </>
+        )}
+      </TaskImproveSlot>
       <div className="grid gap-4 sm:grid-cols-2 *:min-w-0">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${fieldId}-status`}>Status</Label>

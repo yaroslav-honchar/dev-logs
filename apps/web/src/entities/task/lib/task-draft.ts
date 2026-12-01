@@ -28,6 +28,11 @@ export class TaskDrafts {
     return { title, description, status, priority, assigneeId: assignee?.id ?? null, estimate };
   }
 
+  // Accept of a proposal: the title and the description are replaced, every other field stays as typed.
+  static withProposal(draft: TaskDraft, proposal: { title: string; description: string }): TaskDraft {
+    return { ...draft, title: proposal.title, description: proposal.description };
+  }
+
   static toCreateRequest(draft: TaskDraft, parentId?: string): TaskCreateRequest {
     return {
       title: draft.title,

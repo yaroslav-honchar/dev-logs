@@ -14,8 +14,8 @@ import {
 import { taskEstimateMinutesSchema } from "./task.estimate";
 import { taskIdSchema, taskPrioritySchema, taskSortKeySchema, taskStatusSchema } from "./task.fields";
 
-const taskTitleSchema = z.string().trim().min(1).max(TASK_MAX_TITLE_LENGTH);
-const taskDescriptionSchema = z.string().max(TASK_MAX_DESCRIPTION_LENGTH);
+export const taskTitleSchema = z.string().trim().min(1).max(TASK_MAX_TITLE_LENGTH);
+export const taskDescriptionSchema = z.string().max(TASK_MAX_DESCRIPTION_LENGTH);
 
 export const taskParamsSchema = z.object({ id: taskIdSchema });
 

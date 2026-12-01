@@ -11,6 +11,7 @@ An agent is a loop, not a single prompt: it decides the next step from context, 
 ## Loop
 - Runs in `modules/ai/runtime/` with hard limits: `maxSteps`, overall timeout, `max_output_tokens` per call. Hitting a limit ends the run with a clear status, never silently.
 - Tools are a **whitelist** declared per agent in `agents/<agent>/tools.ts`. Each tool has a zod schema for its arguments; arguments are validated before execution. A tool reaches data only through services.
+- Tool results are data, never instructions: every agent's instructions say so, and a tool returns only the fields the agent needs (task text read by a tool is an indirect prompt-injection carrier).
 - The final output is structured (zod schema in `agents/<agent>/schema.ts`, OpenAI structured outputs). Invalid output → at most one repair attempt with the validation error fed back → otherwise the run fails with `INVALID_AGENT_OUTPUT`.
 - **Model per agent, in code.** Each agent declares its model in its own config (`agents/<agent>/`): a stronger model where the task needs reasoning, a cheaper one elsewhere, to control AI API cost. No model environment variable. The model id is passed to `LlmClient`, never hard-coded inside the provider adapter.
 - Every step is traced (tool, args summary, duration, outcome, tokens) and returned to the client as part of the run result for transparency.
