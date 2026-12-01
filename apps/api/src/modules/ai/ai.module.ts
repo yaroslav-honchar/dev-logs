@@ -2,6 +2,8 @@ import { ContainerModule } from "inversify";
 import OpenAI from "openai";
 
 import { ConfigService } from "../../config/config.service";
+import { TaskDecompositionPrompt } from "./agents/task-decomposition/prompt";
+import { TaskDecompositionService } from "./agents/task-decomposition/service";
 import { TaskImprovementPrompt } from "./agents/task-improvement/prompt";
 import { TaskImprovementService } from "./agents/task-improvement/service";
 import { AiRouter } from "./ai.router";
@@ -20,5 +22,7 @@ export const aiModule = new ContainerModule(({ bind }) => {
   bind(AgentRuntime).toSelf().inSingletonScope();
   bind(TaskImprovementPrompt).toSelf().inSingletonScope();
   bind(TaskImprovementService).toSelf().inSingletonScope();
+  bind(TaskDecompositionPrompt).toSelf().inSingletonScope();
+  bind(TaskDecompositionService).toSelf().inSingletonScope();
   bind(AiRouter).toSelf().inSingletonScope();
 });

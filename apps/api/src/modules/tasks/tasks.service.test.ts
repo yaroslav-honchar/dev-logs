@@ -27,6 +27,13 @@ class FakeTasksRepository implements Pick<TasksRepository, keyof TasksRepository
     return Promise.resolve(this.read(task));
   }
 
+  // The real one is one transaction; here a failing item leaves nothing behind.
+  createMany(newTasks: NewTask[]): Promise<Task[]> {
+    const ids = newTasks.map((task) => task.id);
+    if (new Set(ids).size !== ids.length) return Promise.reject(new Error("storage failure"));
+    return Promise.all(newTasks.map((task) => this.create(task)));
+  }
+
   findById(id: string): Promise<Task | undefined> {
     const task = this.tasks.get(id);
     return Promise.resolve(task && this.read(task));
@@ -225,6 +232,54 @@ describe("TasksService", () => {
     });
   });
 
+  describe("createSubtasks", () => {
+    const items = [{ title: "First", description: "one" }, { title: "Second", description: "" }];
+
+    it("creates the items in order with todo, the parent's priority and assignee, and no estimate", async () => {
+      const parent = await service.create({ ...createInput, priority: "high", assigneeId: ANNA_ID, estimateMinutes: 60 });
+
+      const subtasks = await service.createSubtasks({ params: { id: parent.id }, body: { items } });
+
+      expect(subtasks.map((task) => [task.title, task.description])).toEqual([["First", "one"], ["Second", ""]]);
+      expect(subtasks).toEqual(expect.arrayContaining([expect.objectContaining({
+        status: "todo",
+        priority: "high",
+        assignee: { id: ANNA_ID, name: `Member ${ANNA_ID}` },
+        estimateMinutes: null,
+        parent: { id: parent.id, title: parent.title },
+        createdAt: START.toISOString(),
+      })]));
+      expect(subtasks.every((task) => task.estimateMinutes === null && task.status === "todo")).toBe(true);
+      expect((await service.get(parent.id)).subtaskCount).toBe(2);
+    });
+
+    it("gives no assignee when the parent has none and reads the parent's current priority", async () => {
+      const parent = await service.create(createInput);
+      await service.update(parent.id, { priority: "low" });
+
+      const [subtask] = await service.createSubtasks({ params: { id: parent.id }, body: { items: [items[0]!] } });
+
+      expect(subtask).toMatchObject({ assignee: null, priority: "low" });
+    });
+
+    it("throws not found for an unknown parent and creates nothing", async () => {
+      await expect(service.createSubtasks({ params: { id: UNKNOWN_ID }, body: { items } })).rejects.toThrow(
+        new NotFoundError("Parent task"),
+      );
+      expect(repository.tasks.size).toBe(0);
+    });
+
+    it("refuses a subtask as the parent and creates nothing more", async () => {
+      const parent = await service.create(createInput);
+      const subtask = await service.create({ ...createInput, parentId: parent.id });
+
+      await expect(service.createSubtasks({ params: { id: subtask.id }, body: { items } })).rejects.toBeInstanceOf(
+        SubtaskDepthError,
+      );
+      expect(repository.tasks.size).toBe(2);
+    });
+  });
+
   describe("subtask assignees", () => {
     it("gives each subtask its own assignee, independent of the parent's", async () => {
       const parent = await service.create({ ...createInput, assigneeId: ANNA_ID });
@@ -255,6 +310,40 @@ describe("TasksService", () => {
 
     it("throws not found for an unknown id", async () => {
       await expect(service.get(UNKNOWN_ID)).rejects.toThrow(new NotFoundError("Task"));
+    });
+  });
+
+  describe("getTopLevel", () => {
+    it("returns a top-level task", async () => {
+      const created = await service.create(createInput);
+
+      expect(await service.getTopLevel(created.id)).toEqual(created);
+    });
+
+    it("throws not found for an unknown id and the depth error for a subtask", async () => {
+      const parent = await service.create(createInput);
+      const child = await service.create({ ...createInput, parentId: parent.id });
+
+      await expect(service.getTopLevel(UNKNOWN_ID)).rejects.toThrow(new NotFoundError("Task"));
+      await expect(service.getTopLevel(child.id)).rejects.toBeInstanceOf(SubtaskDepthError);
+    });
+  });
+
+  describe("listSubtasks", () => {
+    it("asks the repository for the direct subtasks of the parent, oldest first, in one page of the maximum size", async () => {
+      repository.listResult = { items: [], itemCount: 0 };
+
+      await service.listSubtasks("parent-id");
+
+      expect(repository.listQuery).toMatchObject({ parentId: "parent-id", sortOrder: "asc", sortKey: "createdAt", page: 1, perPage: 100 });
+    });
+
+    it("returns the items", async () => {
+      const parent = await service.create(createInput);
+      const child = await service.create({ ...createInput, parentId: parent.id });
+      repository.listResult = { items: [child], itemCount: 1 };
+
+      expect(await service.listSubtasks(parent.id)).toEqual([child]);
     });
   });
 

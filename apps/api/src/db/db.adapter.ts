@@ -36,18 +36,9 @@ export class DbAdapter {
     this.sqlite.function(DB_ALPHABET_SORT_KEY_FUNCTION, { deterministic: true }, (value) =>
       typeof value === "string" ? sortKey.keyOf(value) : value);
     this.client = drizzle(
-      (query, params, method) => {
-        const statement = this.sqlite.prepare(query);
-        const values = params as SQLInputValue[];
-        if (method === "run") {
-          statement.run(...values);
-          return Promise.resolve({ rows: [] });
-        }
-        statement.setReturnArrays(true);
-        // With array rows enabled the driver returns value arrays, which its typings do not describe.
-        if (method === "get") return Promise.resolve({ rows: statement.get(...values) as unknown as unknown[] });
-        return Promise.resolve({ rows: statement.all(...values) as unknown as unknown[][] });
-      },
+      (query, params, method) => Promise.resolve(this.execute(query, params, method)),
+      // `client.batch([...])` is the one way to write several rows atomically: all statements or none.
+      (batch) => Promise.resolve(this.executeInTransaction(batch)),
       { schema: { members, tasks } },
     );
   }
@@ -70,6 +61,42 @@ export class DbAdapter {
 
   close(): void {
     this.sqlite.close();
+  }
+
+  private execute(query: string, params: unknown[], method: "run" | "all" | "values" | "get"): { rows: unknown[] } {
+    const statement = this.sqlite.prepare(query);
+    const values = params as SQLInputValue[];
+    if (method === "run") {
+      statement.run(...values);
+      return { rows: [] };
+    }
+    statement.setReturnArrays(true);
+    // With array rows enabled the driver returns value arrays, which its typings do not describe.
+    if (method === "get") return { rows: statement.get(...values) as unknown as unknown[] };
+    return { rows: statement.all(...values) };
+  }
+
+  private executeInTransaction(
+    batch: { sql: string; params: unknown[]; method: "run" | "all" | "values" | "get" }[],
+  ): { rows: unknown[] }[] {
+    this.sqlite.exec("BEGIN");
+    try {
+      const results = batch.map(({ sql, params, method }) => this.execute(sql, params, method));
+      this.sqlite.exec("COMMIT");
+      return results;
+    } catch (error) {
+      this.rollbackKeepingError();
+      throw error;
+    }
+  }
+
+  // SQLite may have rolled back by itself (a full disk), and then ROLLBACK throws: the original error must survive.
+  private rollbackKeepingError(): void {
+    try {
+      this.sqlite.exec("ROLLBACK");
+    } catch {
+      // No transaction is active any more: nothing to undo.
+    }
   }
 
   private runInTransaction(queries: readonly string[]): void {

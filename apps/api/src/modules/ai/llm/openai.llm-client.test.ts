@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import type { LlmRequest } from "./llm.types";
 
+import { createTaskDecompositionOutputSchema } from "../agents/task-decomposition/schema";
 import { taskImprovementOutputSchema } from "../agents/task-improvement/schema";
 import { LlmProviderError } from "./llm.errors";
 import { OpenAiLlmClient, type OpenAiSdk } from "./openai.llm-client";
@@ -103,6 +104,23 @@ describe("OpenAiLlmClient", () => {
       expect(format.schema.additionalProperties).toBe(false);
       expect(format.schema.required.sort()).toEqual(Object.keys(format.schema.properties).sort());
       expect(format.schema.required).toEqual(expect.arrayContaining(["title", "description"]));
+    });
+
+    it("builds strict structured output from the real task-decomposition schema: an object at the root, every field required", async () => {
+      const { client, create } = setup(vi.fn(() => Promise.resolve({ status: "completed", output: [] })));
+
+      const output = { name: "task_decomposition", schema: createTaskDecompositionOutputSchema([]) };
+      await client.generate({ ...request, output }, { signal });
+
+      interface RootSchema {
+        type: string;
+        required: string[];
+        anyOf?: unknown;
+      }
+      const [params] = create.mock.calls[0] as [{ text: { format: { schema: RootSchema } } }];
+      const { schema } = params.text.format;
+      expect(schema).toMatchObject({ type: "object", required: ["outcome"] });
+      expect(schema.anyOf).toBeUndefined();
     });
 
     it("offers tools as strict functions built from their zod schemas", async () => {

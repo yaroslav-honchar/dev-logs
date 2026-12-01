@@ -1,3 +1,5 @@
+import { PROMPT_ESCAPED_ANGLE } from "../../prompt/data-block";
+
 // The description template of "Improve task" (task 0006, AC-BE-03): four sections, each heading alone on its own line,
 // in this order. The prompt and the output check both read these constants, so they cannot drift apart.
 export const TASK_IMPROVEMENT_HEADINGS = {
@@ -17,7 +19,7 @@ export const TASK_IMPROVEMENT_DESCRIPTION_TAG = "task_description";
 
 // Replaces "<" (or a look-alike: "＜", "﹤", "&lt;", "&#60;", "&#x3c;") where the task text spells one of the tags above,
 // also with invisible characters hidden in it, so the text can never open or close a block.
-export const TASK_IMPROVEMENT_ESCAPED_ANGLE = "‹";
+export const TASK_IMPROVEMENT_ESCAPED_ANGLE = PROMPT_ESCAPED_ANGLE;
 
 // Name of the structured output (letters, digits, "_" and "-" only: the provider's rule for a format name).
 export const TASK_IMPROVEMENT_OUTPUT_NAME = "task_improvement";

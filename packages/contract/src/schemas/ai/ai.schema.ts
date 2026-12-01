@@ -1,8 +1,25 @@
 import { z } from "zod";
 
-import { taskDescriptionSchema, taskTitleSchema } from "../task";
-import { AI_TRACE_MAX_NOTE_LENGTH, AI_TRACE_MAX_TOOL_NAME_LENGTH } from "./ai.constants";
-import { aiModelCallOutcomeSchema, aiRunStatusSchema, aiToolCallOutcomeSchema, aiTraceStepKindSchema } from "./ai.fields";
+import { TASK_MAX_DESCRIPTION_LENGTH, taskDescriptionSchema, taskTitleSchema } from "../task";
+import {
+  AI_TASK_DECOMPOSITION_MAX_MISSING_POINT_LENGTH,
+  AI_TASK_DECOMPOSITION_MAX_MISSING_POINTS,
+  AI_TASK_DECOMPOSITION_MAX_PROPOSALS,
+  AI_TASK_DECOMPOSITION_MAX_REASON_LENGTH,
+  AI_TASK_DECOMPOSITION_MIN_MISSING_POINTS,
+  AI_TASK_DECOMPOSITION_MIN_PROPOSALS,
+  AI_TASK_DECOMPOSITION_TITLE_LINE_BREAK_PATTERN,
+  AI_TASK_DECOMPOSITION_TITLE_TRAILING_STOP,
+  AI_TRACE_MAX_NOTE_LENGTH,
+  AI_TRACE_MAX_TOOL_NAME_LENGTH,
+} from "./ai.constants";
+import {
+  aiModelCallOutcomeSchema,
+  aiRunStatusSchema,
+  aiTaskDecompositionKindSchema,
+  aiToolCallOutcomeSchema,
+  aiTraceStepKindSchema,
+} from "./ai.fields";
 
 const aiTraceTokensSchema = z.number().int().nonnegative().nullable();
 
@@ -45,5 +62,45 @@ export const aiTaskImprovementSchema = z.object({
     title: taskTitleSchema,
     description: taskDescriptionSchema,
   }),
+  trace: aiTraceSchema,
+});
+
+const aiTaskDecompositionTextSchema = (maxLength: number) => z.string().trim().min(1).max(maxLength);
+
+// Every proposal can be saved as a subtask: the title follows the task title rules and is one line without a full stop
+// at the end; the description is not empty.
+export const aiTaskDecompositionProposalSchema = z.object({
+  title: taskTitleSchema
+    .refine((title) => !AI_TASK_DECOMPOSITION_TITLE_LINE_BREAK_PATTERN.test(title), { error: "Must be one line" })
+    .refine((title) => !title.endsWith(AI_TASK_DECOMPOSITION_TITLE_TRAILING_STOP), {
+      error: "Must not end with a full stop",
+    }),
+  description: aiTaskDecompositionTextSchema(TASK_MAX_DESCRIPTION_LENGTH),
+});
+
+// The agent parses the model output with this schema, so the router never returns what the contract would refuse.
+export const aiTaskDecompositionOutcomeSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal(aiTaskDecompositionKindSchema.enum["not-worth-splitting"]),
+    reason: aiTaskDecompositionTextSchema(AI_TASK_DECOMPOSITION_MAX_REASON_LENGTH),
+  }),
+  z.object({
+    kind: z.literal(aiTaskDecompositionKindSchema.enum["needs-detail"]),
+    missingPoints: z
+      .array(aiTaskDecompositionTextSchema(AI_TASK_DECOMPOSITION_MAX_MISSING_POINT_LENGTH))
+      .min(AI_TASK_DECOMPOSITION_MIN_MISSING_POINTS)
+      .max(AI_TASK_DECOMPOSITION_MAX_MISSING_POINTS),
+  }),
+  z.object({
+    kind: z.literal(aiTaskDecompositionKindSchema.enum.proposals),
+    proposals: z
+      .array(aiTaskDecompositionProposalSchema)
+      .min(AI_TASK_DECOMPOSITION_MIN_PROPOSALS)
+      .max(AI_TASK_DECOMPOSITION_MAX_PROPOSALS),
+  }),
+]);
+
+export const aiTaskDecompositionSchema = z.object({
+  outcome: aiTaskDecompositionOutcomeSchema,
   trace: aiTraceSchema,
 });
