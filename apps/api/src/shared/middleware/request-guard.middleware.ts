@@ -24,8 +24,10 @@ export class RequestGuardMiddleware {
         response.status(ERROR_UNSUPPORTED_MEDIA_TYPE.status).json(builder.build(ERROR_UNSUPPORTED_MEDIA_TYPE));
         return;
       }
+
       // oRPC compares the media type case-sensitively; RFC 9110 says it is case-insensitive.
       if (contentType !== undefined) request.headers["content-type"] = this.normalise(contentType);
+
       next();
     };
   }
@@ -38,6 +40,7 @@ export class RequestGuardMiddleware {
   private normalise(contentType: string): string {
     const separator = contentType.indexOf(";");
     if (separator === -1) return contentType.trim().toLowerCase();
+
     return contentType.slice(0, separator).trim().toLowerCase() + contentType.slice(separator);
   }
 }

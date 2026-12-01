@@ -11,7 +11,9 @@ export class ContractErrorMapper {
   map(error: unknown, errors: object): unknown {
     // `hasOwn`, not a plain lookup: a code like "toString" must not find a method inherited from Object.
     if (!(error instanceof DomainError) || !Object.hasOwn(errors, error.code)) return error;
+
     const construct = (errors as Record<string, ContractErrorConstructor | undefined>)[error.code];
+
     return construct ? construct({ message: error.message, data: error.data }) : error;
   }
 

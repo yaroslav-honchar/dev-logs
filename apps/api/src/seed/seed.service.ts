@@ -36,6 +36,7 @@ export class SeedService {
         subtaskCount += 1;
       }
     }
+
     return { memberCount: memberIds.size, taskCount: SEED_TASKS.length, subtaskCount };
   }
 
@@ -44,6 +45,7 @@ export class SeedService {
       this.members.list(memberListInputSchema.parse({ perPage: 1 })),
       this.tasks.list(taskListInputSchema.parse({ perPage: 1 })),
     ]);
+
     return memberPage.meta.itemCount > 0 || taskPage.meta.itemCount > 0;
   }
 

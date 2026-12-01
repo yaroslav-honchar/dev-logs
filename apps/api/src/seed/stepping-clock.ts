@@ -11,7 +11,9 @@ export class SteppingClock implements Clock {
 
   now(): Date {
     const moment = new Date(this.start.getTime() + this.reads * this.stepMs);
+
     this.reads += 1;
+
     return moment;
   }
 }

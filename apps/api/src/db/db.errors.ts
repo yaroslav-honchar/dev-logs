@@ -23,5 +23,6 @@ export function isUniqueConstraintViolation(error: unknown): boolean {
   for (let current = error; current instanceof Error; current = current.cause) {
     if ("errcode" in current && current.errcode === DB_SQLITE_CONSTRAINT_UNIQUE) return true;
   }
+
   return false;
 }

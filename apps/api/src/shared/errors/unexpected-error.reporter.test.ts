@@ -21,6 +21,7 @@ describe("UnexpectedErrorReporter", () => {
 
   it("takes contract errors below 500 as expected and everything else as unexpected", () => {
     const { reporter } = create();
+
     expect(reporter.isUnexpected(new ORPCError("NOT_FOUND"))).toBe(false);
     expect(reporter.isUnexpected(new ORPCError("BAD_REQUEST", { cause: new SyntaxError("x") }))).toBe(false);
     expect(reporter.isUnexpected(new ORPCError("INTERNAL_SERVER_ERROR"))).toBe(true);

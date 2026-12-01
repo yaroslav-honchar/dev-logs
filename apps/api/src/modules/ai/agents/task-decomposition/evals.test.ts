@@ -113,6 +113,7 @@ describe("TASK_DECOMPOSITION_EVAL_CASES", () => {
     expect(topics).toHaveLength(evalCase?.input.existingSubtasks.length ?? -1);
     for (const [index, topic] of topics.entries()) {
       const source = `${evalCase?.input.existingSubtasks[index]?.title} ${evalCase?.input.description}`.toLowerCase();
+
       expect(topic.titleMarkers.length).toBeGreaterThan(0);
       expect(topic.titleMarkers.some((marker) => source.includes(marker))).toBe(true);
     }

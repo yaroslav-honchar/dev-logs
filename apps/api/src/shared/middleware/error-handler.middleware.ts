@@ -19,11 +19,13 @@ export class ErrorHandlerMiddleware {
     // Express recognises an error handler by its four parameters, `next` included.
     this.handler = (error: unknown, request, response, _next) => {
       reporter.report(error, request.id);
+
       if (response.headersSent) {
         // Too late for a body; closing the connection is the only honest answer left.
         response.destroy();
         return;
       }
+
       response.status(ERROR_INTERNAL_SERVER.status).json(builder.build(ERROR_INTERNAL_SERVER));
     };
   }

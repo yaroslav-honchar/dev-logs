@@ -44,6 +44,7 @@ export class TasksService {
   async create(input: TaskCreateInput): Promise<Task> {
     const parentId = input.parentId ?? null;
     if (parentId !== null) await this.assertParentCanHaveSubtasks(parentId);
+
     const assigneeId = input.assigneeId ?? null;
     if (assigneeId !== null) await this.members.get(assigneeId);
 
@@ -70,6 +71,7 @@ export class TasksService {
     if (parent.parent !== null) throw new SubtaskDepthError();
 
     const now = this.clock.now().toISOString();
+
     return this.repository.createMany(body.items.map((item) => ({
       id: v7(),
       title: item.title,
@@ -87,6 +89,7 @@ export class TasksService {
   async get(id: string): Promise<Task> {
     const task = await this.repository.findById(id);
     if (!task) throw new NotFoundError(TASK_SUBJECT);
+
     return task;
   }
 
@@ -94,6 +97,7 @@ export class TasksService {
   async getTopLevel(id: string): Promise<Task> {
     const task = await this.get(id);
     if (task.parent !== null) throw new SubtaskDepthError();
+
     return task;
   }
 
@@ -107,6 +111,7 @@ export class TasksService {
       sortOrder: paginationSortOrderSchema.enum.asc,
       parentId,
     });
+
     return items;
   }
 
@@ -130,6 +135,7 @@ export class TasksService {
       updatedAt: this.clock.now().toISOString(),
     });
     if (!task) throw new NotFoundError(TASK_SUBJECT);
+
     return task;
   }
 

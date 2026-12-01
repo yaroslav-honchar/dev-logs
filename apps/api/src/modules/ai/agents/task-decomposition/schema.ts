@@ -15,12 +15,15 @@ export const normalizeTitle = (title: string): string => title.trim().toLowerCas
 export const createTaskDecompositionOutputSchema = (existingTitles: readonly string[]) =>
   z.object({ outcome: aiTaskDecompositionOutcomeSchema }).superRefine(({ outcome }, context) => {
     if (outcome.kind !== "proposals") return;
+
     const seen = new Set(existingTitles.map(normalizeTitle));
+
     for (const [index, { title }] of outcome.proposals.entries()) {
       const key = normalizeTitle(title);
       if (seen.has(key)) {
         context.addIssue({ code: "custom", path: ["outcome", "proposals", index, "title"], message: TASK_DECOMPOSITION_DUPLICATE_MESSAGE });
       }
+
       seen.add(key);
     }
   });

@@ -22,6 +22,7 @@ export class ClientErrorHandler {
 
   constructor(@inject(ErrorResponseBuilder) builder: ErrorResponseBuilder) {
     const body = JSON.stringify(builder.build(ERROR_BAD_REQUEST));
+
     this.response = [
       `HTTP/1.1 ${ERROR_BAD_REQUEST.status} Bad Request`,
       "Content-Type: application/json",
@@ -46,6 +47,7 @@ export class ClientErrorHandler {
       socket.end(this.response, () => socket.destroy());
       return;
     }
+
     socket.destroy();
   }
 }

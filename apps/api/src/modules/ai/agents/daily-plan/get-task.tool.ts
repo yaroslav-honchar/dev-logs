@@ -27,6 +27,7 @@ const parameters = z.object({ taskId: z.string().max(GET_TASK_MAX_ID_LENGTH) });
 export function createGetTaskTool(tasks: readonly Task[], now: Date): AgentTool<typeof parameters> {
   const byId = new Map(tasks.map((task) => [task.id, task]));
   const returnedIds = new Set<string>();
+
   return {
     name: GET_TASK_TOOL_NAME,
     description: GET_TASK_TOOL_DESCRIPTION,
@@ -34,9 +35,12 @@ export function createGetTaskTool(tasks: readonly Task[], now: Date): AgentTool<
     run: ({ taskId }) => {
       const task = byId.get(taskId);
       if (task === undefined) return Promise.resolve(GET_TASK_UNAVAILABLE_MESSAGE);
+
       if (returnedIds.has(taskId)) return Promise.resolve(GET_TASK_REPEAT_MESSAGE);
       if (returnedIds.size >= GET_TASK_MAX_READS) return Promise.resolve(GET_TASK_LIMIT_MESSAGE);
+
       returnedIds.add(taskId);
+
       return Promise.resolve(buildResult(task, now));
     },
   };
@@ -54,11 +58,14 @@ function buildResult(task: Task, now: Date): object {
     },
     ...(isCut ? { truncated: true } : {}),
   });
+
   let length = Array.from(task.description).length;
   let result = build(task.description, false);
+
   while (!fitsResultBudget(result) && length > 0) {
     length = Math.floor(length / 2);
     result = build(cutText(task.description, length), true);
   }
+
   return result;
 }

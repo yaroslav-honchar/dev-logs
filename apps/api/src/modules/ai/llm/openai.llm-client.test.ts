@@ -74,6 +74,7 @@ describe("OpenAiLlmClient", () => {
       await client.generate(request, { signal });
 
       const [params, options] = create.mock.calls[0] as [Record<string, unknown>, { signal: AbortSignal }];
+
       expect(params).toMatchObject({
         model: "model-from-the-feature",
         instructions: "be careful",
@@ -100,6 +101,7 @@ describe("OpenAiLlmClient", () => {
       }
       const [params] = create.mock.calls[0] as [{ text: { format: Format } }];
       const { format } = params.text;
+
       expect(format).toMatchObject({ type: "json_schema", strict: true });
       expect(format.schema.additionalProperties).toBe(false);
       expect(format.schema.required.sort()).toEqual(Object.keys(format.schema.properties).sort());
@@ -119,6 +121,7 @@ describe("OpenAiLlmClient", () => {
       }
       const [params] = create.mock.calls[0] as [{ text: { format: { schema: RootSchema } } }];
       const { schema } = params.text.format;
+
       expect(schema).toMatchObject({ type: "object", required: ["outcome"] });
       expect(schema.anyOf).toBeUndefined();
     });
@@ -130,6 +133,7 @@ describe("OpenAiLlmClient", () => {
       await client.generate({ ...request, tools }, { signal });
 
       const [params] = create.mock.calls[0] as [{ tools: unknown[] }];
+
       expect(params.tools).toMatchObject([{ type: "function", name: "count", description: "counts", strict: true }]);
     });
 
@@ -149,6 +153,7 @@ describe("OpenAiLlmClient", () => {
       );
 
       const [params] = create.mock.calls[0] as [{ input: unknown[] }];
+
       expect(params.input).toEqual([
         { role: "user", content: "hello" },
         { type: "function_call", call_id: "c1", name: "count", arguments: "{}" },
@@ -166,6 +171,7 @@ describe("OpenAiLlmClient", () => {
       );
 
       const [params] = create.mock.calls[0] as [{ input: unknown[] }];
+
       expect(params.input).toMatchObject([{ type: "function_call", call_id: "c1" }]);
     });
   });

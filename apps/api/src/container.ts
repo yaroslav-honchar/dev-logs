@@ -13,6 +13,7 @@ import { middlewareModule } from "./shared/middleware/middleware.module";
 
 export function createContainer(): Container {
   const container = new Container();
+
   container.load(
     configModule,
     dbModule,
@@ -25,5 +26,6 @@ export function createContainer(): Container {
     aiModule,
     appModule,
   );
+
   return container;
 }

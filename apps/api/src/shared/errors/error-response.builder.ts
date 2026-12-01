@@ -17,6 +17,7 @@ export interface ErrorResponseBody {
 export class ErrorResponseBuilder {
   build(definition: ErrorDefinition, data?: unknown): ErrorResponseBody {
     const { code, status, message } = definition;
+
     return data === undefined
       ? { defined: false, code, status, message }
       : { defined: false, code, status, message, data };

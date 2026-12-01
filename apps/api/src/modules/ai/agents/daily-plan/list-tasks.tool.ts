@@ -25,13 +25,16 @@ const parameters = z.object({ page: z.number().int().min(1).default(1) });
 // number is served once, a repeat gets a fixed text with no data (so at most 5 results of the considered 100 tasks).
 export function createListTasksTool(tasks: readonly Task[], now: Date): AgentTool<typeof parameters> {
   const servedPages = new Set<number>();
+
   return {
     name: LIST_TASKS_TOOL_NAME,
     description: LIST_TASKS_TOOL_DESCRIPTION,
     parameters,
     run: ({ page }) => {
       if (servedPages.has(page)) return Promise.resolve(listTasksRepeatMessage(page));
+
       servedPages.add(page);
+
       const start = (page - 1) * LIST_TASKS_PAGE_SIZE;
       const end = start + LIST_TASKS_PAGE_SIZE;
       const entries = tasks.slice(start, end).map((task) => ({
@@ -42,6 +45,7 @@ export function createListTasksTool(tasks: readonly Task[], now: Date): AgentToo
       }));
       const result = { page, tasks: entries, hasMore: tasks.length > end };
       if (fitsResultBudget(result)) return Promise.resolve(result);
+
       // Over the budget: the previews go, the titles and signals stay; if that is still too much (a page of titles
       // made of characters JSON escapes), the titles are cut too. A task is never dropped from its page.
       const withoutPreviews = entries.map(({ description: _description, ...entry }) => entry);
@@ -50,6 +54,7 @@ export function createListTasksTool(tasks: readonly Task[], now: Date): AgentToo
         title: cutText(entry.title, LIST_TASKS_FALLBACK_TITLE_LENGTH),
       }));
       const lean = { ...result, tasks: withoutPreviews, truncated: true };
+
       return Promise.resolve(fitsResultBudget(lean) ? lean : { ...lean, tasks: shortTitles });
     },
   };

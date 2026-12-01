@@ -33,6 +33,7 @@ export class AgentIssueFormatter {
 
   private path(issue: z.core.$ZodIssue): string {
     if (issue.path.length === 0) return AGENT_NOTE_ROOT_PATH;
+
     return issue.path
       .map(String)
       .map((segment) => (AGENT_NOTE_SEGMENT_PATTERN.test(segment) ? segment : AGENT_NOTE_UNSAFE_SEGMENT))

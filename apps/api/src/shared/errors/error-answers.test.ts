@@ -68,15 +68,19 @@ describe("error answers of the API", () => {
       message: "Internal server error",
     });
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+
     const entries = errorEntries();
+
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({ msg: ERROR_LOG_MESSAGE, error: { name: "DrizzleQueryError" } });
+
     // The error entry carries the id of the request line written for the same request.
     const requestLine = CapturingLogger.lines
       .map((line) => JSON.parse(line) as { req?: { id?: string; method?: string } })
       .find((entry) => entry.req?.method === "POST");
     expect(requestLine?.req?.id).toEqual(expect.any(String));
     expect(entries[0]?.requestId).toBe(requestLine?.req?.id);
+
     const log = CapturingLogger.lines.join("");
     // pino-http's own "request errored" line carries no invented error.
     expect(log).not.toContain("failed with status code");
@@ -90,6 +94,7 @@ describe("error answers of the API", () => {
 
     expect(created.status).toBe(400);
     const body = (await created.json()) as Record<string, unknown>;
+
     expect(body).toMatchObject({ defined: false, code: "BAD_REQUEST", status: 400 });
     expect("data" in body).toBe(false);
     expect(JSON.stringify(body)).not.toMatch(/JSON|token|position/i);
@@ -145,6 +150,7 @@ describe("error answers of the API", () => {
       expect(await refused.json()).toMatchObject({ defined: false, code: "UNSUPPORTED_MEDIA_TYPE", status: 415 });
     }
     const list = (await (await fetch(`${baseUrl}/tasks`)).json()) as { data: unknown[] };
+
     expect(list.data).toHaveLength(0);
     expect((await post("/tasks", JSON.stringify({ title: "real" }))).status).toBe(201);
   });
@@ -185,6 +191,7 @@ describe("error answers of the API", () => {
     expect(await large.json()).toMatchObject({ code: "PAYLOAD_TOO_LARGE", status: 413 });
 
     const invalid = await post("/tasks", JSON.stringify({ title: "" }));
+
     expect(invalid.status).toBe(400);
     expect(await invalid.json()).toMatchObject({ code: "BAD_REQUEST", defined: true });
 
@@ -225,6 +232,7 @@ describe("ErrorHandlerMiddleware", () => {
       await new Promise((resolve) => server.close(resolve));
     }
   });
+
   it("closes the connection and logs once when the failure comes after the response started", async () => {
     const lines: string[] = [];
     class Logger extends LoggerService {

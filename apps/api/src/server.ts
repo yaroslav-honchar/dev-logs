@@ -15,9 +15,12 @@ async function main(): Promise<void> {
   try {
     const logger = container.get(LoggerService);
     const database = container.get(DbAdapter);
+
     const applied = await database.migrate();
     logger.info({ applied }, "Migrations applied");
+
     const serializer = container.get(ErrorLogSerializer);
+
     startServer(
       container.get(ConfigService),
       logger,
@@ -53,6 +56,7 @@ function startServer(
 ): void {
   const host = config.get("API_HOST");
   const port = config.get("API_PORT");
+
   const server = appFactory.create().listen(port, host);
 
   clientErrors.attach(server);

@@ -72,13 +72,18 @@ describe("DbAdapter migrations", () => {
   // The folder as it was after the first `count` real migrations (default: before the name columns existed).
   function createPreviousMigrationsFolder(count = 2): string {
     const folder = join(directory, `previous-migrations-${count}`);
+
     mkdirSync(join(folder, "meta"), { recursive: true });
+
     const journal = JSON.parse(readFileSync(join(DB_MIGRATIONS_FOLDER, "meta", "_journal.json"), "utf8")) as {
       entries: { tag: string }[];
     };
+
     const previous = journal.entries.slice(0, count);
+
     for (const { tag } of previous) cpSync(join(DB_MIGRATIONS_FOLDER, `${tag}.sql`), join(folder, `${tag}.sql`));
     writeFileSync(join(folder, "meta", "_journal.json"), JSON.stringify({ ...journal, entries: previous }));
+
     return folder;
   }
 
@@ -98,20 +103,25 @@ describe("DbAdapter migrations", () => {
   // Two migrations: the real initial one and the sample table recreate.
   function createMigrationsFolderWithRecreate(): string {
     const folder = join(directory, "migrations");
+
     mkdirSync(join(folder, "meta"), { recursive: true });
     cpSync(join(DB_MIGRATIONS_FOLDER, "0000_init.sql"), join(folder, "0000_init.sql"));
     writeFileSync(join(folder, `${RECREATE_TAG}.sql`), RECREATE_TASKS_MIGRATION);
+
     // Drizzle applies only migrations newer than the last applied one, so the sample's `when` follows every real one.
     const journal = JSON.parse(readFileSync(join(DB_MIGRATIONS_FOLDER, "meta", "_journal.json"), "utf8")) as {
       entries: { when: number }[];
     };
+
     const [initial] = journal.entries;
     const latestWhen = Math.max(...journal.entries.map((entry) => entry.when));
     const recreate = { idx: 1, version: "6", when: latestWhen + 1, tag: RECREATE_TAG, breakpoints: true };
+
     writeFileSync(
       join(folder, "meta", "_journal.json"),
       JSON.stringify({ ...journal, entries: [initial, recreate] }),
     );
+
     return folder;
   }
 
@@ -128,6 +138,7 @@ describe("DbAdapter migrations", () => {
     const applied = await database.migrate(folder);
 
     expect(applied).toBe(1);
+
     const rows = await database.client.all<unknown[]>(sql`SELECT id, parent_id, assignee_id FROM tasks ORDER BY id`);
     expect(rows).toEqual([
       [PARENT_ID, null, MEMBER_ID],
@@ -138,6 +149,7 @@ describe("DbAdapter migrations", () => {
   describe("members name columns migration", () => {
     it("fills the normalised name and its length of members stored before, in full Unicode", async () => {
       expect(await database.migrate(createPreviousMigrationsFolder())).toBe(2);
+
       const names = ["Anna", "Олена", "ҐАНОК", "😀Zoe", "Мар’яна"];
       for (const [index, name] of names.entries()) {
         await database.client.run(
@@ -153,6 +165,7 @@ describe("DbAdapter migrations", () => {
       expect(await database.migrate()).toBe(MIGRATION_COUNT - 2);
 
       const rows = await database.client.select().from(members).orderBy(members.id);
+
       expect(rows.map(({ name, nameNormalized, nameLength }) => ({ name, nameNormalized, nameLength }))).toEqual([
         { name: "Anna", nameNormalized: "anna", nameLength: 4 },
         { name: "Олена", nameNormalized: "олена", nameLength: 5 },
@@ -227,6 +240,7 @@ describe("DbAdapter migrations", () => {
           error: new ErrorLogSerializer().serialize(error),
           data: error.data,
         });
+
         expect(entry).toContain("id-a1");
         expect(entry).toContain("id-b2");
         expect(entry).toContain("MEMBER_NAME_CONFLICT");
@@ -241,6 +255,7 @@ describe("DbAdapter migrations", () => {
         expect(await database.migrate()).toBe(MIGRATION_COUNT - 1);
 
         const rows = await database.client.select().from(members).orderBy(members.id);
+
         expect(rows.map((row) => row.id)).toEqual(["id-a2", "id-b2", "id-c1"]);
         expect((await database.client.select().from(tasks)).length).toBe(2);
       });
@@ -281,11 +296,15 @@ describe("DbAdapter migrations", () => {
     database = new DbAdapter(config);
 
     expect(await database.migrate()).toBe(0);
+
     const tasksQuery = { page: 1, perPage: 10, sortKey: "createdAt", sortOrder: "desc", assigneeId: MEMBER_ID } as const;
     const tasksRepository = new TasksRepository(database);
+
     expect((await tasksRepository.list(tasksQuery)).items.map((task) => task.id)).toEqual([PARENT_ID]);
     expect((await tasksRepository.findById(PARENT_ID))?.assignee?.id).toBe(MEMBER_ID);
+
     const membersQuery = { page: 1, perPage: 10, sortKey: "name", sortOrder: "asc" } as const;
+
     expect((await new MembersRepository(database).list(membersQuery)).items.map((member) => member.name)).toEqual(["Anna"]);
   });
 
@@ -342,14 +361,18 @@ describe("DbAdapter migrations", () => {
       expect(await database.migrate()).toBe(1);
 
       const after = await database.client.all<unknown[]>(sql`SELECT id, title, description, status, priority, parent_id, assignee_id, created_at, updated_at FROM tasks ORDER BY id`);
+
       expect(after).toEqual(before);
       expect(after).toHaveLength(OLD_ROWS.length + 1);
+
       const estimates = await database.client.all<unknown[]>(sql`SELECT estimate_minutes FROM tasks`);
+
       expect(estimates.every((row) => row[0] === null)).toBe(true);
       expect(await readForeignKeysSetting()).toBe(1);
 
       await database.client.update(tasks).set({ status: "blocked" }).where(eq(tasks.id, OLD_ROWS[0][0]));
       const [row] = await database.client.select().from(tasks).where(eq(tasks.id, OLD_ROWS[0][0]));
+
       expect(row).toMatchObject({ status: "blocked", estimateMinutes: null });
     });
 
@@ -380,12 +403,14 @@ describe("DbAdapter migrations", () => {
       await database.migrate();
 
       const indexes = await database.client.all<unknown[]>(sql`SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'tasks' AND name LIKE 'tasks_%'`);
+
       expect(indexes.map((row) => row[0]).sort()).toEqual([
         "tasks_assignee_id_idx",
         "tasks_created_at_idx",
         "tasks_parent_id_idx",
         "tasks_status_idx",
       ]);
+
       const base = { description: "", priority: "medium", createdAt: TIMESTAMP, updatedAt: TIMESTAMP } as const;
       await expect(
         database.client.insert(tasks).values({ ...base, id: "x1", title: "Bad", status: "waiting" as "todo" }),
@@ -397,6 +422,7 @@ describe("DbAdapter migrations", () => {
       await database.client.delete(tasks).where(eq(tasks.id, PARENT_ID));
 
       const left = await database.client.select({ id: tasks.id }).from(tasks).where(eq(tasks.id, SUBTASK_ID));
+
       expect(left).toEqual([]);
     });
   });
@@ -452,7 +478,9 @@ describe("DbAdapter batch", () => {
     ])).rejects.toThrow();
 
     expect(await countTasks()).toBe(0);
+
     await database.client.batch([database.client.insert(tasks).values(row("c"))]);
+
     expect(await countTasks()).toBe(1);
   });
 

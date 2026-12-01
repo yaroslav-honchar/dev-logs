@@ -32,6 +32,7 @@ export class OpenAiLlmClient implements LlmClient {
     const response = await this.sdk.responses.create(this.toParams(request), { signal }).catch((error: unknown) => {
       throw this.toProviderError(error);
     });
+
     return this.toResponse(response);
   }
 
@@ -79,8 +80,10 @@ export class OpenAiLlmClient implements LlmClient {
 
   private toResponse(response: Response): LlmResponse {
     if (response.status === "failed") throw new LlmProviderError("provider");
+
     const toolCalls: LlmToolCall[] = [];
     const texts: string[] = [];
+
     for (const item of response.output) {
       if (item.type === "function_call") {
         toolCalls.push({ callId: item.call_id, name: item.name, arguments: item.arguments });
@@ -90,6 +93,7 @@ export class OpenAiLlmClient implements LlmClient {
         }
       }
     }
+
     return {
       text: texts.length > 0 ? texts.join("") : null,
       toolCalls,
@@ -112,6 +116,7 @@ export class OpenAiLlmClient implements LlmClient {
     }
     if (error instanceof RateLimitError) return new LlmProviderError("quota", error);
     if (error instanceof APIError) return new LlmProviderError("provider", error);
+
     return error;
   }
 }

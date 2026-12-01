@@ -86,8 +86,10 @@ describe("TaskImprovementTemplate", () => {
     it("rejects a description without headings, and markdown or colon headings", () => {
       expect(template.check("Just fix the login page, please.")).toEqual({ isValid: false, problem: "no-headings" });
       const markdown = description(TASK_IMPROVEMENT_HEADINGS.en.map((heading) => `## ${heading}`));
+
       expect(template.check(markdown)).toEqual({ isValid: false, problem: "no-headings" });
       const colons = description(TASK_IMPROVEMENT_HEADINGS.en.map((heading) => `${heading}:`));
+
       expect(template.check(colons)).toEqual({ isValid: false, problem: "no-headings" });
     });
 

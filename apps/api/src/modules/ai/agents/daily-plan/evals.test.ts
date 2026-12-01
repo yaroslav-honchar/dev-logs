@@ -79,6 +79,7 @@ describe("DAILY_PLAN_EVAL_CASES", () => {
     for (const { id, tasks, expected } of DAILY_PLAN_EVAL_CASES) {
       expect(expected.orderLength, id).toBe(expectedOrderLength(tasks));
       const blockedKeys = tasks.filter((task) => task.status === "blocked").map((task) => task.key);
+
       expect([...expected.blockedKeys].sort(), id).toEqual(blockedKeys.sort());
     }
   });
@@ -99,17 +100,20 @@ describe("DAILY_PLAN_EVAL_CASES", () => {
     expect(input1?.expected.orderConstraints).toMatchObject({ first: "high", last: "low" });
 
     const input2 = caseOf(2);
+
     expect(taskOf(input2, "old-high")).toMatchObject({ priority: "high", daysSinceUpdate: 20 });
     expect(taskOf(input2, "fresh-low")).toMatchObject({ priority: "low", ageDays: 0 });
     expect(taskOf(input2, "medium")).toMatchObject({ priority: "medium", daysSinceUpdate: 1 });
     expect(input2?.expected.orderConstraints.pairs).toEqual([{ before: "old-high", after: "fresh-low" }]);
 
     const input3 = caseOf(3);
+
     expect(input3?.tasks.filter((task) => task.status !== "blocked")).toHaveLength(3);
     expect(taskOf(input3, "blocked-access")?.description).toContain("чекаємо доступ від DevOps");
     expect(taskOf(input3, "blocked-unknown")?.description).not.toMatch(/чека|блок|доступ/);
 
     const input5 = caseOf(5);
+
     expect(taskOf(input5, "high-large")).toMatchObject({ priority: "high", estimateMinutes: 4800, daysSinceUpdate: 7 });
     expect(taskOf(input5, "high-small")).toMatchObject({ priority: "high", estimateMinutes: 120, daysSinceUpdate: 7 });
     expect(taskOf(input5, "in-progress-medium")).toMatchObject({ priority: "medium", status: "in-progress" });

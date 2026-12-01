@@ -77,15 +77,18 @@ describe("TaskDecompositionService", () => {
   function setup(script: FakeLlmScript) {
     const client = new FakeLlmClient(script);
     const runtime = new AgentRuntime(client, new SystemClock(), new SilentLogger(), new AgentIssueFormatter());
+
     const tasks = {
       getTopLevel: (id: string) => {
         const found = tasksById.get(id);
         if (!found) return Promise.reject(new NotFoundError("Task"));
+
         return found.parent === null ? Promise.resolve(found) : Promise.reject(new SubtaskDepthError());
       },
       listSubtasks,
     };
     const prompt = new TaskDecompositionPrompt();
+
     return { client, service: new TaskDecompositionService(runtime, prompt, tasks as unknown as TasksService) };
   }
 
@@ -134,6 +137,7 @@ describe("TaskDecompositionService", () => {
       await service.decompose({ taskId: TASK_ID });
 
       const [call] = client.calls;
+
       expect(call?.input).toEqual([
         { type: "message", text: expect.stringContaining("Saved title 1") as string },
       ]);
@@ -190,6 +194,7 @@ describe("TaskDecompositionService", () => {
       await service.decompose({ taskId: TASK_ID });
 
       const outputs = (client.calls[1]?.input ?? []).flatMap((entry) => (entry.type === "tool-result" ? [entry.output] : []));
+
       expect(outputs).toHaveLength(8);
       expect(outputs.filter((output) => output.includes("Write the draft"))).toHaveLength(1);
       expect(outputs.filter((output) => output === JSON.stringify(LIST_SUBTASKS_REPEAT_MESSAGE))).toHaveLength(7);

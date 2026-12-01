@@ -72,6 +72,7 @@ describe("aiTaskDecompositionSchema", () => {
       kind: "proposals",
       proposals: [proposal(title, description), proposal()],
     });
+
     expect(isAccepted(outcome("a".repeat(TASK_MAX_TITLE_LENGTH), "d"))).toBe(true);
     expect(isAccepted(outcome("a".repeat(TASK_MAX_TITLE_LENGTH + 1), "d"))).toBe(false);
     expect(isAccepted(outcome("", "d"))).toBe(false);
@@ -95,6 +96,7 @@ describe("aiTaskDecompositionSchema", () => {
     expect(isAccepted({ kind: "proposals", reason: "It is one step" })).toBe(false);
     expect(isAccepted({ kind: "not-worth-splitting", proposals: proposals(2) })).toBe(false);
     const stripped = parse({ kind: "proposals", proposals: proposals(2), reason: "extra", missingPoints: ["x"] });
+
     expect(Object.keys(stripped.data?.outcome ?? {}).sort()).toEqual(["kind", "proposals"]);
   });
 

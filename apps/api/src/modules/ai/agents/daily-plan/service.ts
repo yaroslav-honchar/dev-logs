@@ -45,6 +45,7 @@ export class DailyPlanService {
 
   async plan({ memberId }: AiDailyPlanInput): Promise<AiDailyPlanResult> {
     await this.members.get(memberId);
+
     const { tasks: considered, openCount } = await this.tasks.listOpenAssigned(
       memberId,
       AI_DAILY_PLAN_MAX_CONSIDERED_TASKS,
@@ -55,6 +56,7 @@ export class DailyPlanService {
     const now = this.clock.now();
     const blockedCount = considered.filter(({ status }) => status === taskStatusSchema.enum.blocked).length;
     const orderLength = expectedOrderLength(considered);
+
     const result = await this.runtime.run({
       agent: DAILY_PLAN_AGENT_NAME,
       model: DAILY_PLAN_MODEL,
@@ -75,6 +77,7 @@ export class DailyPlanService {
 
     const byId = new Map(considered.map((task) => [task.id, task]));
     const taskOf = (taskId: string) => toPlanTask(byId.get(taskId) as Task);
+
     return {
       plan: {
         status: aiDailyPlanStatusSchema.enum.planned,

@@ -18,11 +18,13 @@ const NOT_WORD_PATTERN = /[^\p{L}\p{N}\s]/gu;
 export class TaskImprovementRepetition {
   repeatedSentences(description: string): string[] {
     const sectionsBySentence = new Map<string, Set<number>>();
+
     this.sectionsOf(description).forEach((lines, section) => {
       for (const sentence of lines.flatMap((line) => this.sentencesOf(line))) {
         sectionsBySentence.set(sentence, (sectionsBySentence.get(sentence) ?? new Set()).add(section));
       }
     });
+
     return [...sectionsBySentence].filter(([, sections]) => sections.size > 1).map(([sentence]) => sentence);
   }
 
@@ -30,7 +32,9 @@ export class TaskImprovementRepetition {
     return description.split(/\r?\n/).reduce<string[][]>((sections, rawLine) => {
       const line = rawLine.trim();
       if (HEADINGS.has(line)) return [...sections, []];
+
       sections.at(-1)?.push(line);
+
       return sections;
     }, []);
   }
@@ -38,6 +42,7 @@ export class TaskImprovementRepetition {
   private sentencesOf(line: string): string[] {
     const text = line.startsWith(TASK_IMPROVEMENT_LIST_MARKER) ? line.slice(TASK_IMPROVEMENT_LIST_MARKER.length) : line;
     if (text === "" || text === TASK_IMPROVEMENT_EMPTY_ITEM) return [];
+
     return text
       .split(SENTENCE_END_PATTERN)
       .map((sentence) => sentence.toLowerCase().replace(NOT_WORD_PATTERN, " ").replace(/\s+/gu, " ").trim())

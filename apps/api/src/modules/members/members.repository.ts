@@ -22,6 +22,7 @@ export class MembersRepository {
   async list({ page, perPage, sortOrder, search }: MembersListQuery): Promise<MembersListResult> {
     const where = search === undefined ? undefined : new LikePattern(search).matches(members.name);
     const direction = sortOrder === paginationSortOrderSchema.enum.asc ? asc : desc;
+
     const [items, [total]] = await Promise.all([
       this.database.client
         .select(memberColumns)
@@ -32,6 +33,7 @@ export class MembersRepository {
         .offset((page - 1) * perPage),
       this.database.client.select({ total: count() }).from(members).where(where),
     ]);
+
     return { items, itemCount: total?.total ?? 0 };
   }
 
@@ -46,6 +48,7 @@ export class MembersRepository {
       .select(memberColumns)
       .from(members)
       .where(eq(members.nameNormalized, nameNormalized));
+
     return member;
   }
 
@@ -64,10 +67,13 @@ export class MembersRepository {
       await this.database.client.insert(members).values(member);
     } catch (error) {
       if (!isUniqueConstraintViolation(error)) throw error;
+
       const existing = await this.findByNormalizedName(member.nameNormalized);
       if (!existing) throw error;
+
       throw new MemberNameTakenError(existing);
     }
+
     return { id: member.id, name: member.name, createdAt: member.createdAt };
   }
 }
