@@ -1,8 +1,9 @@
 import type { AgentRunLimits } from "../../runtime/runtime.types";
 
-// The model of "Improve task" (decision of 2026-11-30): GPT-6 Luna, the cheapest. The exact id is checked against the
-// account on the first real run; GPT-6 Sol (`gpt-6-sol`) is the fallback if Luna fails AC-LLM-01 … AC-LLM-05.
-export const TASK_IMPROVEMENT_MODEL = "gpt-6-luna";
+// The model of "Improve task": GPT-6 Sol, the engineer's choice after QA (it passed AC-LLM-01 … AC-LLM-05 on 14 cases
+// × 3 runs, about $0.65 per 100 requests). The cheaper GPT-6 Luna (`gpt-6-luna`, about $0.04 per 100) failed AC-LLM-01
+// in QA run 1: it dropped a stated fact in 2 of 3 runs of one case.
+export const TASK_IMPROVEMENT_MODEL = "gpt-6-sol";
 
 // First call plus one repair; no tools.
 export const TASK_IMPROVEMENT_MAX_STEPS = 2;
