@@ -110,6 +110,13 @@ export class TasksService {
     return items;
   }
 
+  // What the daily plan considers: the member's open tasks (not `done`, subtasks included), at most `limit` of them in
+  // a fixed order (see the repository), and how many open tasks the member has in all.
+  async listOpenAssigned(assigneeId: string, limit: number): Promise<{ tasks: Task[]; openCount: number }> {
+    const { items, itemCount } = await this.repository.listOpenByAssignee(assigneeId, limit);
+    return { tasks: items, openCount: itemCount };
+  }
+
   async update(id: string, body: TaskUpdateBody): Promise<Task> {
     if (typeof body.assigneeId === "string") await this.members.get(body.assigneeId);
 

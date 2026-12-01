@@ -21,3 +21,10 @@ export const AI_TASK_DECOMPOSITION_MAX_PROPOSALS = TASK_SUBTASKS_CREATE_MAX_ITEM
 // A proposed title is one line.
 export const AI_TASK_DECOMPOSITION_TITLE_LINE_BREAK_PATTERN = /[\n\r\u2028\u2029]/;
 export const AI_TASK_DECOMPOSITION_TITLE_TRAILING_STOP = ".";
+
+// Daily plan: the order holds at most this many workable tasks, a reason or a note is short text, and the agent
+// considers at most this many open tasks (highest priority first). The model's own output schema is not part of the contract.
+export const AI_DAILY_PLAN_MAX_ORDER_ITEMS = 10;
+export const AI_DAILY_PLAN_MAX_CONSIDERED_TASKS = 100;
+export const AI_DAILY_PLAN_MIN_TEXT_LENGTH = 1;
+export const AI_DAILY_PLAN_MAX_TEXT_LENGTH = 300;
