@@ -280,6 +280,7 @@ Delivers: AC-FE-01 … AC-FE-16.
 - 2026-12-01 — Contract review: the plan is a flat object with `status` "planned" | "nothing-to-plan" (tied to the counts by a refine); an entry's task is the saved task's id, title, status, priority and parent (B-1) (main session, pending engineer review).
 - 2026-12-01 — Implementation choices: a repository query for the open tasks of an assignee (priority, longest since update, id; limit 100); `get_task` counts only reads that return data; prompt v1 orders strictly by priority first — in-progress before todo only within the same priority (main session, pending engineer review).
 - 2026-12-01 — Phase 1 review: each `list_tasks` page and each `get_task` id are served once per run, a repeat gets a fixed text without data — the cost protection of 0007 (SEC-0008-1 / LLM-01); the sort cost over all open tasks of a person is documented in the API "Scale" section (L-1) (main session, pending engineer review).
+- 2026-12-01 — Phase 2: a "Daily plan" sidebar item and `/daily-plan` page; without a chosen person the existing "who are you" gate covers the page; the badges of a shown plan are a snapshot until the plan is rebuilt (F-3); review findings F-1, F-2, F-4 fixed; no separate LLM security review for the web part (as in 0007) (main session, pending engineer review).
 
 ## Open questions
 _None — Q-1 … Q-7 answered in Decisions (pending engineer review)._
