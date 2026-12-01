@@ -295,18 +295,18 @@ Steps:
 Delivers: AC-FE-01 … AC-FE-18.
 
 ## Decisions
-- 2026-11-30 — Decomposition only in the dialog of an existing task, hidden on subtasks; outcomes "not worth it" / 1–3 questions / 2–8 subtasks with title and description; considers existing subtasks through a tool, no duplicates; remove, reject all, full edit; accept → deterministic creation without the model, re-checked by the server; subtasks `todo`, priority and assignee from the parent; removed proposals are a negative signal for "suggest again" (engineer, ROADMAP "Рішення 2026-11-30" §2).
+- 2026-11-30 — Decomposition only in the dialog of an existing task, hidden on subtasks; outcomes "not worth it" / 1–3 questions / 2–8 subtasks with title and description; considers existing subtasks through a tool, no duplicates; remove, reject all, full edit; accept → deterministic creation without the model, re-checked by the server; subtasks `todo`, priority and assignee from the parent; removed proposals are a negative signal for "suggest again" (engineer, AI design discussion 2026-11-30).
 - 2026-11-30 — Start with the minimum; improve later if needed (engineer).
-- 2026-12-01 — Flow: Full; built during the unattended night run under `.work/night-run-2026-12-01.md` (engineer).
+- 2026-12-01 — Flow: Full (engineer).
 - 2026-12-01 — Editing proposals as an accordion inside the dialog, not a separate modal (engineer, 0006 planning: "акордеон").
 - 2026-12-01 — No estimates on the new subtasks (engineer, 0005/0006 planning).
-- 2026-12-01 — Model GPT-6 Sol, no second-model comparison (engineer, night-run mandate).
+- 2026-12-01 — Model GPT-6 Sol, no second-model comparison (engineer).
 - 2026-12-01 — Decomposition only in the view modal of an existing top-level task; the edit dialog keeps only "Improve task", so the agent always works on the saved text (engineer, Q-1).
 - 2026-12-01 — No dialogue with the agent: instead of clarifying questions a vague task gets "needs more detail" with 1–3 missing points; the person edits the task and runs decomposition again; no "suggest again", so removed proposals are not sent anywhere (engineer).
 - 2026-12-01 — Run limits: at most 3 model calls (tool, answer, one repair), 30 s per call, 60 s overall; no partial outcome — step limit → 502, time limit → 503 (engineer, Q-3).
 - 2026-12-01 — Exact duplicate titles (ignoring case and surrounding spaces) against existing subtasks and within the list are invalid output with one repair; paraphrases are checked only by the evals (engineer, Q-5).
 - 2026-12-01 — No minimum text length for the action (Q-2); outcome limits: reason ≤ 500, missing point ≤ 300, proposal description 1–5000 (Q-4); the create request uses the general rate limit, not the AI one (Q-8) (engineer).
-- 2026-12-01 — AC and phases approved by the main session against ROADMAP §2 and the answers above.
+- 2026-12-01 — AC and phases approved by the main session against the design decisions and the answers above.
 - 2026-12-01 — Contract review: create path `POST /tasks/{id}/subtasks`; an item's description is required but may be empty; unknown item keys are stripped (AC-BE-15) (main session, approved by the engineer 2026-12-01).
 - 2026-12-01 — Output limit of a decomposition call: 16 000 tokens (8 proposals of ~1000 characters plus reasoning) (main session, approved by the engineer 2026-12-01).
 - 2026-12-01 — Phase 1 review: the `list_subtasks` result is returned only on the first call of a run, descriptions cut to a 300-character preview, the whole result under 20 000 characters (`truncated` flag) — protects the paid model from one crafted task sending hundreds of thousands of input tokens (M1 / SEC-0007-1 / LLM-01); created rows read back inside the batch; ROLLBACK failure keeps the original error; an eval case carries an injection through an existing subtask. Left for the engineer: a cap of subtasks per parent (SEC-0007-2), forcing the first tool call (LLM-02) — `.work/0007-ai-task-decompose/pending-engineer.md` (main session, approved by the engineer 2026-12-01).
@@ -317,3 +317,6 @@ Delivers: AC-FE-01 … AC-FE-18.
 _None._
 
 ## Result
+- Delivered: AC-BE-01 … AC-BE-20, AC-LLM-01 … AC-LLM-07, AC-FE-01 … AC-FE-18; agent B on the 0006 runtime with the `list_subtasks` tool (data on the first call only, bounded), prompt v1 with 5 eval cases, batch creation of 1–8 subtasks in one transaction (`POST /tasks/{id}/subtasks`, exact duplicate titles rejected), "Split into subtasks" in the view modal of a top-level task with editable proposals, "needs more detail" and "not worth splitting" states.
+- QA: run 1, **NOT-VERIFIED** by the verdict script only because the manual step S41 (AC-FE-17, an answer after the modal closed; covered by unit tests) is left to the engineer's manual test; 51 steps PASS, 0 FAIL: API 19/19, UI 21/21, adversarial 7/7, AI eval 15/15 runs, AC-LLM-01…07 pass; ≈ $0.25 of model calls.
+- Known limitations: no cap of subtasks per parent, 8 rows per create request (SEC-0007-2, accepted); "call `list_subtasks` first" is a prompt instruction, reworded duplicates can pass (LLM-02, accepted; exact titles are rejected and the person reviews first); no dialogue — a vague task gets 1–3 missing points and the person edits the task and runs again; 413 responses count against the AI limit; Content-Type charset differs between oRPC and middleware errors; a generic failure text when the API is unreachable.
