@@ -47,3 +47,15 @@ Every file lives in this layout. Nothing else directly in `src/`, no `misc` / `u
 - `import "reflect-metadata"` once, first line of `server.ts`. `experimentalDecorators` is on in the api tsconfig.
 - Unit tests construct classes directly with fakes (`new TasksService(fakeRepository)`, `class FakeTasksRepository implements TasksRepository`), without the container.
 - Domain errors extend `DomainError` (`shared/errors/domain.error.ts`) with a stable `code` equal to the contract error code and optional `data`; module errors live in `<name>.errors.ts`; `ContractErrorMapper` turns them into the contract's typed errors by `code`, and routers use the one shared wrapper — no per-router copy.
+
+## Code shape (engineer, 2026-12-01; mirrors `frontend/react.md` "Code shape")
+- **Blocks in a method or function body, separated by one blank line, in this order:**
+  1. reading data — from a repository, a service or the input; a guard (`throw` / early `return`) stays directly under the value it checks, no blank line between them; each "value + guard" pair is its own block;
+  2. derived values — `const now = …`, computations, mapping;
+  3. the side effect — a write, a model call, logging;
+  4. the `return` — its own block when the method has more than one step; a method of one or two lines stays compact.
+- The order may differ only when a value depends on another block; never reorder statements just to fit the shape.
+- One blank line between class members; constructor first, then public methods, private helpers at the bottom (for new code — existing classes are not reordered).
+- A large object literal in an argument: one property per line.
+- Tests: arrange / act / assert are separated by one blank line.
+- A formatting-only change adds or removes blank lines only: `git diff -w --ignore-blank-lines` over it must be empty.
