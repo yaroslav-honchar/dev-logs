@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { ListTodoIcon, PlusIcon, UserIcon, UsersIcon, UserXIcon } from "lucide-react";
+import { CalendarCheckIcon, ListTodoIcon, PlusIcon, UserIcon, UsersIcon, UserXIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -19,6 +19,7 @@ const ITEM_ICONS = {
   "all-tasks": ListTodoIcon,
   "my-tasks": UserIcon,
   "unassigned": UserXIcon,
+  "daily-plan": CalendarCheckIcon,
   "members": UsersIcon,
 } as const satisfies Record<SidebarItemId, typeof ListTodoIcon>;
 

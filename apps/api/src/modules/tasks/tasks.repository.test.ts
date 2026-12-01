@@ -824,4 +824,46 @@ describe("TasksRepository", () => {
       await expect(repository.createMany([newTask("c", { parentId: "parent" })])).resolves.toHaveLength(1);
     });
   });
+
+  describe("listOpenByAssignee", () => {
+    beforeEach(async () => {
+      await database.client.insert(members).values([
+        { id: "anna", name: "Anna", nameNormalized: "anna", nameLength: 4, createdAt: TIMESTAMP },
+        { id: "boris", name: "Boris", nameNormalized: "boris", nameLength: 5, createdAt: TIMESTAMP },
+      ]);
+    });
+
+    const idsOf = async (limit: number, assigneeId = "anna") =>
+      (await repository.listOpenByAssignee(assigneeId, limit)).items.map((task) => task.id);
+
+    it("holds only the member's tasks and subtasks that are not done, whatever the other statuses", async () => {
+      await repository.create(newTask("todo", { assigneeId: "anna" }));
+      await repository.create(newTask("blocked", { assigneeId: "anna", status: "blocked" }));
+      await repository.create(newTask("progress", { assigneeId: "anna", status: "in-progress" }));
+      await repository.create(newTask("done", { assigneeId: "anna", status: "done" }));
+      await repository.create(newTask("other", { assigneeId: "boris" }));
+      await repository.create(newTask("free"));
+      await repository.create(newTask("sub", { assigneeId: "anna", parentId: "free" }));
+
+      expect((await idsOf(10)).sort()).toEqual(["blocked", "progress", "sub", "todo"]);
+    });
+
+    it("orders by priority high first, then the longest since the last update, then id; the count ignores the limit", async () => {
+      const at = (minute: number) => createdAt(minute);
+      await repository.create(newTask("low-old", { assigneeId: "anna", priority: "low", updatedAt: at(0) }));
+      await repository.create(newTask("med-new", { assigneeId: "anna", priority: "medium", updatedAt: at(9) }));
+      await repository.create(newTask("med-old", { assigneeId: "anna", priority: "medium", updatedAt: at(1) }));
+      await repository.create(newTask("high-b", { assigneeId: "anna", priority: "high", updatedAt: at(5) }));
+      await repository.create(newTask("high-a", { assigneeId: "anna", priority: "high", updatedAt: at(5) }));
+
+      const result = await repository.listOpenByAssignee("anna", 4);
+
+      expect(result.items.map((task) => task.id)).toEqual(["high-a", "high-b", "med-old", "med-new"]);
+      expect(result.itemCount).toBe(5);
+    });
+
+    it("returns nothing for a member without tasks", async () => {
+      expect(await repository.listOpenByAssignee("boris", 100)).toEqual({ items: [], itemCount: 0 });
+    });
+  });
 });

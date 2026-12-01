@@ -1,6 +1,8 @@
 import { oc } from "@orpc/contract";
 
 import {
+  aiDailyPlanInputSchema,
+  aiDailyPlanResultSchema,
   aiTaskDecompositionInputSchema,
   aiTaskDecompositionSchema,
   aiTaskImprovementInputSchema,
@@ -36,4 +38,15 @@ export const aiContract = {
     })
     .input(aiTaskDecompositionInputSchema)
     .output(aiTaskDecompositionSchema),
+
+  planDay: oc
+    .route({ method: "POST", path: "/ai/daily-plan", summary: "Build today's plan from a member's open tasks" })
+    .errors({
+      BAD_REQUEST: validationError,
+      NOT_FOUND: notFoundError,
+      AI_UNAVAILABLE: aiUnavailableError,
+      INVALID_AGENT_OUTPUT: invalidAgentOutputError,
+    })
+    .input(aiDailyPlanInputSchema)
+    .output(aiDailyPlanResultSchema),
 };

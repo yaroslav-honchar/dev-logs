@@ -7,7 +7,7 @@ import {
   taskSortKeySchema,
   taskStatusSchema,
 } from "@packages/contract";
-import { and, asc, count, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { inject, injectable } from "inversify";
 
@@ -116,6 +116,24 @@ export class TasksRepository {
         .orderBy(...buildOrderBy(query))
         .limit(query.perPage)
         .offset((query.page - 1) * query.perPage),
+      this.database.client.select({ total: count() }).from(tasks).where(where),
+    ]);
+    return { items: items.map(toTask), itemCount: total?.total ?? 0 };
+  }
+
+  // The open tasks (status not `done`, subtasks included) of one assignee: the first `limit` in a fixed order, highest
+  // priority first, then the longest time since the last update, then id; `itemCount` is all of them.
+  async listOpenByAssignee(assigneeId: string, limit: number): Promise<TasksListResult> {
+    const where = and(eq(tasks.assigneeId, assigneeId), ne(tasks.status, taskStatusSchema.enum.done));
+    const [items, [total]] = await Promise.all([
+      this.database.client
+        .select(taskColumns)
+        .from(tasks)
+        .leftJoin(parents, eq(tasks.parentId, parents.id))
+        .leftJoin(members, eq(tasks.assigneeId, members.id))
+        .where(where)
+        .orderBy(desc(priorityRank), asc(tasks.updatedAt), asc(tasks.id))
+        .limit(limit),
       this.database.client.select({ total: count() }).from(tasks).where(where),
     ]);
     return { items: items.map(toTask), itemCount: total?.total ?? 0 };

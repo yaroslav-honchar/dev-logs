@@ -1,7 +1,11 @@
 import { z } from "zod";
 
-import { TASK_MAX_DESCRIPTION_LENGTH, taskDescriptionSchema, taskTitleSchema } from "../task";
+import { TASK_MAX_DESCRIPTION_LENGTH, taskDescriptionSchema, taskSchema, taskTitleSchema } from "../task";
 import {
+  AI_DAILY_PLAN_MAX_CONSIDERED_TASKS,
+  AI_DAILY_PLAN_MAX_ORDER_ITEMS,
+  AI_DAILY_PLAN_MAX_TEXT_LENGTH,
+  AI_DAILY_PLAN_MIN_TEXT_LENGTH,
   AI_TASK_DECOMPOSITION_MAX_MISSING_POINT_LENGTH,
   AI_TASK_DECOMPOSITION_MAX_MISSING_POINTS,
   AI_TASK_DECOMPOSITION_MAX_PROPOSALS,
@@ -14,6 +18,7 @@ import {
   AI_TRACE_MAX_TOOL_NAME_LENGTH,
 } from "./ai.constants";
 import {
+  aiDailyPlanStatusSchema,
   aiModelCallOutcomeSchema,
   aiRunStatusSchema,
   aiTaskDecompositionKindSchema,
@@ -104,3 +109,35 @@ export const aiTaskDecompositionSchema = z.object({
   outcome: aiTaskDecompositionOutcomeSchema,
   trace: aiTraceSchema,
 });
+
+// The task of a plan entry as saved: the API reads it from the tasks, never from model text.
+// Built from the task schema, so it follows the task: `parent` is `{ id, title } | null` as in a task response.
+export const aiDailyPlanTaskSchema = taskSchema.pick({ id: true, title: true, status: true, priority: true, parent: true });
+
+const aiDailyPlanTextSchema = z.string().trim().min(AI_DAILY_PLAN_MIN_TEXT_LENGTH).max(AI_DAILY_PLAN_MAX_TEXT_LENGTH);
+
+// A workable task to do today and why it stands here.
+export const aiDailyPlanOrderItemSchema = z.object({ task: aiDailyPlanTaskSchema, reason: aiDailyPlanTextSchema });
+
+// A blocked task and what to do about the blocker.
+export const aiDailyPlanBlockedItemSchema = z.object({ task: aiDailyPlanTaskSchema, note: aiDailyPlanTextSchema });
+
+export const aiDailyPlanSchema = z
+  .object({
+    status: aiDailyPlanStatusSchema,
+    order: z.array(aiDailyPlanOrderItemSchema).max(AI_DAILY_PLAN_MAX_ORDER_ITEMS),
+    blocked: z.array(aiDailyPlanBlockedItemSchema).max(AI_DAILY_PLAN_MAX_CONSIDERED_TASKS),
+    // The person's open tasks (not done, subtasks included) and how many of them the agent considered.
+    openCount: z.number().int().min(0),
+    consideredCount: z.number().int().min(0).max(AI_DAILY_PLAN_MAX_CONSIDERED_TASKS),
+  })
+  // The state and the rest cannot contradict each other: nothing to plan is empty with zero counts, a plan has tasks.
+  .superRefine((plan, context) => {
+    const isEmpty = [plan.order.length, plan.blocked.length, plan.openCount, plan.consideredCount].every((n) => n === 0);
+    const isPlanned = plan.status === aiDailyPlanStatusSchema.enum.planned;
+    const hasTasks = plan.consideredCount > 0 && plan.consideredCount <= plan.openCount;
+    if (isPlanned ? hasTasks : isEmpty) return;
+    context.addIssue({ code: "custom", path: ["status"], message: "Status does not match the plan" });
+  });
+
+export const aiDailyPlanResultSchema = z.object({ plan: aiDailyPlanSchema, trace: aiTraceSchema });

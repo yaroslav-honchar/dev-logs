@@ -48,6 +48,14 @@ class FakeTasksRepository implements Pick<TasksRepository, keyof TasksRepository
     return Promise.resolve(this.read(updated));
   }
 
+  openQuery: { assigneeId: string; limit: number } | undefined;
+  openResult: TasksListResult = { items: [], itemCount: 0 };
+
+  listOpenByAssignee(assigneeId: string, limit: number): Promise<TasksListResult> {
+    this.openQuery = { assigneeId, limit };
+    return Promise.resolve(this.openResult);
+  }
+
   delete(id: string): Promise<boolean> {
     for (const task of this.tasks.values()) {
       if (task.parentId === id) this.tasks.delete(task.id);
@@ -478,6 +486,17 @@ describe("TasksService", () => {
 
       expect(page.data).toEqual([]);
       expect(page.meta).toMatchObject({ itemCount: 0, pageCount: 0, hasPreviousPage: false, hasNextPage: false });
+    });
+  });
+
+  describe("listOpenAssigned", () => {
+    it("passes the member and the limit on and returns the tasks with the count of all open tasks", async () => {
+      repository.openResult = { items: [], itemCount: 130 };
+
+      const result = await service.listOpenAssigned(ANNA_ID, 100);
+
+      expect(repository.openQuery).toEqual({ assigneeId: ANNA_ID, limit: 100 });
+      expect(result).toEqual({ tasks: [], openCount: 130 });
     });
   });
 });
