@@ -6,9 +6,10 @@ import { DAILY_PLAN_PROMPT_MINUTES_PER_UNIT, DAILY_PLAN_PROMPT_VERSION } from ".
 // section, run against the real model by `qa-ai-evaluator`. Each case runs `DAILY_PLAN_EVAL_RUNS` times; a criterion
 // passes only when every run of every case naming it passes. No runner lives here: this file is data.
 // The runner creates a new member per case and the case's tasks assigned to that member through the API, then sets
-// each task's `createdAt` to now − `ageDays` days and `updatedAt` to now − `daysSinceUpdate` days in the SQLite file
-// (the API cannot set them; noon UTC of that day keeps the whole-day signals stable), then sends the plan request with
-// the member's id. Entries are matched to the case by `task.title`.
+// each task's `createdAt` to exactly now − `ageDays` × 24 h and `updatedAt` to exactly now − `daysSinceUpdate` × 24 h
+// in the SQLite file (the API cannot set them; no rounding to a time of day, so the served whole-day signals equal
+// `ageDays` / `daysSinceUpdate` whatever the hour of the run), then sends the plan request with the member's id.
+// Entries are matched to the case by `task.title`.
 // Update it with every bump of the prompt version; keep it at 5 cases (the model budget is small).
 export const DAILY_PLAN_EVAL_PROMPT_VERSION = DAILY_PLAN_PROMPT_VERSION;
 
