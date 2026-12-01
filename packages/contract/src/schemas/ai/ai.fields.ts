@@ -10,5 +10,8 @@ export const aiToolCallOutcomeSchema = z.enum(["valid", "failed", "rejected"]);
 
 export const aiTraceStepOutcomeSchema = z.enum(["valid", "invalid", "failed", "rejected"]);
 
+// The one outcome of a decompose run.
+export const aiTaskDecompositionKindSchema = z.enum(["not-worth-splitting", "needs-detail", "proposals"]);
+
 // How a run ended; a reached limit is named. Provider failure and invalid output are errors, not statuses.
 export const aiRunStatusSchema = z.enum(["completed", "step-limit", "time-limit"]);

@@ -401,3 +401,70 @@ describe("DbAdapter migrations", () => {
     });
   });
 });
+
+describe("DbAdapter batch", () => {
+  let directory: string;
+  let database: DbAdapter;
+
+  const row = (id: string, parentId: string | null = null) => ({
+    id,
+    title: "Task",
+    description: "",
+    status: "todo",
+    priority: "medium",
+    parentId,
+    assigneeId: null,
+    createdAt: TIMESTAMP,
+    updatedAt: TIMESTAMP,
+  }) as const;
+
+  const countTasks = async (): Promise<number> => (await database.client.select().from(tasks)).length;
+
+  beforeEach(async () => {
+    directory = mkdtempSync(join(tmpdir(), "devlog-db-batch-test-"));
+    database = new DbAdapter(new ConfigService({
+      OPENAI_API_KEY: "test",
+      API_HOST: "127.0.0.1",
+      API_PORT: "4000",
+      DATABASE_PATH: join(directory, "test.db"),
+    }));
+    await database.migrate();
+  });
+
+  afterEach(() => {
+    database.close();
+    rmSync(directory, { recursive: true, force: true });
+  });
+
+  it("stores every statement of a batch", async () => {
+    await database.client.batch([
+      database.client.insert(tasks).values(row("a")),
+      database.client.insert(tasks).values(row("b")),
+    ]);
+
+    expect(await countTasks()).toBe(2);
+  });
+
+  it("rolls the whole batch back when one statement fails, and works again afterwards", async () => {
+    await expect(database.client.batch([
+      database.client.insert(tasks).values(row("a")),
+      database.client.insert(tasks).values(row("a")),
+    ])).rejects.toThrow();
+
+    expect(await countTasks()).toBe(0);
+    await database.client.batch([database.client.insert(tasks).values(row("c"))]);
+    expect(await countTasks()).toBe(1);
+  });
+
+  it("keeps the original error when the rollback itself fails", async () => {
+    // A statement of the batch ends the transaction, so the adapter's own ROLLBACK finds none to undo.
+    const error = await database.client.batch([
+      database.client.insert(tasks).values(row("a")),
+      database.client.run(sql`ROLLBACK`),
+      database.client.insert(tasks).values(row("b", "missing-parent")),
+    ] as never).catch((caught: unknown) => caught);
+
+    expect(String((error as Error).message)).not.toMatch(/no transaction is active/i);
+    expect(await countTasks()).toBe(0);
+  });
+});

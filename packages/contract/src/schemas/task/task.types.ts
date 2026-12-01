@@ -5,6 +5,7 @@ import type {
   taskByIdInputSchema,
   taskCreateInputSchema,
   taskListInputSchema,
+  taskSubtasksCreateInputSchema,
   taskUpdateBodySchema,
   taskUpdateInputSchema,
 } from "./task.inputs";
@@ -30,12 +31,16 @@ export type TaskUpdateBody = z.infer<typeof taskUpdateBodySchema>;
 
 export type TaskUpdateInput = z.infer<typeof taskUpdateInputSchema>;
 
+export type TaskSubtasksCreateInput = z.infer<typeof taskSubtasksCreateInputSchema>;
+
 export type TaskByIdInput = z.infer<typeof taskByIdInputSchema>;
 
 export type TaskListInput = z.infer<typeof taskListInputSchema>;
 
 // What a caller sends: the input side of the schema (defaults not yet filled in), for code that has no `zod`.
 export type TaskCreateRequest = z.input<typeof taskCreateInputSchema>;
+
+export type TaskSubtasksCreateRequest = z.input<typeof taskSubtasksCreateInputSchema>;
 
 export type TaskUpdateRequest = z.input<typeof taskUpdateInputSchema>;
 

@@ -2,10 +2,10 @@ import type { AiTaskImprovementInput } from "@packages/contract";
 
 import { injectable } from "inversify";
 
+import { createDataBlockWriter } from "../../prompt/data-block";
 import {
   TASK_IMPROVEMENT_DESCRIPTION_TAG,
   TASK_IMPROVEMENT_EMPTY_ITEM,
-  TASK_IMPROVEMENT_ESCAPED_ANGLE,
   TASK_IMPROVEMENT_HEADINGS,
   TASK_IMPROVEMENT_LIST_MARKER,
   TASK_IMPROVEMENT_TITLE_TAG,
@@ -21,21 +21,7 @@ const DESCRIPTION_TAG = TASK_IMPROVEMENT_DESCRIPTION_TAG;
 const EMPTY = TASK_IMPROVEMENT_EMPTY_ITEM;
 const ITEM = TASK_IMPROVEMENT_LIST_MARKER;
 
-// What a text can use as the "<" of a tag: "<", full-width "＜", small "﹤", or the HTML forms "&lt;", "&#60;", "&#x3c;".
-const TAG_ANGLE = "(?:<|\\uFF1C|\\uFE64|&lt;|&#0*60;|&#x0*3c;)";
-// "/" or full-width "／".
-const TAG_SLASH = "[/\\uFF0F]";
-// Spaces, line breaks and invisible format characters (\p{Cf}: zero-width space, word joiner, bidi marks…).
-const TAG_GAP = "[\\s\\p{Cf}]*";
-// A tag name that may hide invisible format characters between its letters.
-const tagNamePattern = (name: string) => [...name].join("\\p{Cf}*");
-
-// The "<" (or a look-alike) that starts one of our tags, in any case, also as "< /task_title", "</ TASK_TITLE",
-// "<\u200B/task_title", "＜/task_title＞", "&lt;/task_title&gt;" or across a line break.
-const TAG_LIKE_PATTERN = new RegExp(
-  `${TAG_ANGLE}(?=${TAG_GAP}${TAG_SLASH}?${TAG_GAP}(?:${tagNamePattern(TITLE_TAG)}|${tagNamePattern(DESCRIPTION_TAG)})(?![\\p{L}\\p{N}_]))`,
-  "giu",
-);
+const writeBlock = createDataBlockWriter([TITLE_TAG, DESCRIPTION_TAG]);
 
 const TASK_IMPROVEMENT_INSTRUCTIONS = `ROLE
 You are the task editor of DevLog, a task tracker for engineering teams. A person wrote a task: a title and a description. You return the same task written more clearly: a title that names the action and a description in a fixed four-section template. You change wording and structure; you never add what the task does not say. The facts stay exactly the facts the person wrote. A good proposal adds value over the input: it says why, splits the work into its parts and makes the result checkable; it is not the input sentence copied under every heading.
@@ -129,13 +115,7 @@ export class TaskImprovementPrompt {
   build(task: AiTaskImprovementInput): TaskImprovementPromptMessages {
     return {
       instructions: TASK_IMPROVEMENT_INSTRUCTIONS,
-      input: [this.block(TITLE_TAG, task.title), this.block(DESCRIPTION_TAG, task.description)].join("\n"),
+      input: [writeBlock(TITLE_TAG, task.title), writeBlock(DESCRIPTION_TAG, task.description)].join("\n"),
     };
-  }
-
-  // The text sits on its own lines between the tags. Wherever it spells one of our tags (`TAG_LIKE_PATTERN`), its "<"
-  // or look-alike becomes "‹", so it can neither close its block nor open another; nothing else in the text is changed.
-  private block(tag: string, text: string): string {
-    return `<${tag}>\n${text.replace(TAG_LIKE_PATTERN, TASK_IMPROVEMENT_ESCAPED_ANGLE)}\n</${tag}>`;
   }
 }

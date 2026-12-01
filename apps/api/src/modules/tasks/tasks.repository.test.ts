@@ -797,4 +797,31 @@ describe("TasksRepository", () => {
       expect(await listIds({ createdFrom: BOUNDARY, sortKey: "priority", sortOrder: "asc" })).toEqual(["new", "edge"]);
     });
   });
+
+  describe("createMany", () => {
+    it("stores every task and returns them in the order given", async () => {
+      await repository.create(newTask("parent"));
+
+      const created = await repository.createMany([
+        newTask("b", { parentId: "parent" }),
+        newTask("a", { parentId: "parent" }),
+      ]);
+
+      expect(created.map((task) => task.id)).toEqual(["b", "a"]);
+      expect((await repository.findById("parent"))?.subtaskCount).toBe(2);
+    });
+
+    it("stores nothing when one of them fails", async () => {
+      await repository.create(newTask("parent"));
+
+      await expect(repository.createMany([
+        newTask("a", { parentId: "parent" }),
+        newTask("b", { parentId: "parent" }),
+        newTask("a", { parentId: "parent" }),
+      ])).rejects.toThrow();
+
+      expect(await listIds({ parentId: "parent" })).toEqual([]);
+      await expect(repository.createMany([newTask("c", { parentId: "parent" })])).resolves.toHaveLength(1);
+    });
+  });
 });

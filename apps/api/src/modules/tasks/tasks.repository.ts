@@ -7,7 +7,7 @@ import {
   taskSortKeySchema,
   taskStatusSchema,
 } from "@packages/contract";
-import { and, asc, count, desc, eq, gte, isNull, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { inject, injectable } from "inversify";
 
@@ -126,6 +126,26 @@ export class TasksRepository {
     const created = await this.findById(task.id);
     if (created === undefined) throw new Error(`Task ${task.id}: not found after insert`);
     return created;
+  }
+
+  // All rows or none: one transaction. Returns the tasks in the order given. The rows are read inside the same batch,
+  // so nothing can fail after COMMIT and make a stored write look like an error.
+  async createMany(newTasks: NewTask[]): Promise<Task[]> {
+    if (newTasks.length === 0) return [];
+    const inserts = newTasks.map((task) => this.database.client.insert(tasks).values(task));
+    const read = this.database.client
+      .select(taskColumns)
+      .from(tasks)
+      .leftJoin(parents, eq(tasks.parentId, parents.id))
+      .leftJoin(members, eq(tasks.assigneeId, members.id))
+      .where(inArray(tasks.id, newTasks.map(({ id }) => id)));
+    const results = await this.database.client.batch([...inserts, read] as unknown as [typeof read]);
+    const rows = new Map((results[results.length - 1] as unknown as TaskRow[]).map((row) => [row.id, row]));
+    return newTasks.map(({ id }) => {
+      const row = rows.get(id);
+      if (row === undefined) throw new Error(`Task ${id}: not found after insert`);
+      return toTask(row);
+    });
   }
 
   async findById(id: string): Promise<Task | undefined> {

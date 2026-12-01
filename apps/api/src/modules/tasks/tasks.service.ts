@@ -1,5 +1,18 @@
-import type { Task, TaskCreateInput, TaskListInput, TaskPage, TaskUpdateBody } from "@packages/contract";
+import type {
+  Task,
+  TaskCreateInput,
+  TaskListInput,
+  TaskPage,
+  TaskSubtasksCreateInput,
+  TaskUpdateBody,
+} from "@packages/contract";
 
+import {
+  PAGINATION_MAX_PER_PAGE,
+  paginationSortOrderSchema,
+  TASK_DEFAULT_SORT_KEY,
+  TASK_DEFAULT_STATUS,
+} from "@packages/contract";
 import { inject, injectable } from "inversify";
 import { v7 } from "uuid";
 
@@ -49,10 +62,52 @@ export class TasksService {
     });
   }
 
+  // The items give the title and the description only; status, priority and assignee come from the parent as it is
+  // now, there is no estimate. All items are stored in one transaction.
+  async createSubtasks({ params, body }: TaskSubtasksCreateInput): Promise<Task[]> {
+    const parent = await this.repository.findById(params.id);
+    if (!parent) throw new NotFoundError(PARENT_SUBJECT);
+    if (parent.parent !== null) throw new SubtaskDepthError();
+
+    const now = this.clock.now().toISOString();
+    return this.repository.createMany(body.items.map((item) => ({
+      id: v7(),
+      title: item.title,
+      description: item.description,
+      status: TASK_DEFAULT_STATUS,
+      priority: parent.priority,
+      estimateMinutes: null,
+      parentId: parent.id,
+      assigneeId: parent.assignee?.id ?? null,
+      createdAt: now,
+      updatedAt: now,
+    })));
+  }
+
   async get(id: string): Promise<Task> {
     const task = await this.repository.findById(id);
     if (!task) throw new NotFoundError(TASK_SUBJECT);
     return task;
+  }
+
+  // The task a decomposition works on: it must exist and be top-level (the same errors as creating a subtask).
+  async getTopLevel(id: string): Promise<Task> {
+    const task = await this.get(id);
+    if (task.parent !== null) throw new SubtaskDepthError();
+    return task;
+  }
+
+  // The direct subtasks of a task, oldest first. One page of the pagination maximum: a task with more subtasks than
+  // that is read only up to it (the list is a hint for the agent, not a count).
+  async listSubtasks(parentId: string): Promise<Task[]> {
+    const { items } = await this.repository.list({
+      page: 1,
+      perPage: PAGINATION_MAX_PER_PAGE,
+      sortKey: TASK_DEFAULT_SORT_KEY,
+      sortOrder: paginationSortOrderSchema.enum.asc,
+      parentId,
+    });
+    return items;
   }
 
   async update(id: string, body: TaskUpdateBody): Promise<Task> {

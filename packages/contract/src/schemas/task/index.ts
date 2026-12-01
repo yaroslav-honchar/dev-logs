@@ -7,6 +7,8 @@ export {
   TASK_MAX_ESTIMATE_MINUTES,
   TASK_MAX_TITLE_LENGTH,
   TASK_MIN_ESTIMATE_MINUTES,
+  TASK_SUBTASKS_CREATE_MAX_ITEMS,
+  TASK_SUBTASKS_CREATE_MIN_ITEMS,
   TASK_UNASSIGNED_FILTER,
 } from "./task.constants";
 export { taskEstimateMinutesSchema } from "./task.estimate";
@@ -17,6 +19,9 @@ export {
   taskDescriptionSchema,
   taskListInputSchema,
   taskParamsSchema,
+  taskSubtaskCreateItemSchema,
+  taskSubtasksCreateBodySchema,
+  taskSubtasksCreateInputSchema,
   taskTitleSchema,
   taskUpdateBodySchema,
   taskUpdateInputSchema,
@@ -35,6 +40,8 @@ export type {
   TaskPriority,
   TaskSortKey,
   TaskStatus,
+  TaskSubtasksCreateInput,
+  TaskSubtasksCreateRequest,
   TaskUpdateBody,
   TaskUpdateInput,
   TaskUpdateRequest,

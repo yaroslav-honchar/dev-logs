@@ -14,6 +14,9 @@ export const validationError = { status: 400, message: "Validation failed", data
 
 export const notFoundError = { status: 404, message: "Not found" } as const;
 
+// A subtask cannot have subtasks: create under a subtask, or decompose a subtask.
+export const taskSubtaskDepthError = { status: 409, message: "A subtask cannot have subtasks" } as const;
+
 // Not declared per route; the API adds the messages.
 const ERROR_TRANSPORT_STATUS_BY_CODE = {
   FORBIDDEN: 403,

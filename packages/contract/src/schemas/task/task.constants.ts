@@ -4,6 +4,10 @@ import { taskPrioritySchema, taskSortKeySchema, taskStatusSchema } from "./task.
 export const TASK_MAX_TITLE_LENGTH = 200;
 export const TASK_MAX_DESCRIPTION_LENGTH = 5000;
 
+// Subtasks created by one request: all together or none.
+export const TASK_SUBTASKS_CREATE_MIN_ITEMS = 1;
+export const TASK_SUBTASKS_CREATE_MAX_ITEMS = 8;
+
 // The estimate is whole minutes: 1 minute up to 52 weeks of 5 days of 8 hours.
 export const TASK_MIN_ESTIMATE_MINUTES = 1;
 export const TASK_MAX_ESTIMATE_MINUTES = 124_800;

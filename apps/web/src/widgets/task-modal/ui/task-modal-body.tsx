@@ -4,6 +4,7 @@ import type { Task } from "@packages/contract";
 import type { ReactNode } from "react";
 
 import { PlusIcon } from "lucide-react";
+import { memo } from "react";
 
 import {
   TaskDate,
@@ -21,6 +22,7 @@ import {
   useTask,
   useTaskLevelHintStore,
 } from "../../../entities/task";
+import { TaskDecompose } from "../../../features/ai-task-decompose";
 import { TaskCreateButton } from "../../../features/task-create";
 import { toBffFailure } from "../../../shared/bff";
 import { Avatar } from "../../../shared/ui/avatar";
@@ -144,66 +146,94 @@ const TaskView = ({ task, subtasks, onDeleted }: TaskViewProps) => {
   );
 };
 
+const SUBTASKS_HEADING_ID = "task-subtasks";
+
 type SubtasksQuery = ReturnType<typeof useSubtasks>;
 
 const Subtasks = ({ parent, query }: { parent: Task; query: SubtasksQuery }) => {
   const progress = TaskFormat.subtaskProgress(parent);
 
   return (
-    <section aria-labelledby="task-subtasks" className="flex flex-col gap-2">
-      <div className="flex items-baseline gap-2">
-        <h3 id="task-subtasks" className="type-heading">Subtasks</h3>
-        {progress !== undefined && (
-          <span className="text-muted-foreground type-callout">
-            <span aria-hidden="true">{progress.text}</span>
-            <span className="sr-only">{progress.spoken}</span>
-          </span>
-        )}
-      </div>
-      {progress !== undefined && (
-        <div
-          role="progressbar"
-          aria-label="Subtasks done"
-          aria-valuemin={0}
-          aria-valuemax={parent.subtaskCount}
-          aria-valuenow={parent.subtaskDoneCount}
-          aria-valuetext={progress.spoken}
-          className="bg-secondary h-1 overflow-hidden rounded-full"
-        >
-          <div
-            className="bg-mac-green h-full rounded-full transition-[width]"
-            style={{ width: `${TaskModalProgress.percent(parent.subtaskDoneCount, parent.subtaskCount)}%` }}
+    <TaskDecompose taskId={parent.id} headingId={SUBTASKS_HEADING_ID}>
+      {({ action, blocks }) => (
+        <section aria-labelledby={SUBTASKS_HEADING_ID} className="flex flex-col gap-2">
+          <div className="flex items-center gap-2">
+            <h3 id={SUBTASKS_HEADING_ID} tabIndex={-1} className="type-heading outline-none focus-visible:underline">Subtasks</h3>
+            {progress !== undefined && (
+              <span className="text-muted-foreground type-callout">
+                <span aria-hidden="true">{progress.text}</span>
+                <span className="sr-only">{progress.spoken}</span>
+              </span>
+            )}
+            <div className="ml-auto flex items-center">{action}</div>
+          </div>
+          <SubtasksProgressBar parent={parent} />
+          {blocks}
+          <SubtasksList parent={parent} query={query} />
+          <TaskCreateButton
+            label="Add subtask"
+            variant="ghost"
+            icon={<PlusIcon aria-hidden="true" />}
+            className="text-muted-foreground -ml-2 w-fit justify-start font-normal"
+            parent={{ id: parent.id, title: parent.title }}
           />
-        </div>
+        </section>
       )}
-      {query.isPending && <div role="status" aria-label="Loading subtasks"><Skeleton className="h-14 w-full" /></div>}
-      {query.isError && (
-        <RetryAlert
-          message={toBffFailure(query.error).message}
-          isRetrying={query.isFetching}
-          onRetry={() => void query.refetch()}
-        />
-      )}
-      {query.isSuccess && query.data.data.length > 0 && (
-        <>
-          <ul>
-            {query.data.data.map((subtask) => <TaskRow key={subtask.id} task={subtask} showParent={false} />)}
-          </ul>
-          <p className="text-muted-foreground type-callout empty:hidden">
-            {TaskSubtasksQuery.truncationNote(query.data.data.length, parent.subtaskCount)}
-          </p>
-        </>
-      )}
-      <TaskCreateButton
-        label="Add subtask"
-        variant="ghost"
-        icon={<PlusIcon aria-hidden="true" />}
-        className="text-muted-foreground -ml-2 w-fit justify-start font-normal"
-        parent={{ id: parent.id, title: parent.title }}
-      />
-    </section>
+    </TaskDecompose>
   );
 };
+
+// The decompose session re-renders its render prop on every keystroke in a proposal. These two parts take only
+// props that do not change then, so they are skipped instead of rendered again.
+const SubtasksProgressBar = memo(({ parent }: { parent: Task }) => {
+  const progress = TaskFormat.subtaskProgress(parent);
+
+  if (progress === undefined) return null;
+
+  return (
+    <div
+      role="progressbar"
+      aria-label="Subtasks done"
+      aria-valuemin={0}
+      aria-valuemax={parent.subtaskCount}
+      aria-valuenow={parent.subtaskDoneCount}
+      aria-valuetext={progress.spoken}
+      className="bg-secondary h-1 overflow-hidden rounded-full"
+    >
+      <div
+        className="bg-mac-green h-full rounded-full transition-[width]"
+        style={{ width: `${TaskModalProgress.percent(parent.subtaskDoneCount, parent.subtaskCount)}%` }}
+      />
+    </div>
+  );
+});
+
+SubtasksProgressBar.displayName = "SubtasksProgressBar";
+
+const SubtasksList = memo(({ parent, query }: { parent: Task; query: SubtasksQuery }) => (
+  <>
+    {query.isPending && <div role="status" aria-label="Loading subtasks"><Skeleton className="h-14 w-full" /></div>}
+    {query.isError && (
+      <RetryAlert
+        message={toBffFailure(query.error).message}
+        isRetrying={query.isFetching}
+        onRetry={() => void query.refetch()}
+      />
+    )}
+    {query.isSuccess && query.data.data.length > 0 && (
+      <>
+        <ul>
+          {query.data.data.map((subtask) => <TaskRow key={subtask.id} task={subtask} showParent={false} />)}
+        </ul>
+        <p className="text-muted-foreground type-callout empty:hidden">
+          {TaskSubtasksQuery.truncationNote(query.data.data.length, parent.subtaskCount)}
+        </p>
+      </>
+    )}
+  </>
+));
+
+SubtasksList.displayName = "SubtasksList";
 
 const ModalSkeleton = () => {
   return (

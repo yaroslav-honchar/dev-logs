@@ -17,6 +17,8 @@ export class TasksRouter {
       this.errorMapper.run(errors, () => this.tasksService.get(input.params.id))),
     create: tasksImplementer.create.handler(({ input, errors }) =>
       this.errorMapper.run(errors, () => this.tasksService.create(input))),
+    createSubtasks: tasksImplementer.createSubtasks.handler(({ input, errors }) =>
+      this.errorMapper.run(errors, () => this.tasksService.createSubtasks(input))),
     update: tasksImplementer.update.handler(({ input, errors }) =>
       this.errorMapper.run(errors, () => this.tasksService.update(input.params.id, input.body))),
     delete: tasksImplementer.delete.handler(({ input, errors }) =>

@@ -7,11 +7,10 @@ import {
   taskListInputSchema,
   taskPageSchema,
   taskSchema,
+  taskSubtasksCreateInputSchema,
   taskUpdateInputSchema,
 } from "../schemas/task";
-import { notFoundError, validationError } from "./errors";
-
-const taskSubtaskDepthError = { status: 409, message: "A subtask cannot have subtasks" } as const;
+import { notFoundError, taskSubtaskDepthError, validationError } from "./errors";
 
 export const tasksContract = {
   list: oc
@@ -31,6 +30,18 @@ export const tasksContract = {
     .errors({ BAD_REQUEST: validationError, NOT_FOUND: notFoundError, SUBTASK_DEPTH: taskSubtaskDepthError })
     .input(taskCreateInputSchema)
     .output(taskSchema),
+
+  createSubtasks: oc
+    .route({
+      method: "POST",
+      path: "/tasks/{id}/subtasks",
+      inputStructure: "detailed",
+      successStatus: 201,
+      summary: "Create several subtasks of a top-level task at once",
+    })
+    .errors({ BAD_REQUEST: validationError, NOT_FOUND: notFoundError, SUBTASK_DEPTH: taskSubtaskDepthError })
+    .input(taskSubtasksCreateInputSchema)
+    .output(z.array(taskSchema)),
 
   update: oc
     .route({ method: "PATCH", path: "/tasks/{id}", inputStructure: "detailed", summary: "Update a task (partial)" })

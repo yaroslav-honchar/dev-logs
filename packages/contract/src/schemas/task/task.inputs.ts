@@ -9,6 +9,8 @@ import {
   TASK_DEFAULT_STATUS,
   TASK_MAX_DESCRIPTION_LENGTH,
   TASK_MAX_TITLE_LENGTH,
+  TASK_SUBTASKS_CREATE_MAX_ITEMS,
+  TASK_SUBTASKS_CREATE_MIN_ITEMS,
   TASK_UNASSIGNED_FILTER,
 } from "./task.constants";
 import { taskEstimateMinutesSchema } from "./task.estimate";
@@ -29,6 +31,22 @@ export const taskCreateInputSchema = z.object({
   // Absent or null: no estimate.
   estimateMinutes: taskEstimateMinutesSchema.nullable().optional(),
 });
+
+// Only title and description: any other key (status, priority, assigneeId, parentId, ...) is stripped, so the server
+// takes those values from the parent.
+export const taskSubtaskCreateItemSchema = z.object({
+  title: taskTitleSchema,
+  description: taskDescriptionSchema,
+});
+
+export const taskSubtasksCreateBodySchema = z.object({
+  items: z
+    .array(taskSubtaskCreateItemSchema)
+    .min(TASK_SUBTASKS_CREATE_MIN_ITEMS)
+    .max(TASK_SUBTASKS_CREATE_MAX_ITEMS),
+});
+
+export const taskSubtasksCreateInputSchema = z.object({ params: taskParamsSchema, body: taskSubtasksCreateBodySchema });
 
 const taskUpdatableFieldsShape = {
   title: taskTitleSchema.optional(),
