@@ -310,6 +310,7 @@ Delivers: AC-FE-01 … AC-FE-18.
 - 2026-12-01 — Contract review: create path `POST /tasks/{id}/subtasks`; an item's description is required but may be empty; unknown item keys are stripped (AC-BE-15) (main session, pending engineer review).
 - 2026-12-01 — Output limit of a decomposition call: 16 000 tokens (8 proposals of ~1000 characters plus reasoning) (main session, pending engineer review).
 - 2026-12-01 — Phase 1 review: the `list_subtasks` result is returned only on the first call of a run, descriptions cut to a 300-character preview, the whole result under 20 000 characters (`truncated` flag) — protects the paid model from one crafted task sending hundreds of thousands of input tokens (M1 / SEC-0007-1 / LLM-01); created rows read back inside the batch; ROLLBACK failure keeps the original error; an eval case carries an injection through an existing subtask. Left for the engineer: a cap of subtasks per parent (SEC-0007-2), forcing the first tool call (LLM-02) — `.work/0007-ai-task-decompose/pending-engineer.md` (main session, pending engineer review).
+- 2026-12-01 — Phase 2: the action "Split into subtasks" sits in the Subtasks header of the view modal and is disabled while a proposal list is shown, so a click never drops edits; no separate LLM security review for the web part (the agent was reviewed in phase 1, rendering by the frontend security review); review findings F-01…F-05, FS-01 fixed (main session, pending engineer review).
 
 ## Open questions
 _None._
