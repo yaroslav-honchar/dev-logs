@@ -11,3 +11,4 @@ export { TaskStatusBadge } from "./task-status";
 export { TaskStatusCircle } from "./task-status-circle";
 export { TaskForm, type TaskFormAssigneeProps } from "./task-form";
 export { TaskLink } from "./task-link";
+export { TaskImproveSlot, type TaskImproveFillerProps, type TaskImproveParts, TaskImproveSlotProvider, type TaskImproveSlotProps } from "./task-improve-slot";

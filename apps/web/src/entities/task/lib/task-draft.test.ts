@@ -96,3 +96,12 @@ describe("TaskDrafts", () => {
     });
   });
 });
+
+describe("TaskDrafts.withProposal", () => {
+  it("replaces the title and the description and keeps every other field as typed", () => {
+    const typed = { ...TaskDrafts.from(TASK), estimate: "2h" };
+    const filled = TaskDrafts.withProposal(typed, { title: "New title", description: "Goal\nx" });
+
+    expect(filled).toEqual({ ...typed, title: "New title", description: "Goal\nx" });
+  });
+});

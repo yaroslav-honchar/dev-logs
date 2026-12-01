@@ -5,24 +5,29 @@ import { afterEach, describe, expect, it } from "vitest";
 import { AI_RATE_LIMIT_MAX_REQUESTS } from "../../shared/middleware/middleware.constants";
 import { TestApp } from "../../shared/testing/test-app";
 import { TASK_IMPROVEMENT_MODEL } from "./agents/task-improvement/config";
-import { TASK_IMPROVEMENT_DESCRIPTION_TAG } from "./agents/task-improvement/constants";
+import {
+  TASK_IMPROVEMENT_DESCRIPTION_TAG,
+  TASK_IMPROVEMENT_HEADINGS,
+  TASK_IMPROVEMENT_TEMPLATE_MESSAGES,
+} from "./agents/task-improvement/constants";
 import { LLM_CLIENT_TOKEN } from "./llm/llm.tokens";
 import { FakeLlmClient, type FakeLlmReply } from "./testing/fake.llm-client";
 
 const TITLE = "fix login bug on the page";
 const DESCRIPTION = "Login fails when the password has a space, users cannot sign in at all";
 
+const [GOAL, WHAT_TO_DO, DONE_CRITERIA, NOTES] = TASK_IMPROVEMENT_HEADINGS.en;
 const VALID_DESCRIPTION = [
-  "Goal",
+  GOAL,
   "Let users sign in with any password.",
   "",
-  "What to do",
+  WHAT_TO_DO,
   "- Fix the password check",
   "",
-  "Done criteria",
+  DONE_CRITERIA,
   "- Login succeeds with a password that contains a space",
   "",
-  "Notes",
+  NOTES,
   "-",
 ].join("\n");
 const VALID_TITLE = "Fix login with a space in the password";
@@ -31,7 +36,7 @@ const validReply: FakeLlmReply = {
   usage: { inputTokens: 100, outputTokens: 50 },
 };
 const missingSectionReply: FakeLlmReply = {
-  text: JSON.stringify({ title: VALID_TITLE, description: "Goal\nLet users sign in.\n\nWhat to do\n- Fix it" }),
+  text: JSON.stringify({ title: VALID_TITLE, description: `${GOAL}\nLet users sign in.\n\n${WHAT_TO_DO}\n- Fix it` }),
 };
 
 describe("ai.improveTask over HTTP", () => {
@@ -102,7 +107,7 @@ describe("ai.improveTask over HTTP", () => {
       expect(body.trace.steps.map((step) => step.kind === "model-call" && step.outcome)).toEqual(["invalid", "valid"]);
       expect(fake.calls).toHaveLength(2);
       const repairMessage = fake.calls[1]?.input.at(-1);
-      expect(repairMessage).toMatchObject({ type: "message", text: expect.stringContaining("four headings") as string });
+      expect(repairMessage).toMatchObject({ type: "message", text: expect.stringContaining(TASK_IMPROVEMENT_TEMPLATE_MESSAGES["missing-or-reordered"]) as string });
     });
 
     it("answers 502 INVALID_AGENT_OUTPUT with no proposal after two invalid answers", async () => {

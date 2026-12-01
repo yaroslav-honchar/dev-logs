@@ -49,6 +49,11 @@
   --mac-red-text: #c40014;
   --mac-purple: #af52de;
   --mac-purple-ink: #af52de;
+  /* AI accent: the gradient of every in-product AI action (`Button` variant "ai"); white text is 5.2:1 on both ends. */
+  --ai-from: #7c3aed;
+  --ai-to: #2563eb;
+  --ai-foreground: #ffffff;
+  --ai-gradient: linear-gradient(135deg, var(--ai-from), var(--ai-to));
 }
 
 @media (prefers-color-scheme: dark) {
@@ -88,6 +93,9 @@
     --mac-red-text: #ff6961;
     --mac-purple: #bf5af2;
     --mac-purple-ink: #d17ff7;
+    /* Deeper ends than in light so white text stays 4.5:1 on a dark window. */
+    --ai-from: #7040e8;
+    --ai-to: #2e6bea;
   }
 }
 
@@ -130,6 +138,9 @@
   --color-mac-red-text: var(--mac-red-text);
   --color-mac-purple: var(--mac-purple);
   --color-mac-purple-ink: var(--mac-purple-ink);
+  --color-ai-from: var(--ai-from);
+  --color-ai-to: var(--ai-to);
+  --color-ai-foreground: var(--ai-foreground);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);

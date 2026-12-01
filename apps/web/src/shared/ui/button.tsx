@@ -16,6 +16,7 @@ const buttonVariants = cva(
           "border border-input bg-background shadow-card hover:bg-accent hover:text-accent-foreground",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-foreground/10",
+        ai: "bg-(image:--ai-gradient) text-ai-foreground hover:brightness-110 focus-visible:ring-ai-from/50 aria-disabled:opacity-60 aria-disabled:saturate-50 aria-disabled:hover:brightness-100",
         ghost:
           "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",

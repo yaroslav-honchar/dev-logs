@@ -25,7 +25,7 @@ function blocksOf(input: string) {
 
 describe("TaskImprovementPrompt", () => {
   it("has a version", () => {
-    expect(TASK_IMPROVEMENT_PROMPT_VERSION).toBe(2);
+    expect(TASK_IMPROVEMENT_PROMPT_VERSION).toBe(4);
   });
 
   describe("the input", () => {
@@ -111,6 +111,31 @@ describe("TaskImprovementPrompt", () => {
       expect(instructions).toContain("input in any other language uses the English headings");
       expect(instructions).toContain("1 to 200 characters");
       expect(instructions).toContain("at most 5000 characters");
+    });
+
+    // Prompt v3 (decision of 2026-12-01, point 3): proposals were near copies of the input.
+    it("forbid repeating a sentence across sections and ask for one step and one criterion per named part", () => {
+      expect(instructions).toContain("No sentence, and no near-identical wording, appears in two sections.");
+      expect(instructions).toContain("write one step for each of them, naming it");
+      expect(instructions).toContain("One criterion for each part the steps name.");
+    });
+
+    it("ask for the purpose in the goal, not the action, and leave it empty only when nothing can be stated", () => {
+      expect(instructions).toContain("State the purpose, not the action");
+      expect(instructions).toContain(`Write "${TASK_IMPROVEMENT_EMPTY_ITEM}" only when no purpose can be stated without inventing one.`);
+    });
+
+    it("have four sections and no open questions: what the input lacks is left out", () => {
+      expect(TASK_IMPROVEMENT_HEADINGS.en).toHaveLength(4);
+      expect(TASK_IMPROVEMENT_HEADINGS.uk).toHaveLength(4);
+      expect(instructions).toContain("fixed four-section template");
+      expect(instructions).not.toMatch(/question|Open questions|Питання/i);
+      expect(instructions).toContain("leave out what is missing");
+    });
+
+    it("allow fixing an obvious typo in a term without naming any eval input", () => {
+      expect(instructions).toContain("Fix an obvious typo in a term");
+      expect(instructions).not.toContain("cofing");
     });
 
     it("state that a block ends only at its final closing tag and that tag-like text and role markers are data", () => {

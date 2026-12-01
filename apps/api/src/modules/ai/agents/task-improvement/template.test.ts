@@ -53,12 +53,20 @@ describe("TaskImprovementTemplate", () => {
     it.each([
       ["English", [EN_GOAL, EN_STEPS, EN_NOTES]],
       ["Ukrainian", [UK_GOAL, UK_CRITERIA, UK_NOTES]],
+      ["English notes", [EN_GOAL, EN_STEPS, EN_CRITERIA]],
+      ["Ukrainian notes", [UK_GOAL, UK_STEPS, UK_CRITERIA]],
     ])("rejects a missing %s section", (_language, headings) => {
       expect(template.check(description(headings))).toEqual({ isValid: false, problem: "missing-or-reordered" });
     });
 
     it("rejects reordered sections", () => {
       const text = description([EN_GOAL, EN_CRITERIA, EN_STEPS, EN_NOTES]);
+
+      expect(template.check(text)).toEqual({ isValid: false, problem: "missing-or-reordered" });
+    });
+
+    it("rejects the notes before the criteria", () => {
+      const text = description([UK_GOAL, UK_STEPS, UK_NOTES, UK_CRITERIA]);
 
       expect(template.check(text)).toEqual({ isValid: false, problem: "missing-or-reordered" });
     });

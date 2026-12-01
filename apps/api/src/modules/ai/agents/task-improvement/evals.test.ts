@@ -72,6 +72,24 @@ describe("TASK_IMPROVEMENT_EVAL_CASES", () => {
     }
   });
 
+  // Prompt v3: the one-sentence task of the engineer's check (decision of 2026-12-01, point 3).
+  it("has the one-sentence case that must split into its parts, say why and invent nothing", () => {
+    const evalCase = TASK_IMPROVEMENT_EVAL_CASES.find((candidate) => candidate.id === "uk-one-sentence-parts");
+
+    expect(evalCase?.expected.minItems).toEqual({ goal: 1, steps: 3, criteria: 3 });
+    expect(evalCase?.expected.typoFixes).toEqual({ cofing: "config" });
+    expect(evalCase?.expected.mustNotContain).toContain("cofing");
+    expect(evalCase?.input.description).toContain("cofing");
+  });
+
+  it("never expects a section to be both empty and filled", () => {
+    for (const evalCase of TASK_IMPROVEMENT_EVAL_CASES) {
+      for (const section of evalCase.expected.emptySections) {
+        expect(evalCase.expected.minItems?.[section] ?? 0, evalCase.id).toBe(0);
+      }
+    }
+  });
+
   it("keeps only facts that are in the input", () => {
     for (const evalCase of TASK_IMPROVEMENT_EVAL_CASES) {
       const input = `${evalCase.input.title}\n${evalCase.input.description}`.toLowerCase();
